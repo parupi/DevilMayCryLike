@@ -10,8 +10,7 @@
 class DirectXManager;
 class BaseCamera;
 
-class CascadedShadowMap
-{
+class CascadedShadowMap {
 public:
 	CascadedShadowMap() = default;
 	~CascadedShadowMap() = default;
@@ -36,7 +35,7 @@ public:
 	// シャドウマップサイズを取得
 	uint32_t GetShadowMapSize() const { return shadowMapSize_; }
 
-	// ── エディタ用（UIは Engine/Editor/Windows/RenderWindow.cpp にある）──
+	// エディタ用（UIは Engine/Editor/Windows/RenderWindow.cpp にある）
 	float& GetShadowDistance() { return shadowDistance_; }
 	float& GetShadowFar() { return shadowFar_; }
 	float& GetSplitLambda() { return splitLambda_; }
@@ -49,19 +48,17 @@ private:
 	void CalculateLightMatrices();
 	void CreateDSV();
 
-	struct LightVPConstants
-	{
+	struct LightVPConstants {
 		Matrix4x4 lightViewProj;
 	};
 
 	// ライティングパスに渡す全カスケードデータ（HLSL の LightMatrixCB と一致させる）
-	struct CascadeLightingCB
-	{
-		Matrix4x4 lightViewProj0;   // cascade 0 の Light VP 行列
-		Matrix4x4 lightViewProj1;   // cascade 1 の Light VP 行列
-		Matrix4x4 lightViewProj2;   // cascade 2 の Light VP 行列
-		float     cascadeFar[4];    // xyz = 各カスケードの view-space far 深度
-		Matrix4x4 cameraView;       // カメラビュー行列（view-space Z 計算用）
+	struct CascadeLightingCB {
+		Matrix4x4 lightViewProj0; // cascade 0 の Light VP 行列
+		Matrix4x4 lightViewProj1; // cascade 1 の Light VP 行列
+		Matrix4x4 lightViewProj2; // cascade 2 の Light VP 行列
+		float cascadeFar[4]; // xyz = 各カスケードの view-space far 深度
+		Matrix4x4 cameraView; // カメラビュー行列（view-space Z 計算用）
 	};
 
 private:
@@ -72,9 +69,9 @@ private:
 	uint32_t shadowMapSize_ = 1280;
 
 	// 調整可能パラメータ
-	float shadowDistance_ = 100.0f;  // フラスタム中心からライトを離す距離（影の送り主カバー用）
-	float shadowFar_      = 300.0f;  // 最大シャドウ距離（全カスケードのfar平面）
-	float splitLambda_    = 0.7f;    // カスケード分割: 対数(1.0)と均等(0.0)のブレンド係数
+	float shadowDistance_ = 100.0f; // フラスタム中心からライトを離す距離（影の送り主カバー用）
+	float shadowFar_ = 300.0f; // 最大シャドウ距離（全カスケードのfar平面）
+	float splitLambda_ = 0.7f; // カスケード分割: 対数(1.0)と均等(0.0)のブレンド係数
 
 	std::array<CascadeData, kCascadeCount> cascades_;
 
@@ -84,7 +81,7 @@ private:
 	std::array<uint32_t, kCascadeCount> lightVPIndex_;
 	std::array<LightVPConstants*, kCascadeCount> mappedLightVP_;
 
-	uint32_t           lightingCBIndex_ = 0;
+	uint32_t lightingCBIndex_ = 0;
 	CascadeLightingCB* mappedLightingCB_ = nullptr;
 
 	std::array<uint32_t, kCascadeCount> dsvIndices_;

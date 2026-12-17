@@ -6,8 +6,7 @@
 #include "Graphics/Resource/SrvManager.h"
 #include <algorithm>
 
-SkinnedInstance::~SkinnedInstance()
-{
+SkinnedInstance::~SkinnedInstance() {
 	if (!dxManager_) return;
 
 	auto* resourceManager = dxManager_->GetResourceManager();
@@ -24,8 +23,7 @@ SkinnedInstance::~SkinnedInstance()
 	meshOutputs_.clear();
 }
 
-void SkinnedInstance::Initialize(SkinnedModel* asset)
-{
+void SkinnedInstance::Initialize(SkinnedModel* asset) {
 	asset_ = asset;
 	dxManager_ = asset->GetDxManager();
 	srvManager_ = asset->GetSrvManager();
@@ -43,14 +41,12 @@ void SkinnedInstance::Initialize(SkinnedModel* asset)
 		CreateMeshOutput(asset->GetSkinningResource(i));
 	}
 
-	// 生成直後に一度ポーズと行列を作っておく。
-	// Update前に描かれてもパレットが単位行列のまま潰れて見えることがない
+	// 生成直後に一度ポーズと行列を作っておく
 	player_->Update(0.0f);
 	Update(0.0f);
 }
 
-void SkinnedInstance::AddPoseCallback(const std::string& key, std::function<void(Skeleton&)> callback)
-{
+void SkinnedInstance::AddPoseCallback(const std::string& key, std::function<void(Skeleton&)> callback) {
 	for (auto& entry : poseCallbacks_) {
 		if (entry.first != key) continue;
 		entry.second = std::move(callback);
@@ -59,16 +55,11 @@ void SkinnedInstance::AddPoseCallback(const std::string& key, std::function<void
 	poseCallbacks_.emplace_back(key, std::move(callback));
 }
 
-void SkinnedInstance::RemovePoseCallback(const std::string& key)
-{
-	poseCallbacks_.erase(
-		std::remove_if(poseCallbacks_.begin(), poseCallbacks_.end(),
-			[&key](const auto& entry) { return entry.first == key; }),
-		poseCallbacks_.end());
+void SkinnedInstance::RemovePoseCallback(const std::string& key) {
+	poseCallbacks_.erase(std::remove_if(poseCallbacks_.begin(), poseCallbacks_.end(), [&key](const auto& entry) { return entry.first == key; }), poseCallbacks_.end());
 }
 
-void SkinnedInstance::CreatePalette(uint32_t jointCount)
-{
+void SkinnedInstance::CreatePalette(uint32_t jointCount) {
 	auto* resourceManager = dxManager_->GetResourceManager();
 
 	const size_t size = sizeof(WellForGPU) * (std::max)(jointCount, 1u);
@@ -82,13 +73,10 @@ void SkinnedInstance::CreatePalette(uint32_t jointCount)
 
 	paletteSrvIndex_ = srvManager_->Allocate();
 	paletteSRV_ = srvManager_->GetGPUDescriptorHandle(paletteSrvIndex_);
-	srvManager_->CreateSRVforStructuredBuffer(
-		paletteSrvIndex_, resourceManager->GetResource(paletteHandle_),
-		jointCount, sizeof(WellForGPU));
+	srvManager_->CreateSRVforStructuredBuffer(paletteSrvIndex_, resourceManager->GetResource(paletteHandle_), jointCount, sizeof(WellForGPU));
 }
 
-void SkinnedInstance::CreateMeshOutput(const SkinningResource* shared)
-{
+void SkinnedInstance::CreateMeshOutput(const SkinningResource* shared) {
 	auto* resourceManager = dxManager_->GetResourceManager();
 
 	MeshOutput output;
@@ -96,8 +84,7 @@ void SkinnedInstance::CreateMeshOutput(const SkinningResource* shared)
 	output.vertexCount = shared->GetVertexCount();
 
 	const size_t size = sizeof(VertexData) * output.vertexCount;
-	output.outputHandle = resourceManager->CreateDefaultBuffer(
-		size, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS, L"Skin:OutputVertex");
+	output.outputHandle = resourceManager->CreateDefaultBuffer(size, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS, L"Skin:OutputVertex");
 
 	auto* resource = resourceManager->GetResource(output.outputHandle);
 
@@ -117,16 +104,13 @@ void SkinnedInstance::CreateMeshOutput(const SkinningResource* shared)
 	meshOutputs_.push_back(output);
 }
 
-void SkinnedInstance::Update(float deltaTime)
-{
+void SkinnedInstance::Update(float deltaTime) {
 	if (!player_ || !mappedPalette_) return;
 
 	// ポーズを進める（内部で Skeleton::Update まで済む）
 	player_->Update(deltaTime);
 
-	// ── ポーズ後処理 ──
-	// アニメーションが作ったポーズを上書きするので、行列パレットへ書き込む手前のここに挿す。
-	// どちらもローカル回転しか触らないため、最後にワールド行列を作り直す
+	// ポーズ後処理
 	bool posed = boneModifier_.Apply(skeleton_);
 
 	// IK はボーン補正の結果の上から解く（補正で作った構えを保ったまま手を寄せたいので）
@@ -149,9 +133,7 @@ void SkinnedInstance::Update(float deltaTime)
 		skeleton_.Update();
 	}
 
-	// 行列パレットへ書き込む。
-	// パレットは Upload ヒープ（write-combine）なので書くだけにし、
-	// 元になる逆バインドポーズは必ずアセット側のCPU配列から読む
+	// 行列パレットへ書き込む(Upload ヒープなので読まないこと)
 	const std::vector<Matrix4x4>& inverseBindPose = asset_->GetInverseBindPoseMatrices();
 	const SkeletonData& skeletonData = skeleton_.GetSkeletonData();
 
@@ -163,8 +145,7 @@ void SkinnedInstance::Update(float deltaTime)
 	}
 }
 
-void SkinnedInstance::DispatchSkinning()
-{
+void SkinnedInstance::DispatchSkinning() {
 	auto* cmd = dxManager_->GetCommandList();
 
 	for (auto& output : meshOutputs_) {
@@ -176,15 +157,12 @@ void SkinnedInstance::DispatchSkinning()
 		cmd->SetComputeRootDescriptorTable(1, output.shared->GetInputVertexSRV());
 		cmd->SetComputeRootDescriptorTable(2, output.shared->GetInfluenceSRV());
 		cmd->SetComputeRootDescriptorTable(3, output.uav);
-		cmd->SetComputeRootConstantBufferView(
-			4, dxManager_->GetResourceManager()->GetResource(output.infoHandle)->GetGPUVirtualAddress());
+		cmd->SetComputeRootConstantBufferView(4, dxManager_->GetResourceManager()->GetResource(output.infoHandle)->GetGPUVirtualAddress());
 
 		const uint32_t numGroups = (output.vertexCount + 1023) / 1024;
 		cmd->Dispatch(numGroups, 1, 1);
 
-		// 頂点バッファとして読めるようにする。
-		// バッファは ExecuteCommandLists 完了時に COMMON へ decay し、次フレームの
-		// Dispatch で UAV へ暗黙昇格するので、戻り側のバリアは要らない
+		// 頂点バッファとして読めるようにする
 		D3D12_RESOURCE_BARRIER barrier{};
 		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
 		barrier.Transition.pResource = resource;
@@ -194,8 +172,7 @@ void SkinnedInstance::DispatchSkinning()
 	}
 }
 
-const D3D12_VERTEX_BUFFER_VIEW& SkinnedInstance::GetOutputVBV(size_t meshIndex) const
-{
+const D3D12_VERTEX_BUFFER_VIEW& SkinnedInstance::GetOutputVBV(size_t meshIndex) const {
 	static const D3D12_VERTEX_BUFFER_VIEW kEmpty{};
 	if (meshIndex >= meshOutputs_.size()) return kEmpty;
 	return meshOutputs_[meshIndex].vbv;

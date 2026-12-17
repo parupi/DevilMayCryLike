@@ -6,18 +6,14 @@
 #include "World3D/Object/Model/ModelStructs.h"
 
 /// <summary>
-/// モデルのメッシュ表面からランダムな点をサンプリングするクラス。
-/// 「オブジェクトの形」にパーティクルを発生させるエミッターに使う。
-/// 三角形を面積で重み付けして抽選するため、点は表面上に均一に分布する。
+/// モデルのメッシュ表面からランダムな点をサンプリングする
 /// </summary>
-class MeshShapeSampler
-{
+class MeshShapeSampler {
 public:
 	/// <summary>
-	/// ModelManager に読み込み済みのモデル名からサンプラーを構築する。
-	/// 通常モデル・スキンモデル（バインドポーズ）の両方に対応。
+	/// 読み込み済みのモデル名からサンプラーを構築する
 	/// </summary>
-	/// <returns>モデルが見つからない・有効な三角形が無い場合は false</returns>
+	/// <returns>失敗したら false</returns>
 	bool Build(const std::string& modelName);
 
 	bool IsValid() const { return !triangles_.empty(); }

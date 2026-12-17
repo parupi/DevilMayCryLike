@@ -34,24 +34,23 @@ namespace {
 	const char* OnOff(bool value) { return value ? "ON" : "OFF"; }
 }
 
-void TrainingMenu::Initialize()
-{
+void TrainingMenu::Initialize() {
 	SpriteManager& sprites = SpriteManager::GetInstance();
 
 	backdrop_ = sprites.CreateSprite(SpriteLayer::UI, "trainMenuBackdrop", "white.png");
-	backdrop_->SetAnchorPoint({ 0.5f, 0.5f });
-	backdrop_->SetPosition({ kCenterX, kScreenHeight * 0.5f });
-	backdrop_->SetSize({ kScreenWidth, kScreenHeight });
+	backdrop_->SetAnchorPoint({0.5f, 0.5f});
+	backdrop_->SetPosition({kCenterX, kScreenHeight * 0.5f});
+	backdrop_->SetSize({kScreenWidth, kScreenHeight});
 
 	// 選択行の目印。OPTION 画面と同じ見せ方に揃えている
 	highlight_ = sprites.CreateSprite(SpriteLayer::UI, "trainMenuHighlight", "circle.png");
-	highlight_->SetAnchorPoint({ 0.5f, 0.5f });
-	highlight_->SetSize({ 700.0f, 42.0f });
+	highlight_->SetAnchorPoint({0.5f, 0.5f});
+	highlight_->SetSize({700.0f, 42.0f});
 	highlight_->GetRenderState().blendMode = BlendMode::kAdd;
 
 	cursor_ = sprites.CreateSprite(SpriteLayer::UI, "trainMenuCursor", "SelectArrow.png");
-	cursor_->SetAnchorPoint({ 0.5f, 0.5f });
-	cursor_->SetSize({ 24.0f, 24.0f });
+	cursor_->SetAnchorPoint({0.5f, 0.5f});
+	cursor_->SetSize({24.0f, 24.0f});
 
 	for (int32_t i = 0; i < kRowCount; ++i) {
 		const std::string index = std::to_string(i);
@@ -63,7 +62,7 @@ void TrainingMenu::Initialize()
 		row.label->SetText(kRowTexts[i]);
 		row.label->SetFontSize(kFontSize);
 		row.label->SetAlign(TextAlignX::Left, TextAlignY::Middle);
-		row.label->SetPosition({ kLabelX, y });
+		row.label->SetPosition({kLabelX, y});
 		row.label->SetShadow(true);
 
 		// 決定で走る行は値を持たないので、ラベルだけで済ませる
@@ -72,7 +71,7 @@ void TrainingMenu::Initialize()
 		row.value = sprites.CreateTextLabel(SpriteLayer::UI, "trainMenuValue" + index);
 		row.value->SetFontSize(kFontSize);
 		row.value->SetAlign(TextAlignX::Left, TextAlignY::Middle);
-		row.value->SetPosition({ kValueX, y });
+		row.value->SetPosition({kValueX, y});
 		row.value->SetShadow(true);
 	}
 
@@ -80,41 +79,38 @@ void TrainingMenu::Initialize()
 	title_->SetText("TRAINING");
 	title_->SetFontSize(46.0f);
 	title_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	title_->SetPosition({ kCenterX, 112.0f });
+	title_->SetPosition({kCenterX, 112.0f});
 	title_->SetShadow(true);
 
 	description_ = sprites.CreateTextLabel(SpriteLayer::UI, "trainMenuDescription");
 	description_->SetFontSize(22.0f);
 	description_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	description_->SetPosition({ kCenterX, kDescriptionY });
+	description_->SetPosition({kCenterX, kDescriptionY});
 	description_->SetShadow(true);
 
 	hint_ = sprites.CreateTextLabel(SpriteLayer::UI, "trainMenuHint");
 	hint_->SetFontSize(22.0f);
 	hint_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	hint_->SetPosition({ kCenterX, 660.0f });
+	hint_->SetPosition({kCenterX, 660.0f});
 	hint_->SetShadow(true);
 
 	// 開くまでは何も出さない
 	Refresh(nullptr);
 }
 
-void TrainingMenu::Open()
-{
+void TrainingMenu::Open() {
 	state_ = State::Appearing;
 	result_ = Result::None;
 	selectedIndex_ = 0;
 	pulseTimer_ = 0.0f;
 }
 
-void TrainingMenu::Close()
-{
+void TrainingMenu::Close() {
 	if (state_ == State::Hidden) return;
 	state_ = State::Closing;
 }
 
-void TrainingMenu::Update(TrainingController* controller)
-{
+void TrainingMenu::Update(TrainingController* controller) {
 	navigator_.Update();
 
 	// 開いている間はシーンの時間が止まっているので、演出は実時間で進める
@@ -134,7 +130,7 @@ void TrainingMenu::Update(TrainingController* controller)
 		break;
 	}
 
-	// 操作を受けるのは出きってから。
+	// 操作を受けるのは出きってから
 	// 開くのに押したキーをそのまま「閉じる」として拾ってしまうのを防ぐ間でもある
 	if (state_ == State::Shown && controller) {
 		pulseTimer_ += deltaTime;
@@ -151,12 +147,9 @@ void TrainingMenu::Update(TrainingController* controller)
 		if (navigator_.IsRight()) ChangeValue(*controller, +1);
 		if (navigator_.IsDecide()) Decide(*controller);
 
-		// 開けたキーでそのまま閉じられるようにする。
-		// 実際に閉じるのは結果を受け取った GameSceneStateTrainingMenu
+		// 開けたキーでそのまま閉じられるようにする
 		const Input& input = Input::GetInstance();
-		const bool closePressed = navigator_.IsCancel()
-			|| input.TriggerKey(DIK_TAB)
-			|| (input.IsConnected() && input.TriggerButton(PadNumber::ButtonBack));
+		const bool closePressed = navigator_.IsCancel() || input.TriggerKey(DIK_TAB) || (input.IsConnected() && input.TriggerButton(PadNumber::ButtonBack));
 		if (closePressed) {
 			result_ = Result::Close;
 		}
@@ -165,8 +158,7 @@ void TrainingMenu::Update(TrainingController* controller)
 	Refresh(controller);
 }
 
-void TrainingMenu::ChangeValue(TrainingController& controller, int32_t direction)
-{
+void TrainingMenu::ChangeValue(TrainingController& controller, int32_t direction) {
 	switch (static_cast<Row>(selectedIndex_)) {
 	case Row::Enemy: {
 		const int32_t count = static_cast<int32_t>(EnemyCatalog::GetEntries().size());
@@ -186,8 +178,7 @@ void TrainingMenu::ChangeValue(TrainingController& controller, int32_t direction
 		controller.SetBehavior(static_cast<TrainingBehavior>(next));
 		break;
 	}
-	// ON/OFF は左で OFF・右で ON にする。
-	// 押すたびに反転させると、押しっぱなしのリピートで往復してしまう
+	// ON/OFF は左で OFF・右で ON にする(押すたびに反転させるとリピートで往復する)
 	case Row::PlayerInvincible:
 		controller.SetPlayerInvincible(direction > 0);
 		break;
@@ -208,8 +199,7 @@ void TrainingMenu::ChangeValue(TrainingController& controller, int32_t direction
 	SoundManager::GetInstance().PlaySE(GameSound::kUICancel, 0.5f);
 }
 
-void TrainingMenu::Decide(TrainingController& controller)
-{
+void TrainingMenu::Decide(TrainingController& controller) {
 	SoundManager::GetInstance().PlaySE(GameSound::kUIConfirm, 0.6f);
 
 	switch (static_cast<Row>(selectedIndex_)) {
@@ -247,16 +237,15 @@ void TrainingMenu::Decide(TrainingController& controller)
 	}
 }
 
-void TrainingMenu::Refresh(const TrainingController* controller)
-{
+void TrainingMenu::Refresh(const TrainingController* controller) {
 	const bool visible = (state_ != State::Hidden);
 	const bool usePad = Input::GetInstance().IsConnected();
 
-	backdrop_->SetColor({ 0.0f, 0.0f, 0.0f, kBackdropAlpha * alpha_ });
+	backdrop_->SetColor({0.0f, 0.0f, 0.0f, kBackdropAlpha * alpha_});
 	backdrop_->GetRenderState().isVisible = visible;
 	backdrop_->Update();
 
-	title_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ });
+	title_->SetColor({1.0f, 1.0f, 1.0f, alpha_});
 	title_->GetRenderState().isVisible = visible;
 	title_->Update();
 
@@ -264,13 +253,13 @@ void TrainingMenu::Refresh(const TrainingController* controller)
 	const float pulse = 0.5f + 0.5f * std::cos(pulseTimer_ * 3.0f);
 	const float selectedY = kRowStartY + kRowSpacing * selectedIndex_;
 
-	highlight_->SetPosition({ 660.0f, selectedY });
-	highlight_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ * (0.05f + 0.09f * pulse) });
+	highlight_->SetPosition({660.0f, selectedY});
+	highlight_->SetColor({1.0f, 1.0f, 1.0f, alpha_ * (0.05f + 0.09f * pulse)});
 	highlight_->GetRenderState().isVisible = visible;
 	highlight_->Update();
 
-	cursor_->SetPosition({ kCursorX - 4.0f * pulse, selectedY });
-	cursor_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ });
+	cursor_->SetPosition({kCursorX - 4.0f * pulse, selectedY});
+	cursor_->SetColor({1.0f, 1.0f, 1.0f, alpha_});
 	cursor_->GetRenderState().isVisible = visible;
 	cursor_->Update();
 
@@ -279,7 +268,7 @@ void TrainingMenu::Refresh(const TrainingController* controller)
 		const bool isSelected = (i == selectedIndex_);
 		const float brightness = isSelected ? 1.0f : kDimBrightness;
 
-		row.label->SetColor({ brightness, brightness, brightness, alpha_ });
+		row.label->SetColor({brightness, brightness, brightness, alpha_});
 		row.label->GetRenderState().isVisible = visible;
 		row.label->Update();
 
@@ -289,18 +278,18 @@ void TrainingMenu::Refresh(const TrainingController* controller)
 		std::string text = "-";
 		if (controller) {
 			switch (static_cast<Row>(i)) {
-			case Row::Enemy:            text = controller->GetEnemyDisplayName(); break;
-			case Row::Behavior:         text = controller->GetBehaviorLabel(); break;
+			case Row::Enemy: text = controller->GetEnemyDisplayName(); break;
+			case Row::Behavior: text = controller->GetBehaviorLabel(); break;
 			case Row::PlayerInvincible: text = OnOff(controller->IsPlayerInvincible()); break;
-			case Row::EnemyInvincible:  text = OnOff(controller->IsEnemyInvincible()); break;
-			case Row::AutoRespawn:      text = OnOff(controller->IsAutoRespawn()); break;
-			case Row::Hud:              text = OnOff(controller->IsHudVisible()); break;
+			case Row::EnemyInvincible: text = OnOff(controller->IsEnemyInvincible()); break;
+			case Row::AutoRespawn: text = OnOff(controller->IsAutoRespawn()); break;
+			case Row::Hud: text = OnOff(controller->IsHudVisible()); break;
 			default: break;
 			}
 		}
 
 		row.value->SetText(text);
-		row.value->SetColor({ brightness, brightness, brightness, alpha_ });
+		row.value->SetColor({brightness, brightness, brightness, alpha_});
 		row.value->GetRenderState().isVisible = visible;
 		row.value->Update();
 	}
@@ -313,15 +302,13 @@ void TrainingMenu::Refresh(const TrainingController* controller)
 			description_->SetText(entries[index].description);
 		}
 	}
-	description_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ * 0.75f });
+	description_->SetColor({1.0f, 1.0f, 1.0f, alpha_ * 0.75f});
 	description_->GetRenderState().isVisible = visible;
 	description_->Update();
 
 	// 矢印は記号のまま出す（フォントが Noto Sans JP なので↑↓←→も持っている）
-	hint_->SetText(usePad
-		? "↑↓ : SELECT     ←→ : CHANGE     A : DECIDE     BACK : CLOSE"
-		: "W S : SELECT     A D : CHANGE     SPACE : DECIDE     TAB : CLOSE");
-	hint_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ * 0.8f });
+	hint_->SetText(usePad ? "↑↓ : SELECT     ←→ : CHANGE     A : DECIDE     BACK : CLOSE" : "W S : SELECT     A D : CHANGE     SPACE : DECIDE     TAB : CLOSE");
+	hint_->SetColor({1.0f, 1.0f, 1.0f, alpha_ * 0.8f});
 	hint_->GetRenderState().isVisible = visible;
 	hint_->Update();
 }

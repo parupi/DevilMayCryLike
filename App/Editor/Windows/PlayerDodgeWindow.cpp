@@ -16,21 +16,18 @@
 
 namespace {
 
-constexpr const char* kGroup = PlayerDodgeParams::kGroupName;
+	constexpr const char* kGroup = PlayerDodgeParams::kGroupName;
 
-GlobalVariables* Global() { return &GlobalVariables::GetInstance(); }
+	GlobalVariables* Global() { return &GlobalVariables::GetInstance(); }
 
-// GlobalVariables の値を直接いじる。Player は毎フレーム Apply() で読み直すので、
-// ここで動かした値はその場でゲームへ効く
-void DragFloatParam(const char* label, const char* key, float speed, float min, float max, const char* format = "%.3f")
-{
-	ImGui::DragFloat(label, &Global()->GetValueRef<float>(kGroup, key), speed, min, max, format);
+	// GlobalVariables の値を直接いじる(毎フレーム読み直されるのでその場で効く)
+	void DragFloatParam(const char* label, const char* key, float speed, float min, float max, const char* format = "%.3f") {
+		ImGui::DragFloat(label, &Global()->GetValueRef<float>(kGroup, key), speed, min, max, format);
+	}
+
 }
 
-} // namespace
-
-void AppEditor::DrawPlayerDodgeWindow()
-{
+void AppEditor::DrawPlayerDodgeWindow() {
 	if (!EditorWindow::Begin("Dodge / Dash", EditorWindow::Category::kCharacter)) {
 		return;
 	}
@@ -45,7 +42,7 @@ void AppEditor::DrawPlayerDodgeWindow()
 	const PlayerDodgeParams& params = player->GetDodgeParams();
 	const PlayerDodgeRuntime& runtime = player->GetDodgeRuntime();
 
-	// ── 現在の状態 ──
+	// 現在の状態
 	const PlayerStateBase* state = player->GetStateMachine() ? player->GetStateMachine()->GetCurrentState() : nullptr;
 	ImGui::Text("State : %s", state ? state->GetDebugName() : "-");
 
@@ -53,22 +50,16 @@ void AppEditor::DrawPlayerDodgeWindow()
 	const float horizontalSpeed = std::sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
 	ImGui::Text("Speed : %.1f  (水平)", horizontalSpeed);
 	ImGui::Text("Dodge : %.2f 秒経過 / %.2f", runtime.elapsed, params.dodgeDuration);
-	ImGui::Text("無敵 : %s   ジャスト回避 : %s",
-		player->IsDodgeInvincible() ? "ON" : "-",
-		runtime.justDodgeUsed ? "使用済み" : (runtime.justDodgePending ? "発生待ち" : "-"));
+	ImGui::Text("無敵 : %s   ジャスト回避 : %s", player->IsDodgeInvincible() ? "ON" : "-", runtime.justDodgeUsed ? "使用済み" : (runtime.justDodgePending ? "発生待ち" : "-"));
 	ImGui::Text("Slow : %s", player->IsJustDodgeSlow() ? "ON" : "-");
-	ImGui::Text("カウンター受付 : %s",
-		(player->GetCombat() && player->GetCombat()->IsCounterWindowOpen()) ? "受付中" : "-");
+	ImGui::Text("カウンター受付 : %s", (player->GetCombat() && player->GetCombat()->IsCounterWindowOpen()) ? "受付中" : "-");
 
 	ImGui::Separator();
 
-	// 通常移動との比が一番の目安になるので、倍率も出す。
-	// moveSpeed_ は Player 側の定数（10.0f）
+	// 通常移動との比も出す
 	constexpr float kWalkSpeed = 10.0f;
-	ImGui::Text("通常移動 %.0f に対して  回避 x%.2f / ダッシュ x%.2f",
-		kWalkSpeed, params.dodgeSpeed / kWalkSpeed, params.dashSpeed / kWalkSpeed);
-	ImGui::Text("移動距離  回避 %.1f / ダッシュ(最大) %.1f",
-		params.dodgeSpeed * params.dodgeDuration, params.dashSpeed * params.dashDuration);
+	ImGui::Text("通常移動 %.0f に対して  回避 x%.2f / ダッシュ x%.2f", kWalkSpeed, params.dodgeSpeed / kWalkSpeed, params.dashSpeed / kWalkSpeed);
+	ImGui::Text("移動距離  回避 %.1f / ダッシュ(最大) %.1f", params.dodgeSpeed * params.dodgeDuration, params.dashSpeed * params.dashDuration);
 
 	ImGui::Separator();
 

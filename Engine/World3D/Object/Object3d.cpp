@@ -13,40 +13,35 @@
 #include <cmath>
 
 namespace {
-/// <summary>
-/// 境界球がライトの視錐台（カスケード）に入っているか。
-/// 平行光の直交投影を前提に、行ベクトル規約で clip 空間へ落として判定する。
-/// </summary>
-bool IsSphereInLightFrustum(const Matrix4x4& lightViewProj, const Vector3& center, float radius) {
-	// clip = (center, 1) * lightViewProj
-	float clip[4]{};
-	for (int col = 0; col < 4; ++col) {
-		clip[col] = center.x * lightViewProj.m[0][col]
-			+ center.y * lightViewProj.m[1][col]
-			+ center.z * lightViewProj.m[2][col]
-			+ lightViewProj.m[3][col];
+	/// <summary>
+	/// 境界球がライトの視錐台に入っているか
+	/// </summary>
+	bool IsSphereInLightFrustum(const Matrix4x4& lightViewProj, const Vector3& center, float radius) {
+		// clip = (center, 1) * lightViewProj
+		float clip[4]{};
+		for (int col = 0; col < 4; ++col) {
+			clip[col] = center.x * lightViewProj.m[0][col] + center.y * lightViewProj.m[1][col] + center.z * lightViewProj.m[2][col] + lightViewProj.m[3][col];
+		}
+
+		const float w = clip[3];
+		// 想定外の投影（透視など）ならカリングしない
+		if (w <= 1e-6f) return true;
+
+		// 半径をclip空間へ。出力成分ごとのスケールは、その列ベクトルの長さになる
+		for (int col = 0; col < 3; ++col) {
+			const float sx = lightViewProj.m[0][col];
+			const float sy = lightViewProj.m[1][col];
+			const float sz = lightViewProj.m[2][col];
+			const float scaledRadius = radius * std::sqrt(sx * sx + sy * sy + sz * sz);
+
+			if (clip[col] - scaledRadius > w) return false;
+
+			// 手前側は弾かない
+			if (col != 2 && clip[col] + scaledRadius < -w) return false;
+		}
+		return true;
 	}
-
-	const float w = clip[3];
-	// 想定外の投影（透視など）ならカリングしない
-	if (w <= 1e-6f) return true;
-
-	// 半径をclip空間へ。出力成分ごとのスケールは、その列ベクトルの長さになる
-	for (int col = 0; col < 3; ++col) {
-		const float sx = lightViewProj.m[0][col];
-		const float sy = lightViewProj.m[1][col];
-		const float sz = lightViewProj.m[2][col];
-		const float scaledRadius = radius * std::sqrt(sx * sx + sy * sy + sz * sz);
-
-		if (clip[col] - scaledRadius > w) return false;
-
-		// 手前側(z<0)は弾かない。ライトとニアクリップの間にある物も影は落とすため。
-		// x,y は [-w, w] の外に出たら見えない
-		if (col != 2 && clip[col] + scaledRadius < -w) return false;
-	}
-	return true;
 }
-} // namespace
 
 Object3d::Object3d(std::string objectName) {
 	name_ = objectName;
@@ -57,9 +52,7 @@ Object3d::Object3d(std::string objectName) {
 void Object3d::Initialize() {
 	objectManager_ = &Object3dManager::GetInstance();
 
-	// 派生クラスのコンストラクタからも呼ばれるため、二度目はトランスフォームを作り直さない。
-	// 作り直すと、生成後に設定した位置が消える（ステージデータからの生成順がこれ）うえ、
-	// 定数バッファも作り直しになる
+	// 二度目はトランスフォームを作り直さない
 	if (!transform_) {
 		transform_ = std::make_unique<WorldTransform>();
 		transform_->Initialize();
@@ -77,15 +70,12 @@ void Object3d::Update(float) {
 }
 
 void Object3d::UpdateTransformOnly() {
-	// CameraManager から引くと名前でのmap検索になるので、
-	// CameraManager::Update() が毎フレーム流し込んでいる現在のカメラを使う
+	// 現在のカメラ
 	camera_ = Object3dManager::GetInstance().GetDefaultCamera();
 	if (!camera_) {
 		camera_ = CameraManager::GetInstance().GetCurrentCamera();
 	}
 
-	// TransferMatrix は材料が前フレームと同じなら中で丸ごと省くので、
-	// 動かないオブジェクトを毎フレーム通しても負荷にならない
 	transform_->TransferMatrix(camera_);
 }
 
@@ -134,8 +124,7 @@ void Object3d::DrawShadow(const Matrix4x4& lightViewProj) {
 	if (!castShadow_) return;
 	if (drawOption_.drawPath != DrawPath::Deferred) return;
 	for (auto* s : shadowCasters_) {
-		// このカスケードに入らないものは描かない。
-		// カスケードごとに全オブジェクトを流すと、ステージが増えるほど描画コマンドが無駄に増える
+		// このカスケードに入らないものは描かない
 		Vector3 center{};
 		float radius = 0.0f;
 		if (s->GetShadowBoundingSphere(center, radius) && !IsSphereInLightFrustum(lightViewProj, center, radius)) {
@@ -204,8 +193,7 @@ void Object3d::RemoveCollider(BaseCollider* collider) {
 	if (!collider) {
 		return;
 	}
-	// 実体は CollisionManager が持っているので、生存フラグを落として自分の参照だけ外す。
-	// 参照を残したままだと RemoveDeadObjects() で解放された後にぶら下がる
+	// 生存フラグを落として自分の参照だけ外す
 	collider->isAlive = false;
 	collider->owner_ = nullptr;
 	colliders_.erase(std::remove(colliders_.begin(), colliders_.end(), collider), colliders_.end());

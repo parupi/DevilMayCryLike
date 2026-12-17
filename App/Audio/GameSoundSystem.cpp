@@ -1,22 +1,18 @@
 #include "GameSoundBuilders.h"
 
-// 戦闘まわりの仕組み・UI・環境音。Sound.txt の「5.」「6.」「7. 環境音」に対応する。
-//
-// UI の音は「短く・低音を入れない・毎回同じに聞こえる」の3つを守る。
-// カーソル移動のように連打される音に低音や残響を入れると、すぐ耳障りになる。
+// 戦闘まわりの仕組み・UI・環境音の SE
+// UI の音は連打されるので、低音や残響を入れないこと
 
 using namespace GameSoundBuild;
 
 namespace GameSoundDefs {
 
-	// ───────────────────────────── 戦闘まわりの仕組み ─────────────────────────────
+	// 戦闘まわりの仕組み
 
 	/// <summary>
-	/// 赤い予兆マーカーが出たときの警告。
-	/// 予兆を見て避けるゲームなので、視界の外で出ても気づけるように鋭くしてある
+	/// 予兆マーカーが出たときの警告
 	/// </summary>
-	SoundDefinition AttackWarning()
-	{
+	SoundDefinition AttackWarning() {
 		SoundDefinition sound = Sound("AttackWarning", 88);
 
 		// 不協和な2音。濁らせると「危険」の合図として聞き分けやすい
@@ -28,7 +24,7 @@ namespace GameSoundDefs {
 		sound.layers.push_back(high);
 
 		SELayer beat = Layer("Beat", Wave::Square, 0.22f, 0.45f);
-		beat.frequency = 1570.0f;   // 高音と不協和にして、うねりで目立たせる
+		beat.frequency = 1570.0f; // 高音と不協和にして、うねりで目立たせる
 		beat.pulseWidth = 0.35f;
 		Env(beat, 0.004f, 0.05f, 0.12f, 0.0f, 0.03f, 2.0f);
 		Filt(beat, Filter::LowPass, 3600.0f, 1.0f);
@@ -37,14 +33,13 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ランクアップ。短く上がる3音</summary>
-	SoundDefinition RankUp()
-	{
+	/// <summary>ランクアップ</summary>
+	SoundDefinition RankUp() {
 		SoundDefinition sound = Sound("RankUp", 70);
 
 		// 完全5度→オクターブ。上がっていく感じが分かりやすい並び
-		const float notes[3] = { 880.0f, 1320.0f, 1760.0f };
-		const char* names[3] = { "Note1", "Note2", "Note3" };
+		const float notes[3] = {880.0f, 1320.0f, 1760.0f};
+		const char* names[3] = {"Note1", "Note2", "Note3"};
 		for (int i = 0; i < 3; ++i) {
 			SELayer note = Layer(names[i], Wave::Sine, (i == 2) ? 0.30f : 0.12f, 0.6f);
 			note.startDelay = 0.065f * static_cast<float>(i);
@@ -58,13 +53,12 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ランクダウン。上がる並びの逆。最後を濁らせて落ちた感じにする</summary>
-	SoundDefinition RankDown()
-	{
+	/// <summary>ランクダウン</summary>
+	SoundDefinition RankDown() {
 		SoundDefinition sound = Sound("RankDown", 70);
 
-		const float notes[3] = { 1320.0f, 990.0f, 660.0f };
-		const char* names[3] = { "Note1", "Note2", "Note3" };
+		const float notes[3] = {1320.0f, 990.0f, 660.0f};
+		const char* names[3] = {"Note1", "Note2", "Note3"};
 		for (int i = 0; i < 3; ++i) {
 			SELayer note = Layer(names[i], Wave::Sine, (i == 2) ? 0.28f : 0.11f, 0.5f);
 			note.startDelay = 0.06f * static_cast<float>(i);
@@ -78,9 +72,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ボスHPバーの登場。低いところから立ち上がる</summary>
-	SoundDefinition BossBarAppear()
-	{
+	/// <summary>ボスHPバーの登場</summary>
+	SoundDefinition BossBarAppear() {
 		SoundDefinition sound = Sound("BossBarAppear", 80);
 
 		SELayer swell = Layer("Swell", Wave::Saw, 0.9f, 0.7f);
@@ -102,9 +95,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>フェーズ移行。バーの色が変わる瞬間に重ねる</summary>
-	SoundDefinition BossBarPhase()
-	{
+	/// <summary>フェーズ移行</summary>
+	SoundDefinition BossBarPhase() {
 		SoundDefinition sound = Sound("BossBarPhase", 85);
 
 		SELayer impact = Layer("Impact", Wave::Sine, 0.5f, 0.85f);
@@ -123,9 +115,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>削り切ったとき。バーが空になる</summary>
-	SoundDefinition BossBarDeplete()
-	{
+	/// <summary>削り切ったとき</summary>
+	SoundDefinition BossBarDeplete() {
 		SoundDefinition sound = Sound("BossBarDeplete", 90);
 
 		// ガラスが割れるように落とす
@@ -145,8 +136,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>強制戦闘エリアの光の壁が出る</summary>
-	SoundDefinition BattleWallOn()
-	{
+	SoundDefinition BattleWallOn() {
 		SoundDefinition sound = Sound("BattleWallOn", 80);
 
 		// 立ち上がる結界。上がるピッチ＋うなり
@@ -168,9 +158,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>光の壁が消える。出るときの逆</summary>
-	SoundDefinition BattleWallOff()
-	{
+	/// <summary>光の壁が消える</summary>
+	SoundDefinition BattleWallOff() {
 		SoundDefinition sound = Sound("BattleWallOff", 75);
 
 		SELayer fall = Layer("Fall", Wave::Saw, 0.8f, 0.6f);
@@ -190,9 +179,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>敵の出現イベント。これから湧く合図</summary>
-	SoundDefinition EnemySpawnEvent()
-	{
+	/// <summary>敵の出現イベント</summary>
+	SoundDefinition EnemySpawnEvent() {
 		SoundDefinition sound = Sound("EnemySpawnEvent", 78);
 
 		SELayer drone = Layer("Drone", Wave::Saw, 0.8f, 0.65f);
@@ -212,11 +200,10 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ───────────────────────────── UI・メニュー ─────────────────────────────
+	// UI・メニュー
 
-	/// <summary>カーソル移動。いちばん連打されるので短く軽く</summary>
-	SoundDefinition UICursor()
-	{
+	/// <summary>カーソル移動</summary>
+	SoundDefinition UICursor() {
 		SoundDefinition sound = Sound("UICursor", 35);
 
 		SELayer tick = Layer("Tick", Wave::Sine, 0.05f, 0.5f);
@@ -233,9 +220,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ポーズを開く。時間が止まる感じに下げる</summary>
-	SoundDefinition UIPauseOpen()
-	{
+	/// <summary>ポーズを開く</summary>
+	SoundDefinition UIPauseOpen() {
 		SoundDefinition sound = Sound("UIPauseOpen", 60);
 
 		SELayer down = Layer("Down", Wave::Sine, 0.28f, 0.6f);
@@ -253,9 +239,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ポーズを閉じる。開くときの逆</summary>
-	SoundDefinition UIPauseClose()
-	{
+	/// <summary>ポーズを閉じる</summary>
+	SoundDefinition UIPauseClose() {
 		SoundDefinition sound = Sound("UIPauseClose", 60);
 
 		SELayer up = Layer("Up", Wave::Sine, 0.24f, 0.6f);
@@ -273,9 +258,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>音量スライダー。1目盛りごとに鳴るので、カーソルより更に軽く</summary>
-	SoundDefinition UISlider()
-	{
+	/// <summary>音量スライダー</summary>
+	SoundDefinition UISlider() {
 		SoundDefinition sound = Sound("UISlider", 30);
 
 		SELayer tick = Layer("Tick", Wave::Triangle, 0.035f, 0.4f);
@@ -287,8 +271,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>確認ダイアログが開く</summary>
-	SoundDefinition UIDialogOpen()
-	{
+	SoundDefinition UIDialogOpen() {
 		SoundDefinition sound = Sound("UIDialogOpen", 55);
 
 		SELayer open = Layer("Open", Wave::Sine, 0.22f, 0.55f);
@@ -305,9 +288,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>「はい」。決定より少し重く、踏み切った感じにする</summary>
-	SoundDefinition UIDialogYes()
-	{
+	/// <summary>「はい」</summary>
+	SoundDefinition UIDialogYes() {
 		SoundDefinition sound = Sound("UIDialogYes", 55);
 
 		SELayer tone = Layer("Tone", Wave::Sine, 0.2f, 0.65f);
@@ -324,9 +306,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>「いいえ」。下がって終わる</summary>
-	SoundDefinition UIDialogNo()
-	{
+	/// <summary>「いいえ」</summary>
+	SoundDefinition UIDialogNo() {
 		SoundDefinition sound = Sound("UIDialogNo", 55);
 
 		SELayer tone = Layer("Tone", Wave::Sine, 0.2f, 0.55f);
@@ -337,9 +318,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>タイトルで PRESS A BUTTON を押した。始まる合図なので大きめに</summary>
-	SoundDefinition TitlePress()
-	{
+	/// <summary>タイトルで PRESS A BUTTON を押した</summary>
+	SoundDefinition TitlePress() {
 		SoundDefinition sound = Sound("TitlePress", 80);
 
 		SELayer strike = Layer("Strike", Wave::Sine, 0.7f, 0.85f);
@@ -364,8 +344,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>チュートリアルの説明が出た</summary>
-	SoundDefinition TutorialShow()
-	{
+	SoundDefinition TutorialShow() {
 		SoundDefinition sound = Sound("TutorialShow", 50);
 
 		SELayer note = Layer("Note", Wave::Sine, 0.22f, 0.5f);
@@ -377,9 +356,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>チュートリアルの1項目をクリアした。上がる2音</summary>
-	SoundDefinition TutorialClear()
-	{
+	/// <summary>チュートリアルの1項目をクリアした</summary>
+	SoundDefinition TutorialClear() {
 		SoundDefinition sound = Sound("TutorialClear", 55);
 
 		SELayer first = Layer("Note1", Wave::Sine, 0.1f, 0.55f);
@@ -399,8 +377,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>ステージ開始の演出</summary>
-	SoundDefinition StageStart()
-	{
+	SoundDefinition StageStart() {
 		SoundDefinition sound = Sound("StageStart", 85);
 
 		// 低いところから立ち上げて、最後に決める
@@ -429,9 +406,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>YOU DIED の表示。重く沈む</summary>
-	SoundDefinition GameOver()
-	{
+	/// <summary>YOU DIED の表示</summary>
+	SoundDefinition GameOver() {
 		SoundDefinition sound = Sound("GameOver", 95);
 
 		SELayer toll = Layer("Toll", Wave::Sine, 2.2f, 0.9f);
@@ -458,9 +434,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>スコアのカウントアップ。連続で鳴るので極端に短く</summary>
-	SoundDefinition ScoreCount()
-	{
+	/// <summary>スコアのカウントアップ</summary>
+	SoundDefinition ScoreCount() {
 		SoundDefinition sound = Sound("ScoreCount", 30);
 
 		SELayer tick = Layer("Tick", Wave::Triangle, 0.03f, 0.4f);
@@ -472,13 +447,12 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>クリア画面でランクが出る</summary>
-	SoundDefinition RankReveal()
-	{
+	SoundDefinition RankReveal() {
 		SoundDefinition sound = Sound("RankReveal", 80);
 
 		// 決まった感じの和音。同時に鳴らす
-		const float notes[3] = { 660.0f, 990.0f, 1320.0f };
-		const char* names[3] = { "Chord1", "Chord2", "Chord3" };
+		const float notes[3] = {660.0f, 990.0f, 1320.0f};
+		const char* names[3] = {"Chord1", "Chord2", "Chord3"};
 		for (int i = 0; i < 3; ++i) {
 			SELayer note = Layer(names[i], Wave::Sine, 0.9f, 0.55f - 0.08f * static_cast<float>(i));
 			note.frequency = notes[i];
@@ -499,8 +473,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>シーン遷移の暗転。すーっと落ちる</summary>
-	SoundDefinition SceneTransition()
-	{
+	SoundDefinition SceneTransition() {
 		SoundDefinition sound = Sound("SceneTransition", 65);
 
 		SELayer sweep = Layer("Sweep", Wave::WhiteNoise, 0.65f, 0.7f);
@@ -517,22 +490,13 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ───────────────────────────── 環境音 ─────────────────────────────
+	// 環境音
 
 	/// <summary>
-	/// ダンジョンの空気。風と反響。ループ。
-	///
-	/// ずっと鳴っているものなので、耳に残る成分（はっきりしたピッチ・高い倍音）を入れない。
-	/// 低いノイズだけで「広い場所にいる」を出す。
-	///
-	/// **ループ用の作りにしてあるので、触るときは2つ気をつけること。**
-	///   1. リバーブを掛けない。尾がレイヤーの長さより後ろへ伸びて、
-	///      継ぎ目に無音が挟まる（`SoundDefinition::GetTotalDuration` が尾のぶん伸ばすため）
-	///   2. 全体を長くして、立ち上がりと終わりを相対的に短くする。
-	///      合成器は必ず頭と尻を 0 にするので、短いループだとそこが周期的な脈になって聞こえる
+	/// ダンジョンの空気(ループ)
+	/// ループの継ぎ目に無音が挟まるのでリバーブを掛けないこと
 	/// </summary>
-	SoundDefinition AmbienceDungeon()
-	{
+	SoundDefinition AmbienceDungeon() {
 		SoundDefinition sound = Sound("AmbienceDungeon", 10);
 		// 環境音は常に一定の音量で鳴らしたいので、ピークを揃えない
 		sound.normalize = false;
@@ -566,12 +530,9 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>
-	/// 松明のパチパチ。ループ。
-	/// 炎の「ゴー」という低い成分に、弾ける音を不規則に散らす。
-	/// ループの作法は <see cref="AmbienceDungeon"/> と同じ
+	/// 松明のパチパチ(ループ)
 	/// </summary>
-	SoundDefinition TorchCrackle()
-	{
+	SoundDefinition TorchCrackle() {
 		SoundDefinition sound = Sound("TorchCrackle", 10);
 		sound.normalize = false;
 		sound.masterVolume = 0.8f;
@@ -585,9 +546,9 @@ namespace GameSoundDefs {
 		sound.layers.push_back(flame);
 
 		// 弾ける音。割り切れない間隔で置くと、繰り返しに聞こえにくい
-		const float pops[8] = { 0.13f, 0.47f, 0.89f, 1.21f, 1.63f, 2.27f, 2.71f, 3.41f };
-		const float volumes[8] = { 0.5f, 0.35f, 0.55f, 0.3f, 0.45f, 0.5f, 0.28f, 0.42f };
-		const char* names[8] = { "Pop1", "Pop2", "Pop3", "Pop4", "Pop5", "Pop6", "Pop7", "Pop8" };
+		const float pops[8] = {0.13f, 0.47f, 0.89f, 1.21f, 1.63f, 2.27f, 2.71f, 3.41f};
+		const float volumes[8] = {0.5f, 0.35f, 0.55f, 0.3f, 0.45f, 0.5f, 0.28f, 0.42f};
+		const char* names[8] = {"Pop1", "Pop2", "Pop3", "Pop4", "Pop5", "Pop6", "Pop7", "Pop8"};
 		for (int i = 0; i < 8; ++i) {
 			SELayer pop = Layer(names[i], Wave::WhiteNoise, 0.05f, volumes[i]);
 			pop.startDelay = pops[i];
@@ -602,11 +563,9 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>
-	/// 水滴が床で跳ねる「ポチャン」。水滴の音は音程が上がっていく（水面の泡が縮むため）ので、
-	/// 正弦波を短く上へ掃引し、着いた瞬間の小さなしぶきを重ねる。洞窟らしく残響を長めにかける
+	/// 水滴が床で跳ねる音
 	/// </summary>
-	SoundDefinition WaterDrip()
-	{
+	SoundDefinition WaterDrip() {
 		SoundDefinition sound = Sound("WaterDrip", 15);
 
 		SELayer plink = Layer("Plink", Wave::Sine, 0.12f, 0.6f);
@@ -624,4 +583,4 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-} // namespace GameSoundDefs
+}

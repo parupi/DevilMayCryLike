@@ -8,13 +8,6 @@ class Enemy;
 
 /// <summary>
 /// 敵の被弾リアクション
-///
-/// **速度はこのステートが持たない**。ノックバックの速度・減衰・時間は Enemy が持つ
-/// KnockbackComponent の担当で、ここは「リアクションの見た目」と
-/// 「いつ通常の行動へ戻るか」だけを見る。
-///
-/// 分けてあるおかげで、多段ヒットで何度当たってもステートを入れ直す必要がなく
-/// （傾きや回転が巻き戻らない）、のけぞらない敵でも同じ速度計算が使える。
 /// </summary>
 class EnemyStateKnockBack : public EnemyStateBase {
 public:
@@ -28,8 +21,7 @@ public:
 	bool IsReaction() const override { return true; }
 
 protected:
-	// ノックバック／のけぞり終了後に遷移するステート名。
-	// 既定は Idle。派生クラスで上書きして別のステート（例: ボスの Rush）へ繋げられる。
+	// ノックバック終了後に遷移するステート名
 	virtual const char* NextState() const;
 
 private:

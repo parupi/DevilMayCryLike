@@ -13,30 +13,22 @@ Vector3 SampleCurve(const std::vector<KeyframeVector3>& keyframes, float time);
 Quaternion SampleCurve(const std::vector<KeyframeQuaternion>& keyframes, float time);
 
 /// <summary>
-/// モデル1つぶんのアニメーションクリップ集合。
-///
-/// これは「アセット」であって再生状態を一切持たない。ModelManager が抱える
-/// SkinnedModel が所有し、全インスタンスで共有される。
-/// 再生位置やブレンドの状態は AnimationPlayer 側（インスタンスごと）が持つ。
+/// モデル1つぶんのアニメーションクリップ集合(再生状態は持たない)
 /// </summary>
-class AnimationClipSet
-{
+class AnimationClipSet {
 public:
 	/// <summary>
-	/// 読み込み済みの aiScene からクリップを取り出す。アニメーションが無いモデルでも失敗にはしない。
-	/// gltf を2回開かないよう、モデル本体と同じ scene を ModelLoader から渡してもらう
+	/// 読み込み済みの aiScene からクリップを取り出す
 	/// </summary>
 	void LoadFromScene(const aiScene* scene);
 
 	/// <summary>
-	/// Resource/Models/&lt;filename&gt;/&lt;filename&gt;.anim.json があればイベントを読む。
-	/// クリップを読み終えた後に呼ぶこと（イベントは既存クリップに足す形なので）
+	/// .anim.json があればイベントを読む(クリップを読み終えた後に呼ぶこと)
 	/// </summary>
 	void LoadEvents(const std::string& filename);
 
 	/// <summary>
-	/// クリップにイベントを1つ足す。json を用意するまでもないものはコードから直接呼べる。
-	/// 同じ時刻の重複は許す（別タグを同時に鳴らしたいことがある）
+	/// クリップにイベントを1つ足す
 	/// </summary>
 	void AddEvent(const std::string& clipName, float time, const std::string& tag);
 
@@ -48,8 +40,7 @@ public:
 	std::vector<AnimationEvent>* GetEventsMutable(const std::string& clipName);
 
 	/// <summary>
-	/// 現在のイベント定義を Resource/Models/&lt;filename&gt;/&lt;filename&gt;.anim.json へ書き出す。
-	/// 次回起動時は LoadEvents がこれを読む
+	/// イベント定義を .anim.json へ書き出す
 	/// </summary>
 	bool SaveEvents(const std::string& filename) const;
 

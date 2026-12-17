@@ -6,8 +6,7 @@
 #include "SphereCollider.h"
 #include "OBBCollider.h"
 #include <set>
-class CollisionManager
-{
+class CollisionManager {
 private:
 	CollisionManager() = default;
 	CollisionManager(const CollisionManager&) = delete;
@@ -35,18 +34,13 @@ public:
 
 	// 押し出しに使う軸の絞り込み
 	enum class PenetrationAxis {
-		Any,            // 15軸すべてから最小の重なりを選ぶ（地形との押し出し）
+		Any, // 15軸すべてから最小の重なりを選ぶ
 		HorizontalOnly, // 水平な軸だけを候補にする（キャラ同士の分離）
 	};
 
-	// mover を blocker から押し出すためのMTV(最小移動ベクトル)を計算する
-	// AABB/OBBの組み合わせに対応（Sphereは非対応）
-	//
-	// axisMode に HorizontalOnly を渡すと、重なっているかの判定は全軸で行ったうえで
-	// 「水平な軸の中で最小の重なり」を返す。キャラ同士は上下の重なりが最小になりやすく、
-	// そのまま押すと相手に踏まれた側が床下へ押し込まれるため
-	PenetrationResult CalculatePenetration(BaseCollider* mover, BaseCollider* blocker,
-		PenetrationAxis axisMode = PenetrationAxis::Any);
+	// mover を blocker から押し出すためのMTVを計算する(Sphereは非対応)
+	// HorizontalOnly なら水平な軸の中で最小の重なりを返す
+	PenetrationResult CalculatePenetration(BaseCollider* mover, BaseCollider* blocker, PenetrationAxis axisMode = PenetrationAxis::Any);
 
 	// 全コライダーの一覧を取得する（地面スナップなどの空間クエリ用）
 	const std::vector<std::unique_ptr<BaseCollider>>& GetColliders() const { return colliders_; }

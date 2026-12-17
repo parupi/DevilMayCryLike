@@ -12,13 +12,13 @@
 namespace {
 	// プレイヤーのアップから引いていく演出の調整パラメータ
 	constexpr float kCloseUpDistance = 3.5f; // アップ時のプレイヤーからの水平距離[m]
-	constexpr float kCloseUpHeight = 1.0f;   // アップ時のカメラ高さオフセット[m]
-	constexpr float kLookAtHeight = 0.8f;    // 注視点の高さ（プレイヤーの上半身）[m]
-	constexpr float kPullBackTime = 2.5f;    // 引き（ドリーアウト）の所要時間[s]
-} // namespace
+	constexpr float kCloseUpHeight = 1.0f; // アップ時のカメラ高さオフセット[m]
+	constexpr float kLookAtHeight = 0.8f; // 注視点の高さ（プレイヤーの上半身）[m]
+	constexpr float kPullBackTime = 2.5f; // 引き（ドリーアウト）の所要時間[s]
+}
 
 void StageStart::Initialize() {
-	// プレイヤーの背後アップから始まるカメラを作る。
+	// プレイヤーの背後アップから始まるカメラを作る
 	// 配置データの回転を考慮し、プレイヤーの向き基準で真後ろに置く
 	Vector3 playerPos{};
 	if (auto* player = Object3dManager::GetInstance().FindObject("Player")) {

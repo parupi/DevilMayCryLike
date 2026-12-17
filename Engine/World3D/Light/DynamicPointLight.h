@@ -2,11 +2,9 @@
 #include "BaseLight.h"
 
 /// <summary>
-/// コードから直接パラメータを制御するポイントライト。
-/// GlobalVariables（エディター）に依存せず、キャラクター追従など動的な用途に使う。
+/// コードから直接パラメータを制御するポイントライト
 /// </summary>
-class DynamicPointLight : public BaseLight
-{
+class DynamicPointLight : public BaseLight {
 public:
 	DynamicPointLight(const std::string& name);
 	~DynamicPointLight() override = default;
@@ -21,9 +19,7 @@ public:
 	void DrawDebug(PrimitiveLineDrawer* drawer) override;
 #endif // DEBUG
 
-	// ======================
 	// アクセッサ
-	// ======================
 	void SetEnabled(bool enabled) { lightData_.enabled = enabled ? 1 : 0; }
 	void SetColor(const Vector4& color) { lightData_.color = color; }
 	void SetPosition(const Vector3& position) { lightData_.position = position; }

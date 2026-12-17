@@ -6,8 +6,7 @@ namespace {
 	// 速度がこれ以下になったらノックバックは終わったとみなす[m/s]
 	constexpr float kRestSpeed = 0.05f;
 
-	// KnockbackData::duration が 0 のときの既定値[秒]。
-	// のけぞりは短く、吹き飛びは長く、打ち上げはその中間にしてある
+	// duration が 0 のときの既定値[秒]
 	constexpr float kDefaultDuration[3] = {
 		0.18f, // HitStun
 		0.45f, // Knockback
@@ -33,8 +32,6 @@ bool KnockbackComponent::HorizontalUnit(const Vector3& v, Vector3& out) {
 
 float KnockbackComponent::VerticalPower() const {
 	// のけぞりは地上では浮かせない
-	// 空中の相手に当てたときだけ効かせて、空中コンボで敵を落とさずに留められるようにする。
-	// 攻撃データ側は種類を切り替えても UpwardRatio を付け直さなくてよい
 	if (data_.type == ReactionType::HitStun && grounded_) return 0.0f;
 	return data_.verticalPower;
 }
@@ -64,14 +61,12 @@ void KnockbackComponent::Begin(const KnockbackData& data, const Vector3& directi
 	data_ = data;
 	elapsed_ = 0.0f;
 	active_ = true;
-	// 残っているのけぞりの方が長ければそちらを残す。
-	// 弱い追撃で拘束が短くなると「割り込んで抜けられた」ように見えてしまう
+	// 残っているのけぞりの方が長ければそちらを残す
 	if (data_.stunTime > stunRemain_) {
 		stunRemain_ = data_.stunTime;
 	}
 
-	// 向きが取れないとき（真上から潰したときなど）は水平には飛ばさない。
-	// 打ち上げの verticalPower だけが効く
+	// 向きが取れないときは水平には飛ばさない
 	if (!HorizontalUnit(direction, horizontalDir_)) {
 		horizontalSpeed_ = 0.0f;
 	} else {
@@ -80,8 +75,7 @@ void KnockbackComponent::Begin(const KnockbackData& data, const Vector3& directi
 
 	float inheritUp = 0.0f;
 	if (!data_.overrideVelocity) {
-		// 元の速度を捨てない場合、新しい向きに沿う成分だけを初速へ足す。
-		// （横向きの成分まで残すと、吹き飛ぶ向きが攻撃と食い違って見える）
+		// 元の速度のうち新しい向きに沿う成分だけを足す
 		horizontalSpeed_ += Dot(Vector3{inheritVelocity.x, 0.0f, inheritVelocity.z}, horizontalDir_);
 		if (horizontalSpeed_ < 0.0f) horizontalSpeed_ = 0.0f;
 		// 落下中の速度までは引き継がない（受けた瞬間に落下が加速して見えるため）
@@ -92,8 +86,7 @@ void KnockbackComponent::Begin(const KnockbackData& data, const Vector3& directi
 	velocity_ = horizontalDir_ * horizontalSpeed_;
 	velocity_.y = VerticalPower() + inheritUp;
 
-	// 浮かせる攻撃を受けたらその時点で接地は解除する。
-	// ここで落としておかないと、最初の Update が「もう着地した」と判断して初速を消してしまう
+	// 浮かせる攻撃を受けたら接地を解除する(しないと初速が消える)
 	if (velocity_.y > 0.0f) {
 		grounded_ = false;
 	}
@@ -117,7 +110,7 @@ void KnockbackComponent::AddHit(const KnockbackData& data, const Vector3& direct
 		return;
 	}
 
-	// ── 加算 + 上限方式──
+	// 加算 + 上限方式
 	// 多段ヒット攻撃で速度が際限なく伸びるのを防ぐ
 	Vector3 newDir{};
 	if (HorizontalUnit(direction, newDir)) {
@@ -160,20 +153,20 @@ void KnockbackComponent::Update(float deltaTime, float gravity) {
 
 	elapsed_ += deltaTime;
 
-	// ── 水平: 時間ベースの減衰──
+	// 水平: 時間ベースの減衰
 	// 毎フレーム係数を掛けるのではなく初速から作り直すので、フレームレートに依存しない
 	const Vector3 horizontal = horizontalDir_ * (horizontalSpeed_ * Falloff());
 	velocity_.x = horizontal.x;
 	velocity_.z = horizontal.z;
 
-	// ── 垂直: 重力 ──
+	// 垂直: 重力
 	velocity_.y += gravity * deltaTime;
 	if (grounded_ && velocity_.y < 0.0f) {
 		// 接地中に下向きの速度を残すと、押し出しと落下を繰り返して上下にがくつく
 		velocity_.y = 0.0f;
 	}
 
-	// ── 終了条件 ──
+	// 終了条件
 	// 水平の減衰が終わり、かつ浮いていないなら終わり
 	if (IsHorizontalFinished() && grounded_ && std::abs(velocity_.y) <= kRestSpeed) {
 		Stop();
@@ -184,10 +177,7 @@ void KnockbackComponent::Stop() {
 	active_ = false;
 	velocity_ = {};
 	horizontalSpeed_ = 0.0f;
-	// elapsed_ と stunRemain_ は戻さない。
-	// elapsed_ を 0 にすると IsHorizontalFinished() が false へ逆戻りして、
-	// 被弾リアクションのステートが復帰条件を満たせなくなる。
-	// stunRemain_ は「速度は止まったがまだ動けない」を表すので、速度の停止とは別に減らし切る
+	// elapsed_ は戻さない(0 にすると被弾リアクションが復帰できなくなる)
 }
 
 void KnockbackComponent::OnLand(float keepRatio) {

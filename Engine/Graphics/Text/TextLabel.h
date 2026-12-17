@@ -11,14 +11,14 @@
 
 class SpriteManager;
 
-/// <summary>横の揃え方。基準になるのは SetPosition で渡した位置</summary>
+/// <summary>横の揃え方</summary>
 enum class TextAlignX {
 	Left,
 	Center,
 	Right,
 };
 
-/// <summary>縦の揃え方。Middle は文字列全体の高さの中心が基準位置に来る</summary>
+/// <summary>縦の揃え方</summary>
 enum class TextAlignY {
 	Top,
 	Middle,
@@ -26,16 +26,9 @@ enum class TextAlignY {
 };
 
 /// <summary>
-/// 文字列を描くもの。スプライトと同じレイヤーに並び、SpriteManager が自動で描画する。
-///
-/// 文字ぶんの四角形を1本の頂点バッファへまとめて詰めるので、
-/// 何文字あってもドローコールは1回（影を付けた場合は2回）で済む。
-/// PSO とルートシグネチャはスプライトのものをそのまま使っている。
-///
-/// 生成は SpriteManager::CreateTextLabel() から行うこと
+/// 文字列を描くもの(SpriteManager::CreateTextLabel() から作ること)
 /// </summary>
-class TextLabel
-{
+class TextLabel {
 public:
 	TextLabel(const std::string& name, Font* font, SpriteLayer layer);
 	~TextLabel();
@@ -46,17 +39,17 @@ public:
 
 	/// <summary>頂点と行列を作り直す。毎フレーム呼ぶ（中身が変わっていなければ軽い）</summary>
 	void Update();
-	/// <summary>描画。SpriteManager が呼ぶので、UI側から呼ぶと二重描画になる</summary>
+	/// <summary>描画処理(SpriteManager が呼ぶ)</summary>
 	void Draw();
 
-	/// <summary>表示する文字列（UTF-8）。ソースに直接書いた日本語がそのまま使える</summary>
+	/// <summary>表示する文字列（UTF-8）</summary>
 	void SetText(const std::string& text);
 	const std::string& GetText() const { return text_; }
 
 	void SetPosition(const Vector2& position) { position_ = position; }
 	const Vector2& GetPosition() const { return position_; }
 
-	/// <summary>表示する文字の高さ(px)。フォントを焼いた高さより大きくするとぼやける</summary>
+	/// <summary>表示する文字の高さ(px)</summary>
 	void SetFontSize(float pixelSize);
 	float GetFontSize() const { return fontSize_; }
 
@@ -65,15 +58,15 @@ public:
 
 	void SetAlign(TextAlignX alignX, TextAlignY alignY);
 
-	/// <summary>行送りの倍率。1.0 でフォント本来の行間</summary>
+	/// <summary>行送りの倍率</summary>
 	void SetLineSpacing(float scale);
 
 	/// <summary>
-	/// 影（同じ文字列をずらして後ろに描く）。明るい背景でも文字が沈まないようにするためのもの
+	/// 影
 	/// </summary>
-	void SetShadow(bool enabled, const Vector2& offset = { 2.0f, 2.0f }, const Vector4& color = { 0.0f, 0.0f, 0.0f, 0.7f });
+	void SetShadow(bool enabled, const Vector2& offset = {2.0f, 2.0f}, const Vector4& color = {0.0f, 0.0f, 0.0f, 0.7f});
 
-	/// <summary>組んだ結果の大きさ(px)。中央寄せや枠の計算に使う</summary>
+	/// <summary>組んだ結果の大きさ(px)</summary>
 	const Vector2& GetSize() const { return measuredSize_; }
 
 	SpriteRenderState& GetRenderState() { return renderState_; }
@@ -111,22 +104,20 @@ private:
 
 	Vector2 position_{};
 	Vector2 measuredSize_{};
-	Vector4 color_{ 1.0f, 1.0f, 1.0f, 1.0f };
+	Vector4 color_{1.0f, 1.0f, 1.0f, 1.0f};
 	float fontSize_ = 32.0f;
 	float lineSpacing_ = 1.0f;
 	TextAlignX alignX_ = TextAlignX::Left;
 	TextAlignY alignY_ = TextAlignY::Top;
 
 	bool hasShadow_ = false;
-	Vector2 shadowOffset_{ 2.0f, 2.0f };
-	Vector4 shadowColor_{ 0.0f, 0.0f, 0.0f, 0.7f };
+	Vector2 shadowOffset_{2.0f, 2.0f};
+	Vector4 shadowColor_{0.0f, 0.0f, 0.0f, 0.7f};
 
-	/// <summary>文字列や大きさが変わったら立てる。立っている間だけ頂点を組み直す</summary>
+	/// <summary>文字列や大きさが変わったら立てる</summary>
 	bool isDirty_ = true;
 
-	// ==========================
 	// GPUリソース
-	// ==========================
 	uint32_t vertexHandle_ = 0;
 	uint32_t indexHandle_ = 0;
 	uint32_t materialHandle_ = 0;

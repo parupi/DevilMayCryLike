@@ -9,8 +9,7 @@
 #include <wrl.h>
 #include <mutex>
 #include <memory>
-class TextureManager
-{
+class TextureManager {
 private:
 	TextureManager() = default;
 	TextureManager(const TextureManager&) = delete;
@@ -28,11 +27,7 @@ public:
 	void LoadTextureFromMemory(const std::string& fileName, const uint8_t* pixels, uint32_t width, uint32_t height);
 
 	/// <summary>
-	/// 登録済みテクスチャの中身をRGBAピクセルデータで差し替える。未登録なら新規登録する。
-	///
-	/// フォントのグリフアトラスのように、実行中に描き足されていく絵のためのもの。
-	/// コマンドリストへコピーを積むので、**そのフレームでそれを読む描画より前に**呼ぶこと。
-	/// 大きさが変わる場合はリソースを作り直して同じSRVスロットへ張り直す
+	/// テクスチャの中身を差し替える(それを読む描画より前に呼ぶこと)
 	/// </summary>
 	void UpdateTextureFromMemory(const std::string& fileName, const uint8_t* pixels, uint32_t width, uint32_t height);
 
@@ -43,12 +38,10 @@ public:
 	// メタデータを取得
 	const DirectX::TexMetadata& GetMetaData(const std::string& fileName);
 
-	// ── エディタ用 ──
+	// エディタ用
 	// 読み込み済みテクスチャのファイル名一覧（昇順）
 	std::vector<std::string> GetLoadedTextureNames() const;
-	// 見つからなければ nullptr。
-	// GetMetaData() は operator[] で引くので、未登録の名前を渡すと空要素が生えてしまう。
-	// 一覧を舐めるような用途ではこちらを使うこと
+	// 見つからなければ nullptr
 	const DirectX::TexMetadata* TryGetMetaData(const std::string& fileName) const;
 	size_t GetLoadedTextureCount() const { return textureData_.size(); }
 	// プレビュー用にSRVを作り直したいときに使う。未読み込みなら nullptr
@@ -63,8 +56,7 @@ public:
 	uint32_t GetDissolveNoiseSrvIndex() const { return dissolveNoiseIndex_; }
 	D3D12_GPU_DESCRIPTOR_HANDLE GetDissolveNoiseSrvHandleGPU();
 
-	// 方向性のない全面ランダムなDissolveノイズテクスチャを生成（初期化時に自動生成）
-	// 3Dモデルのディゾルブ（ランダムにちぎれて消える見た目）に使う
+	// 全面ランダムなDissolveノイズテクスチャを生成
 	uint32_t CreateRandomDissolveNoiseTexture();
 	uint32_t GetRandomDissolveNoiseSrvIndex() const { return randomDissolveNoiseIndex_; }
 

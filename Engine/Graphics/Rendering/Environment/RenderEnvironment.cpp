@@ -9,24 +9,19 @@
 #include <cmath>
 
 namespace {
-// sRGB の値（0〜1）をリニアへ
-float SrgbToLinear(float c)
-{
-	return (c <= 0.04045f) ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
+	// sRGB の値（0〜1）をリニアへ
+	float SrgbToLinear(float c) {
+		return (c <= 0.04045f) ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
+	}
 }
-} // namespace
 
-RenderEnvironment& RenderEnvironment::GetInstance()
-{
+RenderEnvironment& RenderEnvironment::GetInstance() {
 	static RenderEnvironment instance;
 	return instance;
 }
 
-void RenderEnvironment::Initialize(DirectXManager* dxManager)
-{
-	// 定数バッファは256バイト境界
-	// ResourceManager 経由（Map が返すのは CPU 側の写しで、提出の直前に GPU へ写される）。
-	// 直接 Map した upload ヒープへ書くと、CPU と GPU が並行して走るときに GPU が読んでいる最中に書き換えてしまう
+void RenderEnvironment::Initialize(DirectXManager* dxManager) {
+	// 定数バッファ(直接 Map せず ResourceManager 経由で書くこと)
 	dxManager_ = dxManager;
 	auto* resourceManager = dxManager_->GetResourceManager();
 	bufferHandle_ = resourceManager->CreateUploadBuffer((sizeof(EnvironmentCB) + 255) & ~255, L"RenderEnvironment");
@@ -34,8 +29,7 @@ void RenderEnvironment::Initialize(DirectXManager* dxManager)
 	*mapped_ = EnvironmentCB{};
 }
 
-void RenderEnvironment::Finalize()
-{
+void RenderEnvironment::Finalize() {
 	if (dxManager_ && bufferHandle_ != kInvalidBufferHandle) {
 		dxManager_->GetResourceManager()->ReleaseBuffer(bufferHandle_);
 	}
@@ -43,18 +37,15 @@ void RenderEnvironment::Finalize()
 	mapped_ = nullptr;
 }
 
-Vector3 RenderEnvironment::ToLinear(const Vector3& srgb)
-{
-	return { SrgbToLinear(srgb.x), SrgbToLinear(srgb.y), SrgbToLinear(srgb.z) };
+Vector3 RenderEnvironment::ToLinear(const Vector3& srgb) {
+	return {SrgbToLinear(srgb.x), SrgbToLinear(srgb.y), SrgbToLinear(srgb.z)};
 }
 
-Vector3 RenderEnvironment::GetBackgroundLinear() const
-{
+Vector3 RenderEnvironment::GetBackgroundLinear() const {
 	return ToLinear(params_.backgroundColor);
 }
 
-void RenderEnvironment::BindToLighting(ID3D12GraphicsCommandList* cmd, UINT rootParameterIndex)
-{
+void RenderEnvironment::BindToLighting(ID3D12GraphicsCommandList* cmd, UINT rootParameterIndex) {
 	if (!mapped_) return;
 
 	const Vector3 bg = GetBackgroundLinear();

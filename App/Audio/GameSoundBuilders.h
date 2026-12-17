@@ -2,10 +2,7 @@
 #include "Audio/SE/SoundDefinition.h"
 
 /// <summary>
-/// SE を組み立てるときの下ごしらえ（GameSoundLibrary の内部用）。
-///
-/// `SELayer` は既定値がしっかりあるので、差分だけ書けるようにしておくと
-/// 1つの音が10行前後で済み、並べたときに違いが読み取れる。
+/// SE を組み立てるときの下ごしらえ
 /// </summary>
 namespace GameSoundBuild {
 
@@ -13,8 +10,7 @@ namespace GameSoundBuild {
 	using Filter = SoundDSP::FilterType;
 	using Sweep = SoundDSP::SweepCurve;
 
-	inline SELayer Layer(const char* name, Wave wave, float duration, float volume)
-	{
+	inline SELayer Layer(const char* name, Wave wave, float duration, float volume) {
 		SELayer layer;
 		layer.name = name;
 		layer.wave = wave;
@@ -23,10 +19,8 @@ namespace GameSoundBuild {
 		return layer;
 	}
 
-	/// <summary>周波数を startHz から endHz へ動かす。time が 0 ならレイヤー全体を使う</summary>
-	inline void Pitch(SELayer& layer, float startHz, float endHz,
-		Sweep curve = Sweep::Exponential, float time = 0.0f)
-	{
+	/// <summary>周波数を startHz から endHz へ動かす</summary>
+	inline void Pitch(SELayer& layer, float startHz, float endHz, Sweep curve = Sweep::Exponential, float time = 0.0f) {
 		layer.pitchSweepEnabled = true;
 		layer.pitchStart = startHz;
 		layer.pitchEnd = endHz;
@@ -34,9 +28,7 @@ namespace GameSoundBuild {
 		layer.pitchSweepTime = time;
 	}
 
-	inline void Env(SELayer& layer, float attack, float hold, float decay,
-		float sustain, float release, float curve = 2.0f)
-	{
+	inline void Env(SELayer& layer, float attack, float hold, float decay, float sustain, float release, float curve = 2.0f) {
 		layer.envelope.attack = attack;
 		layer.envelope.hold = hold;
 		layer.envelope.decay = decay;
@@ -46,9 +38,7 @@ namespace GameSoundBuild {
 	}
 
 	/// <summary>cutoffEnd に正の値を渡すとカットオフも掃引する</summary>
-	inline void Filt(SELayer& layer, Filter type, float cutoff,
-		float resonance = 0.707f, float cutoffEnd = -1.0f)
-	{
+	inline void Filt(SELayer& layer, Filter type, float cutoff, float resonance = 0.707f, float cutoffEnd = -1.0f) {
 		layer.filterType = type;
 		layer.filterCutoff = cutoff;
 		layer.filterResonance = resonance;
@@ -59,46 +49,41 @@ namespace GameSoundBuild {
 	}
 
 	/// <summary>整数倍から外した比率ほど金属的な倍音になる（2.76 や 4.3 など）</summary>
-	inline void FM(SELayer& layer, float ratio, float amount)
-	{
+	inline void FM(SELayer& layer, float ratio, float amount) {
 		layer.fmRatio = ratio;
 		layer.fmAmount = amount;
 	}
 
-	inline SoundDefinition Sound(const char* name, int priority)
-	{
+	inline SoundDefinition Sound(const char* name, int priority) {
 		SoundDefinition sound;
 		sound.name = name;
 		sound.priority = priority;
 		return sound;
 	}
 
-	inline void Distortion(SoundDefinition& sound, float drive, float mix)
-	{
+	inline void Distortion(SoundDefinition& sound, float drive, float mix) {
 		sound.distortion.enabled = true;
 		sound.distortion.drive = drive;
 		sound.distortion.mix = mix;
 	}
 
-	inline void Delay(SoundDefinition& sound, float time, float feedback, float mix)
-	{
+	inline void Delay(SoundDefinition& sound, float time, float feedback, float mix) {
 		sound.delay.enabled = true;
 		sound.delay.time = time;
 		sound.delay.feedback = feedback;
 		sound.delay.mix = mix;
 	}
 
-	inline void Reverb(SoundDefinition& sound, float roomSize, float damping, float mix)
-	{
+	inline void Reverb(SoundDefinition& sound, float roomSize, float damping, float mix) {
 		sound.reverb.enabled = true;
 		sound.reverb.roomSize = roomSize;
 		sound.reverb.damping = damping;
 		sound.reverb.mix = mix;
 	}
 
-} // namespace GameSoundBuild
+}
 
-// ── 各グループの定義（cpp が分かれているだけで、役割は同じ）──
+// 各グループの定義（cpp が分かれているだけで、役割は同じ）
 namespace GameSoundDefs {
 
 	// プレイヤー（GameSoundPlayer.cpp）
@@ -190,4 +175,4 @@ namespace GameSoundDefs {
 	SoundDefinition TorchCrackle();
 	SoundDefinition WaterDrip();
 
-} // namespace GameSoundDefs
+}

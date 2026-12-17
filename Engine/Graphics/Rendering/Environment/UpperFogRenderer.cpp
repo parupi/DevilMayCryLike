@@ -11,28 +11,24 @@
 #include <cmath>
 #include <iterator>
 
-UpperFogRenderer& UpperFogRenderer::GetInstance()
-{
+UpperFogRenderer& UpperFogRenderer::GetInstance() {
 	static UpperFogRenderer instance;
 	return instance;
 }
 
-void UpperFogRenderer::Initialize(DirectXManager* dxManager)
-{
+void UpperFogRenderer::Initialize(DirectXManager* dxManager) {
 	dxManager_ = dxManager;
 	CreateRootSignature();
 	CreatePSO();
 
-	// ResourceManager 経由（Map が返すのは CPU 側の写しで、提出の直前に GPU へ写される）。
-	// 直接 Map した upload ヒープへ書くと、CPU と GPU が並行して走るときに GPU が読んでいる最中に書き換えてしまう
+	// 直接 Map せず ResourceManager 経由で書くこと
 	auto* resourceManager = dxManager_->GetResourceManager();
 	bufferHandle_ = resourceManager->CreateUploadBuffer(kSlotSize * kMaxLayers, L"UpperFog");
 	mapped_ = reinterpret_cast<unsigned char*>(resourceManager->Map(bufferHandle_));
 	std::memset(mapped_, 0, kSlotSize * kMaxLayers);
 }
 
-void UpperFogRenderer::Finalize()
-{
+void UpperFogRenderer::Finalize() {
 	if (dxManager_ && bufferHandle_ != kInvalidBufferHandle) {
 		dxManager_->GetResourceManager()->ReleaseBuffer(bufferHandle_);
 	}
@@ -42,8 +38,7 @@ void UpperFogRenderer::Finalize()
 	rootSignature_.Reset();
 }
 
-void UpperFogRenderer::CreateRootSignature()
-{
+void UpperFogRenderer::CreateRootSignature() {
 	// t0: GBuffer のワールド座標（壁や岩と交わる所を薄くするのに使う）
 	D3D12_DESCRIPTOR_RANGE range{};
 	range.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -74,14 +69,12 @@ void UpperFogRenderer::CreateRootSignature()
 		Logger::Log(reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
 		assert(false);
 	}
-	hr = dxManager_->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(),
-		signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_));
+	hr = dxManager_->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_));
 	assert(SUCCEEDED(hr));
 	(void)hr;
 }
 
-void UpperFogRenderer::CreatePSO()
-{
+void UpperFogRenderer::CreatePSO() {
 	// 乗算済みアルファ。アルファは書き換えない（フォワードのRTのアルファを他のパスが見ているため）
 	D3D12_BLEND_DESC blendDesc{};
 	blendDesc.RenderTarget[0].BlendEnable = TRUE;
@@ -112,8 +105,8 @@ void UpperFogRenderer::CreatePSO()
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
 	psoDesc.pRootSignature = rootSignature_.Get();
-	psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
-	psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+	psoDesc.VS = {vs->GetBufferPointer(), vs->GetBufferSize()};
+	psoDesc.PS = {ps->GetBufferPointer(), ps->GetBufferSize()};
 	psoDesc.BlendState = blendDesc;
 	psoDesc.RasterizerState = rasterizerDesc;
 	psoDesc.DepthStencilState = depthStencilDesc;
@@ -129,8 +122,7 @@ void UpperFogRenderer::CreatePSO()
 	(void)hr;
 }
 
-void UpperFogRenderer::Draw()
-{
+void UpperFogRenderer::Draw() {
 	if (!mapped_ || !pso_) return;
 
 	time_ += TimeManager::GetVFXDelta();

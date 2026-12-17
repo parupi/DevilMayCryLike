@@ -3,14 +3,12 @@
 #include <numbers>
 #include "Graphics/Resource/TextureManager.h"
 
-PrimitiveLineDrawer& PrimitiveLineDrawer::GetInstance()
-{
+PrimitiveLineDrawer& PrimitiveLineDrawer::GetInstance() {
 	static PrimitiveLineDrawer instance;
 	return instance;
 }
 
-void PrimitiveLineDrawer::Initialize(DirectXManager* dxManager, PSOManager* psoManager)
-{
+void PrimitiveLineDrawer::Initialize(DirectXManager* dxManager, PSOManager* psoManager) {
 	dxManager_ = dxManager;
 	psoManager_ = psoManager;
 	srvManager_ = dxManager_->GetSrvManager();
@@ -22,8 +20,7 @@ void PrimitiveLineDrawer::Initialize(DirectXManager* dxManager, PSOManager* psoM
 	transform_->Initialize();
 }
 
-void PrimitiveLineDrawer::Finalize()
-{
+void PrimitiveLineDrawer::Finalize() {
 	// 頂点・インデックスリソースの解放
 	if (dxManager_) {
 		auto* resourceManager = dxManager_->GetResourceManager();
@@ -49,11 +46,8 @@ void PrimitiveLineDrawer::Finalize()
 	Logger::Log("PrimitiveLineDrawer finalized.\n");
 }
 
-void PrimitiveLineDrawer::CreateVertexResource(DirectXManager* dxManager)
-{
-	// --- Vertex buffer ---
-	// ResourceManager 経由（Map が返すのは CPU 側の写しで、提出の直前に GPU へ写される）。
-	// 直接 Map した upload ヒープへ書くと、CPU と GPU が並行して走るときに GPU が読んでいる最中に書き換えてしまう
+void PrimitiveLineDrawer::CreateVertexResource(DirectXManager* dxManager) {
+	// Vertex buffer(直接 Map せず ResourceManager 経由で書くこと)
 	auto* resourceManager = dxManager->GetResourceManager();
 	vertexHandle_ = resourceManager->CreateUploadBuffer(sizeof(Vertex) * kMaxLineVertices, L"PrimitiveLineVB", ResourceManager::UploadUsage::Ranged);
 	mappedVertexPtr_ = reinterpret_cast<Vertex*>(resourceManager->Map(vertexHandle_));
@@ -63,8 +57,7 @@ void PrimitiveLineDrawer::CreateVertexResource(DirectXManager* dxManager)
 	vertexBufferView_.StrideInBytes = sizeof(Vertex);
 }
 
-void PrimitiveLineDrawer::CreateIndexResource(DirectXManager* dxManager)
-{
+void PrimitiveLineDrawer::CreateIndexResource(DirectXManager* dxManager) {
 	auto* resourceManager = dxManager->GetResourceManager();
 	indexHandle_ = resourceManager->CreateUploadBuffer(sizeof(uint32_t) * kMaxLineIndices, L"PrimitiveLineIB", ResourceManager::UploadUsage::Ranged);
 	mappedIndexPtr_ = reinterpret_cast<uint32_t*>(resourceManager->Map(indexHandle_));
@@ -74,28 +67,25 @@ void PrimitiveLineDrawer::CreateIndexResource(DirectXManager* dxManager)
 	indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 }
 
-void PrimitiveLineDrawer::BeginDraw()
-{
+void PrimitiveLineDrawer::BeginDraw() {
 	currentVertexCount_ = 0;
 	currentIndexCount_ = 0;
 }
 
-void PrimitiveLineDrawer::EndDraw()
-{
+void PrimitiveLineDrawer::EndDraw() {
 	if (currentIndexCount_ == 0) return;
 
 	Draw();
 }
 
-void PrimitiveLineDrawer::DrawLine(const Vector3& start, const Vector3& end, const Vector4& color)
-{
+void PrimitiveLineDrawer::DrawLine(const Vector3& start, const Vector3& end, const Vector4& color) {
 	if (currentVertexCount_ + 2 >= kMaxLineVertices) return;
 	if (currentIndexCount_ + 2 >= kMaxLineIndices) return;
 
 	uint32_t baseIndex = currentVertexCount_;
 
 	mappedVertexPtr_[currentVertexCount_++] = { start, color, {0,0} };
-	mappedVertexPtr_[currentVertexCount_++] = { end,   color, {0,0} };
+	mappedVertexPtr_[currentVertexCount_++] = { end, color, {0,0} };
 
 	mappedIndexPtr_[currentIndexCount_++] = baseIndex;
 	mappedIndexPtr_[currentIndexCount_++] = baseIndex + 1;
@@ -156,8 +146,7 @@ void PrimitiveLineDrawer::DrawWireSphere(const Vector3& center, float radius, co
 	}
 }
 
-void PrimitiveLineDrawer::DrawWireCircle(const Vector3& center, float radius, const Vector3& normal, const Vector4& color, int divide)
-{
+void PrimitiveLineDrawer::DrawWireCircle(const Vector3& center, float radius, const Vector3& normal, const Vector4& color, int divide) {
 	if (radius <= 0.0f) return;
 
 	const float angleStep = 2.0f * std::numbers::pi_v<float> / divide;
@@ -168,37 +157,27 @@ void PrimitiveLineDrawer::DrawWireCircle(const Vector3& center, float radius, co
 	// 法線に直交するベクトルを作る
 	Vector3 tangent;
 
-	if (std::abs(n.y) < 0.99f)
-	{
-		tangent = Normalize(Cross(n, { 0,1,0 }));
-	} else
-	{
-		tangent = Normalize(Cross(n, { 1,0,0 }));
+	if (std::abs(n.y) < 0.99f) {
+		tangent = Normalize(Cross(n, {0,1,0}));
+	} else {
+		tangent = Normalize(Cross(n, {1,0,0}));
 	}
 
 	Vector3 bitangent = Cross(n, tangent);
 
-	for (int i = 0; i < divide; ++i)
-	{
+	for (int i = 0; i < divide; ++i) {
 		float a0 = i * angleStep;
 		float a1 = (i + 1) * angleStep;
 
-		Vector3 p0 =
-			center +
-			tangent * std::cos(a0) * radius +
-			bitangent * std::sin(a0) * radius;
+		Vector3 p0 = center + tangent * std::cos(a0) * radius + bitangent * std::sin(a0) * radius;
 
-		Vector3 p1 =
-			center +
-			tangent * std::cos(a1) * radius +
-			bitangent * std::sin(a1) * radius;
+		Vector3 p1 = center + tangent * std::cos(a1) * radius + bitangent * std::sin(a1) * radius;
 
 		DrawLine(p0, p1, color);
 	}
 }
 
-void PrimitiveLineDrawer::Draw()
-{
+void PrimitiveLineDrawer::Draw() {
 	// ビュープロジェクション行列を送る準備
 	const Matrix4x4& viewProjection = CameraManager::GetInstance().GetActiveCamera()->GetViewProjectionMatrix();
 	transform_->SetMatWVP(viewProjection);

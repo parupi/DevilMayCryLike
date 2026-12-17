@@ -1,19 +1,15 @@
 #include "GameSoundBuilders.h"
 
-// プレイヤーまわりの SE。Sound.txt の「2. プレイヤー」に対応する。
-//
-// 優先度は設計書 SEEditor.md §Phase 8 の表に合わせてある:
-//   ボス攻撃100 / ジャスト回避90 / プレイヤー攻撃80 / 敵ヒット50 / 足音20 / 環境10
+// プレイヤーまわりの SE
 
 using namespace GameSoundBuild;
 
 namespace GameSoundDefs {
 
-	// ───────────────────────────── 移動 ─────────────────────────────
+	// 移動
 
-	/// <summary>走りの足音。石畳を踏む短い音</summary>
-	SoundDefinition PlayerFootstep()
-	{
+	/// <summary>走りの足音</summary>
+	SoundDefinition PlayerFootstep() {
 		SoundDefinition sound = Sound("PlayerFootstep", 20);
 
 		SELayer step = Layer("Step", Wave::PinkNoise, 0.11f, 0.8f);
@@ -31,9 +27,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ジャンプの踏み切り。足音より強く、上へ抜ける</summary>
-	SoundDefinition PlayerJump()
-	{
+	/// <summary>ジャンプの踏み切り</summary>
+	SoundDefinition PlayerJump() {
 		SoundDefinition sound = Sound("PlayerJump", 40);
 
 		SELayer push = Layer("Push", Wave::PinkNoise, 0.14f, 0.7f);
@@ -51,9 +46,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>着地。低い衝撃＋砂利</summary>
-	SoundDefinition PlayerLand()
-	{
+	/// <summary>着地</summary>
+	SoundDefinition PlayerLand() {
 		SoundDefinition sound = Sound("PlayerLand", 45);
 
 		SELayer impact = Layer("Impact", Wave::Sine, 0.22f, 0.9f);
@@ -70,11 +64,10 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ───────────────────────────── 被弾 ─────────────────────────────
+	// 被弾
 
-	/// <summary>軽い被弾。鈍い打撃に痛みの合図を少し足す</summary>
-	SoundDefinition PlayerDamage()
-	{
+	/// <summary>軽い被弾</summary>
+	SoundDefinition PlayerDamage() {
 		SoundDefinition sound = Sound("PlayerDamage", 75);
 
 		SELayer thud = Layer("Thud", Wave::Sine, 0.20f, 0.9f);
@@ -99,9 +92,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>吹き飛ばされた被弾。軽被弾より重く長い</summary>
-	SoundDefinition PlayerDamageHeavy()
-	{
+	/// <summary>吹き飛ばされた被弾</summary>
+	SoundDefinition PlayerDamageHeavy() {
 		SoundDefinition sound = Sound("PlayerDamageHeavy", 88);
 
 		SELayer blast = Layer("Blast", Wave::Sine, 0.42f, 1.0f);
@@ -127,13 +119,10 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>
-	/// HP が少ないときの心音。ループさせる前提で、2拍のあと無音の間を置く。
-	///
-	/// 間は「長さだけ確保して、エンベロープを短く切る」で作っている。
-	/// レイヤーの長さが SE 全体の長さになるので、最後のレイヤーを伸ばせば後ろに無音が付く
+	/// HP が少ないときの心音(ループ)
+	/// 最後のレイヤーの長さで後ろの無音の間を作っている
 	/// </summary>
-	SoundDefinition PlayerLowHealth()
-	{
+	SoundDefinition PlayerLowHealth() {
 		SoundDefinition sound = Sound("PlayerLowHealth", 35);
 
 		SELayer first = Layer("Beat1", Wave::Sine, 0.24f, 1.0f);
@@ -153,9 +142,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>死亡。とどめの衝撃から落ちていく余韻まで</summary>
-	SoundDefinition PlayerDeath()
-	{
+	/// <summary>死亡</summary>
+	SoundDefinition PlayerDeath() {
 		SoundDefinition sound = Sound("PlayerDeath", 100);
 
 		SELayer impact = Layer("Impact", Wave::Sine, 0.70f, 1.0f);
@@ -182,11 +170,10 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ───────────────────────────── 攻撃の振り ─────────────────────────────
+	// 攻撃の振り
 
-	/// <summary>納刀。鞘に滑り込ませて最後に鳴らす</summary>
-	SoundDefinition PlayerSheathe()
-	{
+	/// <summary>納刀</summary>
+	SoundDefinition PlayerSheathe() {
 		SoundDefinition sound = Sound("PlayerSheathe", 45);
 
 		SELayer slide = Layer("Slide", Wave::WhiteNoise, 0.22f, 0.6f);
@@ -206,14 +193,13 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>クリアの拍手。短い破裂を3回</summary>
-	SoundDefinition PlayerClap()
-	{
+	/// <summary>クリアの拍手</summary>
+	SoundDefinition PlayerClap() {
 		SoundDefinition sound = Sound("PlayerClap", 50);
 
-		const float delays[3] = { 0.0f, 0.21f, 0.43f };
-		const float volumes[3] = { 0.9f, 0.8f, 0.95f };
-		const char* names[3] = { "Clap1", "Clap2", "Clap3" };
+		const float delays[3] = {0.0f, 0.21f, 0.43f};
+		const float volumes[3] = {0.9f, 0.8f, 0.95f};
+		const char* names[3] = {"Clap1", "Clap2", "Clap3"};
 
 		for (int i = 0; i < 3; ++i) {
 			SELayer clap = Layer(names[i], Wave::WhiteNoise, 0.09f, volumes[i]);
@@ -230,9 +216,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>強攻撃の重い風切り。通常斬りより遅く、低い成分が多い</summary>
-	SoundDefinition SwordSlashHeavy()
-	{
+	/// <summary>強攻撃の重い風切り</summary>
+	SoundDefinition SwordSlashHeavy() {
 		SoundDefinition sound = Sound("SwordSlashHeavy", 85);
 
 		SELayer swing = Layer("Swing", Wave::PinkNoise, 0.42f, 0.95f);
@@ -251,9 +236,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>スティンガー。前へ鋭く伸びるので、ピッチは上げる</summary>
-	SoundDefinition SwordStinger()
-	{
+	/// <summary>スティンガー</summary>
+	SoundDefinition SwordStinger() {
 		SoundDefinition sound = Sound("SwordStinger", 85);
 
 		SELayer thrust = Layer("Thrust", Wave::WhiteNoise, 0.26f, 0.9f);
@@ -271,9 +255,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>打ち上げ。下から上へ持ち上がる</summary>
-	SoundDefinition SwordLaunch()
-	{
+	/// <summary>打ち上げ</summary>
+	SoundDefinition SwordLaunch() {
 		SoundDefinition sound = Sound("SwordLaunch", 85);
 
 		SELayer rise = Layer("Rise", Wave::WhiteNoise, 0.32f, 0.8f);
@@ -291,9 +274,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>回転斬り・叩きつけ。振り回してから落とす</summary>
-	SoundDefinition SwordSlam()
-	{
+	/// <summary>回転斬り・叩きつけ</summary>
+	SoundDefinition SwordSlam() {
 		SoundDefinition sound = Sound("SwordSlam", 85);
 
 		SELayer whirl = Layer("Whirl", Wave::WhiteNoise, 0.34f, 0.85f);
@@ -314,12 +296,9 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>
-	/// 溜め中のループ。ゆっくり膨らんで戻る唸り。
-	///
-	/// 頭と尻がどちらも 0 になる形にしてあるので、ループの継ぎ目で段差が出ない
+	/// 溜め中のループ
 	/// </summary>
-	SoundDefinition SwordCharge()
-	{
+	SoundDefinition SwordCharge() {
 		SoundDefinition sound = Sound("SwordCharge", 60);
 
 		SELayer hum = Layer("Hum", Wave::Saw, 1.0f, 0.7f);
@@ -338,9 +317,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>溜めきった合図。短く澄んだ「キン」</summary>
-	SoundDefinition SwordChargeReady()
-	{
+	/// <summary>溜めきった合図</summary>
+	SoundDefinition SwordChargeReady() {
 		SoundDefinition sound = Sound("SwordChargeReady", 80);
 
 		SELayer ping = Layer("Ping", Wave::Sine, 0.40f, 0.8f);
@@ -358,9 +336,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>カウンター成立。ジャスト回避より重い「ギィン」</summary>
-	SoundDefinition SwordCounter()
-	{
+	/// <summary>カウンター成立</summary>
+	SoundDefinition SwordCounter() {
 		SoundDefinition sound = Sound("SwordCounter", 92);
 
 		SELayer clash = Layer("Clash", Wave::Sine, 0.55f, 0.9f);
@@ -385,11 +362,10 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ───────────────────────────── 手応え（材質別） ─────────────────────────────
+	// 手応え（材質別）
 
-	/// <summary>生身。鈍く湿った手応え</summary>
-	SoundDefinition HitFlesh()
-	{
+	/// <summary>生身</summary>
+	SoundDefinition HitFlesh() {
 		SoundDefinition sound = Sound("HitFlesh", 78);
 
 		SELayer thud = Layer("Thud", Wave::Sine, 0.18f, 0.9f);
@@ -406,9 +382,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>骨。乾いた破砕音</summary>
-	SoundDefinition HitBone()
-	{
+	/// <summary>骨</summary>
+	SoundDefinition HitBone() {
 		SoundDefinition sound = Sound("HitBone", 78);
 
 		SELayer crack = Layer("Crack", Wave::WhiteNoise, 0.10f, 0.9f);
@@ -432,9 +407,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>木。中空の「コン」</summary>
-	SoundDefinition HitWood()
-	{
+	/// <summary>木</summary>
+	SoundDefinition HitWood() {
 		SoundDefinition sound = Sound("HitWood", 78);
 
 		SELayer knock = Layer("Knock", Wave::Sine, 0.16f, 0.85f);
@@ -457,9 +431,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>硬い鱗・鎧。弾かれた金属音</summary>
-	SoundDefinition HitArmor()
-	{
+	/// <summary>硬い鱗・鎧</summary>
+	SoundDefinition HitArmor() {
 		SoundDefinition sound = Sound("HitArmor", 78);
 
 		SELayer clang = Layer("Clang", Wave::Sine, 0.42f, 0.85f);
@@ -486,8 +459,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>強攻撃が当たった重い衝撃</summary>
-	SoundDefinition HitHeavy()
-	{
+	SoundDefinition HitHeavy() {
 		SoundDefinition sound = Sound("HitHeavy", 90);
 
 		SELayer boom = Layer("Boom", Wave::Sine, 0.50f, 1.0f);
@@ -513,9 +485,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>スーパーアーマーに弾かれた。手応えが無く詰まった音</summary>
-	SoundDefinition HitBlocked()
-	{
+	/// <summary>スーパーアーマーに弾かれた</summary>
+	SoundDefinition HitBlocked() {
 		SoundDefinition sound = Sound("HitBlocked", 70);
 
 		SELayer dull = Layer("Dull", Wave::Sine, 0.14f, 0.7f);
@@ -540,11 +511,10 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ───────────────────────────── ロックオン ─────────────────────────────
+	// ロックオン
 
-	/// <summary>ロックオン解除。成立時と逆に下がる2音</summary>
-	SoundDefinition LockOnRelease()
-	{
+	/// <summary>ロックオン解除</summary>
+	SoundDefinition LockOnRelease() {
 		SoundDefinition sound = Sound("LockOnRelease", 55);
 
 		SELayer high = Layer("Blip1", Wave::Sine, 0.06f, 0.5f);
@@ -561,9 +531,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ターゲット切り替え。1音だけの短い合図</summary>
-	SoundDefinition LockOnSwitch()
-	{
+	/// <summary>ターゲット切り替え</summary>
+	SoundDefinition LockOnSwitch() {
 		SoundDefinition sound = Sound("LockOnSwitch", 55);
 
 		SELayer blip = Layer("Blip", Wave::Sine, 0.07f, 0.55f);
@@ -575,4 +544,4 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-} // namespace GameSoundDefs
+}

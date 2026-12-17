@@ -21,15 +21,13 @@ namespace {
 	// 戦闘状態への寄り具合（GameCamera の battleBlend）。地面の霧を戦闘中に薄くするのに使う
 	float g_battleBlend = 0.0f;
 
-	// 漂う埃のパーティクルグループ（Resource/VFX/CaveDust.vfx.json）。戦闘中に透明度を下げる
+	// 漂う埃のパーティクルグループ
 	constexpr const char* kDustParticleGroup = "CaveDustMote";
 
-	// 雰囲気ごとの色調整。ボスのブレス用（BossBreathColorGrading）とは別のパスで、常に掛けておく。
-	// パスはシーンをまたいで生き続ける（OffScreenManager が持つ）ので、最初の1回だけ作る
+	// 雰囲気ごとの色調整(最初の1回だけ作る)
 	constexpr const char* kGradingEffectName = "EnvironmentColorGrading";
 
-	// ブルームは全シーン共通（MyGameTitle が常時有効で登録）なので、雰囲気の間だけ値を差し替え、
-	// 抜けるときに元へ戻す。元の値は最初に差し替える直前に覚える
+	// ブルームは全シーン共通なので、雰囲気の間だけ値を差し替えて抜けるときに戻す
 	constexpr const char* kBloomEffectName = "Bloom";
 	bool g_bloomOverridden = false;
 	bool g_bloomWasActive = true;
@@ -68,8 +66,7 @@ namespace {
 		return "Environment_" + environmentName;
 	}
 
-	// 洞窟の既定値。調整した値は Environment_Cave.json に保存され、そちらが優先される
-	// （AddItem は既にあるキーを上書きしない）
+	// 洞窟の既定値(Environment_Cave.json の値が優先される)
 	void AddCaveDefaults(GlobalVariables& gv, const std::string& group) {
 		// 背景は真っ黒ではなく、わずかに青緑を含んだ暗色
 		gv.AddItem(group, "BackgroundColor", Vector3{8.0f / 255.0f, 12.0f / 255.0f, 16.0f / 255.0f});
@@ -85,8 +82,7 @@ namespace {
 		gv.AddItem(group, "DarkEndHeight", 9.0f);
 		gv.AddItem(group, "DarkStrength", 0.9f);
 
-		// 高さフォグ。壁の上端（y≒7）あたりから急に濃くなり、張り出しの岩の上は霧に消える。
-		// 色は背景色と同じにする。少しでも違うと、霧に沈んだ岩と背景の境目が線になって残る
+		// 高さフォグ(色は背景色と同じにすること。違うと境目が線になる)
 		gv.AddItem(group, "HeightFogEnabled", true);
 		gv.AddItem(group, "HeightFogColor", Vector3{8.0f / 255.0f, 12.0f / 255.0f, 16.0f / 255.0f});
 		gv.AddItem(group, "HeightFogBaseHeight", 3.0f);
@@ -97,9 +93,9 @@ namespace {
 		// 上部の霧の層。低い層ほど薄く、高い層ほど濃く暗い
 		struct LayerDefault { float height; Vector3 color; float opacity; float noiseScale; Vector3 speed; };
 		const LayerDefault layers[kUpperFogLayerCount] = {
-			{ 4.0f, { 36.0f / 255.0f, 45.0f / 255.0f, 56.0f / 255.0f }, 0.30f, 0.060f, {  0.25f, 0.0f,  0.10f } },
-			{ 6.5f, { 25.0f / 255.0f, 32.0f / 255.0f, 41.0f / 255.0f }, 0.50f, 0.045f, { -0.18f, 0.0f,  0.12f } },
-			{ 9.0f, { 15.0f / 255.0f, 20.0f / 255.0f, 27.0f / 255.0f }, 0.70f, 0.035f, {  0.12f, 0.0f, -0.20f } },
+			{ 4.0f, {36.0f / 255.0f, 45.0f / 255.0f, 56.0f / 255.0f}, 0.30f, 0.060f, {0.25f, 0.0f, 0.10f} },
+			{ 6.5f, {25.0f / 255.0f, 32.0f / 255.0f, 41.0f / 255.0f}, 0.50f, 0.045f, {-0.18f, 0.0f, 0.12f} },
+			{ 9.0f, {15.0f / 255.0f, 20.0f / 255.0f, 27.0f / 255.0f}, 0.70f, 0.035f, {0.12f, 0.0f, -0.20f} },
 		};
 		for (int i = 0; i < kUpperFogLayerCount; ++i) {
 			const std::string prefix = "FogLayer" + std::to_string(i + 1) + "_";
@@ -115,8 +111,7 @@ namespace {
 		// 下の2層は壁の上端より低く壁を横切るので、短いと板が壁に刺さる線が見える
 		gv.AddItem(group, "FogLayerSoftDistance", 8.0f);
 
-		// 地面を這う霧。床の上面(y≒-5.05)のすぐ上に置き、細かい模様でゆっくり流す。
-		// 戦闘中は BattleOpacityScale まで薄くして、足元の攻撃予兆を見えやすくする
+		// 地面を這う霧
 		gv.AddItem(group, "GroundMist_Enabled", true);
 		gv.AddItem(group, "GroundMist_Height", -4.55f);
 		gv.AddItem(group, "GroundMist_Color", Vector3{95.0f / 255.0f, 108.0f / 255.0f, 124.0f / 255.0f});
@@ -160,8 +155,7 @@ namespace {
 		gv.AddItem(group, "Exposure", 1.0f);
 		gv.AddItem(group, "ToneMapShoulderStart", 0.6f);
 
-		// ブルーム。HDR のまま光を抜き出すので、しきい値 1 以上＝炎や強い光だけが光る。
-		// 控えめにして、戦闘エフェクトが白飛びしないようにする
+		// ブルーム
 		gv.AddItem(group, "BloomEnabled", true);
 		gv.AddItem(group, "BloomThreshold", 1.0f);
 		gv.AddItem(group, "BloomSoftKnee", 0.3f);
@@ -171,8 +165,7 @@ namespace {
 		// 松明の揺らぎの強さ（WallTorch の揺れ幅に掛ける倍率）
 		gv.AddItem(group, "TorchFlickerStrength", 1.0f);
 
-		// SSAO。岩と壁の隙間・床と壁の接地に陰を足す。暗い洞窟で強くすると黒く潰れるので、
-		// 環境光にはしっかり、直接光（松明）には弱く掛ける
+		// SSAO
 		gv.AddItem(group, "SsaoEnabled", true);
 		gv.AddItem(group, "SsaoRadius", 0.9f);
 		gv.AddItem(group, "SsaoBias", 0.05f);
@@ -185,7 +178,7 @@ namespace {
 		gv.AddItem(group, "VolumetricEnabled", true);
 		gv.AddItem(group, "VolumetricStrength", 0.012f);
 		gv.AddItem(group, "VolumetricMaxDistance", 60.0f);
-		// スポットライト（天井の隙間）の光の筋。視線と円錐の重なる区間をレイマーチする。戦闘中は BattleScale まで薄くする
+		// スポットライトの光の筋
 		gv.AddItem(group, "SpotVolumetricStrength", 0.02f);
 		gv.AddItem(group, "SpotVolumetricSteps", 12);
 		gv.AddItem(group, "SpotFogNoiseScale", 0.25f);
@@ -357,11 +350,10 @@ namespace {
 		}
 	}
 
-} // namespace
+}
 
 void StageEnvironment::Apply(const std::string& environmentName) {
-	// 色調整のパスはチェーンの登録順にかかる。ボスのブレスなど、ステージを組み立てたときに
-	// 足される演出より前に掛けたいので、雰囲気が無いステージでも先に（無効のまま）作っておく
+	// 色調整のパスは他の演出より前に掛けたいので、雰囲気が無いステージでも先に作っておく
 	EnsureGradingEffect();
 	Clear();
 	if (environmentName.empty()) {
@@ -373,8 +365,7 @@ void StageEnvironment::Apply(const std::string& environmentName) {
 	gv.CreateGroup(g_group);
 	gv.LoadFile(kDirectory, g_group);
 
-	// どの雰囲気も洞窟の値を下地にする（AddItem はファイルに書いてある値を上書きしない）。
-	// タイトル（"Title"）のように一部だけ変えたい雰囲気は、変えたい項目だけをファイルに書けばよい
+	// どの雰囲気も洞窟の値を下地にする
 	AddCaveDefaults(gv, g_group);
 
 	PushToRenderer(gv, g_group);

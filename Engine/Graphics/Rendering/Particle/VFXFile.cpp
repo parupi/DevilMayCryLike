@@ -7,34 +7,30 @@ namespace {
 	const std::string kDirectory = "Resource/VFX/";
 	const std::string kExtension = ".vfx.json";
 
-} // namespace
+}
 
 namespace VFXFile {
 
-	std::string MakeFilePath(const std::string& vfxName)
-	{
+	std::string MakeFilePath(const std::string& vfxName) {
 		return kDirectory + vfxName + kExtension;
 	}
 
-	const char* ToString(PrimitiveType shape)
-	{
+	const char* ToString(PrimitiveType shape) {
 		switch (shape) {
-		case PrimitiveType::Ring:     return "Ring";
+		case PrimitiveType::Ring: return "Ring";
 		case PrimitiveType::Cylinder: return "Cylinder";
 		case PrimitiveType::Plane:
-		default:                      return "Plane";
+		default: return "Plane";
 		}
 	}
 
-	PrimitiveType ShapeFromString(const std::string& name)
-	{
-		if (name == "Ring")     return PrimitiveType::Ring;
+	PrimitiveType ShapeFromString(const std::string& name) {
+		if (name == "Ring") return PrimitiveType::Ring;
 		if (name == "Cylinder") return PrimitiveType::Cylinder;
 		return PrimitiveType::Plane; // 未知の名前は既定の Plane に倒す
 	}
 
-	bool Load(const std::string& vfxName, VFXDefinition& outDefinition)
-	{
+	bool Load(const std::string& vfxName, VFXDefinition& outDefinition) {
 		std::ifstream file(MakeFilePath(vfxName));
 		if (!file.is_open()) {
 			return false;
@@ -51,15 +47,14 @@ namespace VFXFile {
 		VFXDefinition definition;
 		definition.name = root.value("Name", vfxName);
 
-		// ── エミッター ──
+		// エミッター
 		if (root.contains("Emitter") && root["Emitter"].is_object()) {
 			const auto& emitterJson = root["Emitter"];
 			definition.emitter.frequency = emitterJson.value("Frequency", 0.5f);
 			definition.emitter.isActive = emitterJson.value("IsActive", false);
 			definition.emitter.shapeModel = emitterJson.value("ShapeModel", std::string{});
 
-			if (emitterJson.contains("Position") && emitterJson["Position"].is_array()
-				&& emitterJson["Position"].size() >= 3) {
+			if (emitterJson.contains("Position") && emitterJson["Position"].is_array() && emitterJson["Position"].size() >= 3) {
 				definition.emitter.position = Vector3{
 					emitterJson["Position"][0].get<float>(),
 					emitterJson["Position"][1].get<float>(),
@@ -80,16 +75,16 @@ namespace VFXFile {
 			}
 		}
 
-		// ── パーティクルグループ ──
+		// パーティクルグループ
 		if (root.contains("Particles") && root["Particles"].is_object()) {
 			for (auto it = root["Particles"].begin(); it != root["Particles"].end(); ++it) {
 				VFXParticleDef particleDef;
 				particleDef.name = it.key();
 
 				const auto& value = it.value();
-				particleDef.texture = value.value("Texture", std::string{ "white.png" });
+				particleDef.texture = value.value("Texture", std::string{"white.png"});
 				particleDef.noiseTexture = value.value("NoiseTexture", std::string{});
-				particleDef.shape = ShapeFromString(value.value("Shape", std::string{ "Plane" }));
+				particleDef.shape = ShapeFromString(value.value("Shape", std::string{"Plane"}));
 
 				if (value.contains("Params") && value["Params"].is_object()) {
 					particleDef.params = value["Params"];
@@ -106,8 +101,7 @@ namespace VFXFile {
 		return true;
 	}
 
-	bool Save(const VFXDefinition& definition)
-	{
+	bool Save(const VFXDefinition& definition) {
 		namespace fs = std::filesystem;
 
 		const fs::path filePath(MakeFilePath(definition.name));
@@ -131,9 +125,9 @@ namespace VFXFile {
 		emitterJson["Particles"] = nlohmann::json::array();
 		for (const EmitterParticle& particle : definition.emitter.particles) {
 			emitterJson["Particles"].push_back({
-				{ "ParticleName", particle.name },
-				{ "Count", particle.count },
-				{ "SpawnRate", particle.spawnRate } });
+				{"ParticleName", particle.name},
+				{"Count", particle.count},
+				{"SpawnRate", particle.spawnRate} });
 		}
 		root["Emitter"] = std::move(emitterJson);
 
@@ -159,8 +153,7 @@ namespace VFXFile {
 		return true;
 	}
 
-	std::vector<std::string> ListNames()
-	{
+	std::vector<std::string> ListNames() {
 		namespace fs = std::filesystem;
 
 		std::vector<std::string> names;
@@ -182,4 +175,4 @@ namespace VFXFile {
 		return names;
 	}
 
-} // namespace VFXFile
+}

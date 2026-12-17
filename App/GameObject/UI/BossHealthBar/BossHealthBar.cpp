@@ -16,59 +16,57 @@
 
 namespace {
 
-// ===== 色 =====
-// HealthBar.md: 背景は黒寄りの暗い赤、HPは濃い赤、遅延ゲージは白〜薄いグレー、フレームは金属調。
-// ゲーム内の他の飾り（タイトルの飾り罫など）に合わせて、金属は鈍い金にしている
-const Vector4 kShadowColor{ 0.0f, 0.0f, 0.0f, 0.55f };
-const Vector4 kFrameColor{ 0.20f, 0.18f, 0.17f, 1.0f };
-const Vector4 kFrameLineTopColor{ 0.86f, 0.72f, 0.45f, 1.0f };
-const Vector4 kFrameLineBottomColor{ 0.42f, 0.33f, 0.20f, 1.0f };
-const Vector4 kBackgroundColor{ 0.10f, 0.015f, 0.02f, 1.0f };
-const Vector4 kBackgroundGlossColor{ 0.40f, 0.08f, 0.09f, 0.30f };
-const Vector4 kDelayColor{ 0.95f, 0.92f, 0.88f, 1.0f };
-const Vector4 kHpColor{ 0.58f, 0.02f, 0.04f, 1.0f };
-const Vector4 kHpFlashColor{ 1.0f, 0.36f, 0.30f, 1.0f };
-const Vector4 kHpGlossColor{ 1.0f, 0.40f, 0.35f, 0.18f };
-const Vector4 kHpEdgeColor{ 1.0f, 0.78f, 0.62f, 0.9f };
-const Vector4 kTickColor{ 0.02f, 0.01f, 0.01f, 0.85f };
-const Vector4 kGoldColor{ 0.80f, 0.66f, 0.38f, 1.0f };
-const Vector4 kCapInnerColor{ 0.14f, 0.02f, 0.03f, 1.0f };
-const Vector4 kNameColor{ 0.93f, 0.89f, 0.82f, 1.0f };
-const Vector4 kNamePhaseColor{ 1.0f, 0.62f, 0.36f, 1.0f };
-const Vector3 kHitFlashRgb{ 1.0f, 0.30f, 0.22f };
-const Vector3 kSparkRgb{ 1.0f, 0.52f, 0.26f };
-const Vector3 kRippleInnerRgb{ 1.0f, 1.0f, 1.0f };
-const Vector3 kRippleOuterRgb{ 1.0f, 0.50f, 0.18f };
+	// 色
+	const Vector4 kShadowColor{0.0f, 0.0f, 0.0f, 0.55f};
+	const Vector4 kFrameColor{0.20f, 0.18f, 0.17f, 1.0f};
+	const Vector4 kFrameLineTopColor{0.86f, 0.72f, 0.45f, 1.0f};
+	const Vector4 kFrameLineBottomColor{0.42f, 0.33f, 0.20f, 1.0f};
+	const Vector4 kBackgroundColor{0.10f, 0.015f, 0.02f, 1.0f};
+	const Vector4 kBackgroundGlossColor{0.40f, 0.08f, 0.09f, 0.30f};
+	const Vector4 kDelayColor{0.95f, 0.92f, 0.88f, 1.0f};
+	const Vector4 kHpColor{0.58f, 0.02f, 0.04f, 1.0f};
+	const Vector4 kHpFlashColor{1.0f, 0.36f, 0.30f, 1.0f};
+	const Vector4 kHpGlossColor{1.0f, 0.40f, 0.35f, 0.18f};
+	const Vector4 kHpEdgeColor{1.0f, 0.78f, 0.62f, 0.9f};
+	const Vector4 kTickColor{0.02f, 0.01f, 0.01f, 0.85f};
+	const Vector4 kGoldColor{0.80f, 0.66f, 0.38f, 1.0f};
+	const Vector4 kCapInnerColor{0.14f, 0.02f, 0.03f, 1.0f};
+	const Vector4 kNameColor{0.93f, 0.89f, 0.82f, 1.0f};
+	const Vector4 kNamePhaseColor{1.0f, 0.62f, 0.36f, 1.0f};
+	const Vector3 kHitFlashRgb{1.0f, 0.30f, 0.22f};
+	const Vector3 kSparkRgb{1.0f, 0.52f, 0.26f};
+	const Vector3 kRippleInnerRgb{1.0f, 1.0f, 1.0f};
+	const Vector3 kRippleOuterRgb{1.0f, 0.50f, 0.18f};
 
-float Clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
-float EaseOutCubic(float t) { const float u = 1.0f - Clamp01(t); return 1.0f - u * u * u; }
-float EaseInOut(float t) { t = Clamp01(t); return t * t * (3.0f - 2.0f * t); }
-Vector4 WithAlpha(const Vector4& c, float alpha) { return { c.x, c.y, c.z, c.w * alpha }; }
-Vector4 Mix(const Vector4& a, const Vector4& b, float t) {
-	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
+	float Clamp01(float v) { return std::clamp(v, 0.0f, 1.0f); }
+	float EaseOutCubic(float t) { const float u = 1.0f - Clamp01(t); return 1.0f - u * u * u; }
+	float EaseInOut(float t) { t = Clamp01(t); return t * t * (3.0f - 2.0f * t); }
+	Vector4 WithAlpha(const Vector4& c, float alpha) { return {c.x, c.y, c.z, c.w * alpha}; }
+	Vector4 Mix(const Vector4& a, const Vector4& b, float t) {
+		return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t};
+	}
+
+	/// <summary>位置・大きさ・色・表示をまとめて入れて、表示するなら行列も更新する</summary>
+	void Place(Sprite* sprite, bool show, const Vector2& position, const Vector2& size, const Vector4& color, float rotation = 0.0f) {
+		if (!sprite) return;
+		const bool visible = show && color.w > 0.001f && size.x > 0.01f && size.y > 0.01f;
+		sprite->GetRenderState().isVisible = visible;
+		if (!visible) return;
+		sprite->SetPosition(position);
+		sprite->SetSize(size);
+		sprite->SetColor(color);
+		sprite->SetRotation(rotation);
+		sprite->Update();
+	}
+
+	// フェーズの境目（BossStateCombatIdle と同じ値）。目盛りを打つ位置
+	const float kPhaseRatios[2] = {BossPhase::kPhase2HpRatio, BossPhase::kPhase3HpRatio};
+
 }
-
-/// <summary>位置・大きさ・色・表示をまとめて入れて、表示するなら行列も更新する</summary>
-void Place(Sprite* sprite, bool show, const Vector2& position, const Vector2& size, const Vector4& color, float rotation = 0.0f) {
-	if (!sprite) return;
-	const bool visible = show && color.w > 0.001f && size.x > 0.01f && size.y > 0.01f;
-	sprite->GetRenderState().isVisible = visible;
-	if (!visible) return;
-	sprite->SetPosition(position);
-	sprite->SetSize(size);
-	sprite->SetColor(color);
-	sprite->SetRotation(rotation);
-	sprite->Update();
-}
-
-// フェーズの境目（BossStateCombatIdle と同じ値）。目盛りを打つ位置
-const float kPhaseRatios[2] = { BossPhase::kPhase2HpRatio, BossPhase::kPhase3HpRatio };
-
-} // namespace
 
 Sprite* BossHealthBar::CreateRect(const char* name, const char* texture) {
 	Sprite* sprite = SpriteManager::GetInstance().CreateSprite(SpriteLayer::UI, name, texture);
-	sprite->SetAnchorPoint({ 0.5f, 0.5f });
+	sprite->SetAnchorPoint({0.5f, 0.5f});
 	return sprite;
 }
 
@@ -84,15 +82,15 @@ void BossHealthBar::Initialize() {
 
 	// ゲージは左端を基準に伸び縮みさせる
 	background_ = CreateRect("bossBarBack");
-	background_->SetAnchorPoint({ 0.0f, 0.5f });
+	background_->SetAnchorPoint({0.0f, 0.5f});
 	backgroundGloss_ = CreateRect("bossBarBackGloss");
-	backgroundGloss_->SetAnchorPoint({ 0.0f, 0.0f });
+	backgroundGloss_->SetAnchorPoint({0.0f, 0.0f});
 	delay_ = CreateRect("bossBarDelay");
-	delay_->SetAnchorPoint({ 0.0f, 0.5f });
+	delay_->SetAnchorPoint({0.0f, 0.5f});
 	hp_ = CreateRect("bossBarHp");
-	hp_->SetAnchorPoint({ 0.0f, 0.5f });
+	hp_->SetAnchorPoint({0.0f, 0.5f});
 	hpGloss_ = CreateRect("bossBarHpGloss");
-	hpGloss_->SetAnchorPoint({ 0.0f, 0.0f });
+	hpGloss_->SetAnchorPoint({0.0f, 0.0f});
 	hpEdge_ = CreateRect("bossBarHpEdge");
 	for (size_t i = 0; i < ticks_.size(); ++i) {
 		ticks_[i] = CreateRect(("bossBarTick" + std::to_string(i)).c_str());
@@ -100,7 +98,7 @@ void BossHealthBar::Initialize() {
 
 	// 光りものは加算で重ねる
 	flash_ = CreateRect("bossBarFlash");
-	flash_->SetAnchorPoint({ 0.0f, 0.5f });
+	flash_->SetAnchorPoint({0.0f, 0.5f});
 	flash_->GetRenderState().blendMode = BlendMode::kAdd;
 	glow_ = CreateRect("bossBarGlow");
 	glow_->GetRenderState().blendMode = BlendMode::kAdd;
@@ -113,7 +111,7 @@ void BossHealthBar::Initialize() {
 	for (size_t i = 0; i < capOuter_.size(); ++i) {
 		capLines_[i] = CreateRect(("bossBarCapLine" + std::to_string(i)).c_str());
 		// 左は右端、右は左端を基準にして、フレームから外へ伸ばす
-		capLines_[i]->SetAnchorPoint({ i == 0 ? 1.0f : 0.0f, 0.5f });
+		capLines_[i]->SetAnchorPoint({i == 0 ? 1.0f : 0.0f, 0.5f});
 		capOuter_[i] = CreateRect(("bossBarCapOuter" + std::to_string(i)).c_str());
 		capInner_[i] = CreateRect(("bossBarCapInner" + std::to_string(i)).c_str());
 	}
@@ -132,7 +130,7 @@ void BossHealthBar::Initialize() {
 	name_ = SpriteManager::GetInstance().CreateTextLabel(SpriteLayer::UI, "bossBarName");
 	name_->SetFontSize(kNameFontSize);
 	name_->SetAlign(TextAlignX::Left, TextAlignY::Middle);
-	name_->SetShadow(true, { 2.0f, 2.0f }, { 0.0f, 0.0f, 0.0f, 0.8f });
+	name_->SetShadow(true, {2.0f, 2.0f}, {0.0f, 0.0f, 0.0f, 0.8f});
 
 	state_ = State::Hidden;
 	SetVisible(false);
@@ -195,8 +193,7 @@ void BossHealthBar::StartDefeat() {
 void BossHealthBar::OnDamaged(float previousRatio, float newRatio) {
 	hpRatio_ = newRatio;
 
-	// 白ゲージは今いる位置から追いかけ直す。連続で当てている間は待ちが延び続けるので、
-	// コンボ中は白い削れ跡が残り、手を止めたところでまとめて縮む
+	// 白ゲージは今いる位置から追いかけ直す
 	delayFrom_ = delayRatio_;
 	delayHoldTimer_ = kDelayHoldTime;
 	delayCatchUpTimer_ = 0.0f;
@@ -231,8 +228,8 @@ void BossHealthBar::EmitSparks(float x, float y, int32_t count) {
 		if (spark.life > 0.0f) continue;
 		const float angle = angleDist(rng_);
 		const float speed = speedDist(rng_);
-		spark.position = { x, y + jitterDist(rng_) };
-		spark.velocity = { std::cos(angle) * speed, std::sin(angle) * speed };
+		spark.position = {x, y + jitterDist(rng_)};
+		spark.velocity = {std::cos(angle) * speed, std::sin(angle) * speed};
 		spark.maxLife = lifeDist(rng_);
 		spark.life = spark.maxLife;
 		--count;
@@ -360,15 +357,15 @@ void BossHealthBar::Update(bool hudVisible) {
 void BossHealthBar::ApplyLayout() {
 	const float pi = std::numbers::pi_v<float>;
 
-	// ===== 登場・撃破の進み具合 =====
+	// 登場・撃破の進み具合
 	float nameAlpha = 1.0f;
 	float barAlpha = 1.0f;
-	float expand = 1.0f;     // 中央から横へ伸びる割合
-	float slideY = 0.0f;     // 上から少し滑り込む
+	float expand = 1.0f; // 中央から横へ伸びる割合
+	float slideY = 0.0f; // 上から少し滑り込む
 	float nameSlideX = 0.0f;
 	float introGlow = 0.0f;
-	float sweepT = -1.0f;    // 0〜1 の間だけ光が外へ流れる
-	float shrink = 1.0f;     // 撃破で少し縮む
+	float sweepT = -1.0f; // 0〜1 の間だけ光が外へ流れる
+	float shrink = 1.0f; // 撃破で少し縮む
 	float defeatGlow = 0.0f;
 
 	if (state_ == State::Intro) {
@@ -395,7 +392,7 @@ void BossHealthBar::ApplyLayout() {
 		defeatGlow = (t >= kDefeatDrainTime) ? 0.35f * (1.0f - fadeT) : 0.0f;
 	}
 
-	// ===== 揺れ（左右へ小刻みに、減衰しながら） =====
+	// 揺れ（左右へ小刻みに、減衰しながら）
 	float shakeX = 0.0f;
 	if (shakeTimer_ > 0.0f && phaseFreezeTimer_ <= 0.0f) {
 		const float k = shakeTimer_ / kShakeTime;
@@ -416,60 +413,56 @@ void BossHealthBar::ApplyLayout() {
 	const float phaseGlowK = phaseGlowTimer_ / kPhaseGlowTime;
 	const float a = barAlpha;
 
-	// ===== フレームと背景 =====
-	Place(shadow_, true, { cx + 2.0f, cy + 3.0f }, { frameW + 8.0f, frameH + 8.0f }, WithAlpha(kShadowColor, a));
-	Place(frame_, true, { cx, cy }, { frameW, frameH }, WithAlpha(kFrameColor, a));
-	Place(frameLineTop_, true, { cx, cy - frameH * 0.5f + 0.75f }, { frameW, 1.5f }, WithAlpha(kFrameLineTopColor, a));
-	Place(frameLineBottom_, true, { cx, cy + frameH * 0.5f - 0.75f }, { frameW, 1.5f }, WithAlpha(kFrameLineBottomColor, a));
-	Place(background_, true, { left, cy }, { w, h }, WithAlpha(kBackgroundColor, a));
-	Place(backgroundGloss_, true, { left, top }, { w, h * 0.45f }, WithAlpha(kBackgroundGlossColor, a));
+	// フレームと背景
+	Place(shadow_, true, {cx + 2.0f, cy + 3.0f}, {frameW + 8.0f, frameH + 8.0f}, WithAlpha(kShadowColor, a));
+	Place(frame_, true, {cx, cy}, {frameW, frameH}, WithAlpha(kFrameColor, a));
+	Place(frameLineTop_, true, {cx, cy - frameH * 0.5f + 0.75f}, {frameW, 1.5f}, WithAlpha(kFrameLineTopColor, a));
+	Place(frameLineBottom_, true, {cx, cy + frameH * 0.5f - 0.75f}, {frameW, 1.5f}, WithAlpha(kFrameLineBottomColor, a));
+	Place(background_, true, {left, cy}, {w, h}, WithAlpha(kBackgroundColor, a));
+	Place(backgroundGloss_, true, {left, top}, {w, h * 0.45f}, WithAlpha(kBackgroundGlossColor, a));
 
-	// ===== ゲージ =====
-	Place(delay_, delayRatio_ > 0.0f, { left, cy }, { w * delayRatio_, h }, WithAlpha(kDelayColor, a));
+	// ゲージ
+	Place(delay_, delayRatio_ > 0.0f, {left, cy}, {w * delayRatio_, h}, WithAlpha(kDelayColor, a));
 
 	// 最終フェーズは赤ゲージの光沢をゆっくり脈打たせて、追い詰めたことを見せる
-	const float pulse = (lastPhase_ >= 3 && state_ != State::Defeat)
-		? 0.15f * (0.5f + 0.5f * std::sin(pulseTime_ * 5.0f)) : 0.0f;
+	const float pulse = (lastPhase_ >= 3 && state_ != State::Defeat) ? 0.15f * (0.5f + 0.5f * std::sin(pulseTime_ * 5.0f)) : 0.0f;
 	const Vector4 hpColor = Mix(kHpColor, kHpFlashColor, hitK);
-	Place(hp_, hpRatio_ > 0.0f, { left, cy }, { w * hpRatio_, h }, WithAlpha(hpColor, a));
-	Place(hpGloss_, hpRatio_ > 0.0f, { left, top }, { w * hpRatio_, h * 0.4f },
-		WithAlpha({ kHpGlossColor.x, kHpGlossColor.y, kHpGlossColor.z, kHpGlossColor.w + pulse }, a));
-	Place(hpEdge_, hpRatio_ > 0.001f && hpRatio_ < 0.999f, { left + w * hpRatio_, cy }, { 2.0f, h }, WithAlpha(kHpEdgeColor, a));
+	Place(hp_, hpRatio_ > 0.0f, {left, cy}, {w * hpRatio_, h}, WithAlpha(hpColor, a));
+	Place(hpGloss_, hpRatio_ > 0.0f, {left, top}, {w * hpRatio_, h * 0.4f}, WithAlpha({kHpGlossColor.x, kHpGlossColor.y, kHpGlossColor.z, kHpGlossColor.w + pulse}, a));
+	Place(hpEdge_, hpRatio_ > 0.001f && hpRatio_ < 0.999f, {left + w * hpRatio_, cy}, {2.0f, h}, WithAlpha(kHpEdgeColor, a));
 
 	for (size_t i = 0; i < ticks_.size(); ++i) {
-		Place(ticks_[i], true, { left + w * kPhaseRatios[i], cy }, { 2.0f, h }, WithAlpha(kTickColor, a));
+		Place(ticks_[i], true, {left + w * kPhaseRatios[i], cy}, {2.0f, h}, WithAlpha(kTickColor, a));
 	}
 
-	// ===== 発光 =====
+	// 発光
 	// 被弾は赤、フェーズ移行は白
 	if (phaseGlowK > 0.0f) {
-		Place(flash_, true, { left, cy }, { w, h }, { 1.0f, 1.0f, 1.0f, 0.8f * phaseGlowK * a });
+		Place(flash_, true, {left, cy}, {w, h}, {1.0f, 1.0f, 1.0f, 0.8f * phaseGlowK * a});
 	} else {
-		Place(flash_, hitK > 0.0f, { left, cy }, { w, h }, { kHitFlashRgb.x, kHitFlashRgb.y, kHitFlashRgb.z, 0.55f * hitK * a });
+		Place(flash_, hitK > 0.0f, {left, cy}, {w, h}, {kHitFlashRgb.x, kHitFlashRgb.y, kHitFlashRgb.z, 0.55f * hitK * a});
 	}
 
-	const float glowAlpha = (std::max)({ introGlow * 0.9f, phaseGlowK * 0.6f, defeatGlow });
-	Place(glow_, glowAlpha > 0.0f, { cx, cy }, { frameW + 8.0f, frameH + 8.0f },
-		{ 1.0f, 1.0f, 1.0f, glowAlpha * (state_ == State::Defeat ? 1.0f : a) });
+	const float glowAlpha = (std::max)({introGlow * 0.9f, phaseGlowK * 0.6f, defeatGlow});
+	Place(glow_, glowAlpha > 0.0f, {cx, cy}, {frameW + 8.0f, frameH + 8.0f}, {1.0f, 1.0f, 1.0f, glowAlpha * (state_ == State::Defeat ? 1.0f : a)});
 
 	// 登場時、フレームの上を中央から外へ光が流れる
 	const bool sweeping = sweepT >= 0.0f && sweepT < 1.0f;
 	for (size_t i = 0; i < sweeps_.size(); ++i) {
 		const float dir = (i == 0) ? -1.0f : 1.0f;
-		Place(sweeps_[i], sweeping, { cx + dir * w * 0.5f * EaseOutCubic(sweepT), cy },
-			{ 48.0f, frameH + 14.0f }, { 1.0f, 1.0f, 1.0f, (1.0f - sweepT) * a });
+		Place(sweeps_[i], sweeping, {cx + dir * w * 0.5f * EaseOutCubic(sweepT), cy}, {48.0f, frameH + 14.0f}, {1.0f, 1.0f, 1.0f, (1.0f - sweepT) * a});
 	}
 
-	// ===== 両端の飾り =====
+	// 両端の飾り
 	for (size_t i = 0; i < capOuter_.size(); ++i) {
 		const float dir = (i == 0) ? -1.0f : 1.0f;
 		const float edgeX = cx + dir * (frameW * 0.5f + 6.0f);
-		Place(capLines_[i], true, { cx + dir * (frameW * 0.5f + 14.0f), cy }, { 26.0f * expand, 2.0f }, WithAlpha(kGoldColor, 0.85f * a));
-		Place(capOuter_[i], true, { edgeX, cy }, { 16.0f, 16.0f }, WithAlpha(kGoldColor, a), pi * 0.25f);
-		Place(capInner_[i], true, { edgeX, cy }, { 8.0f, 8.0f }, WithAlpha(kCapInnerColor, a), pi * 0.25f);
+		Place(capLines_[i], true, {cx + dir * (frameW * 0.5f + 14.0f), cy}, {26.0f * expand, 2.0f}, WithAlpha(kGoldColor, 0.85f * a));
+		Place(capOuter_[i], true, {edgeX, cy}, {16.0f, 16.0f}, WithAlpha(kGoldColor, a), pi * 0.25f);
+		Place(capInner_[i], true, {edgeX, cy}, {8.0f, 8.0f}, WithAlpha(kCapInnerColor, a), pi * 0.25f);
 	}
 
-	// ===== フェーズ移行の波紋（バー中央から外へ） =====
+	// フェーズ移行の波紋（バー中央から外へ）
 	if (rippleTimer_ > 0.0f) {
 		const float rt = 1.0f - rippleTimer_ / kRippleTime;
 		const float e = EaseOutCubic(rt);
@@ -478,26 +471,26 @@ void BossHealthBar::ApplyLayout() {
 			kRippleInnerRgb.y + (kRippleOuterRgb.y - kRippleInnerRgb.y) * rt,
 			kRippleInnerRgb.z + (kRippleOuterRgb.z - kRippleInnerRgb.z) * rt,
 			0.9f * (1.0f - rt) * (1.0f - rt) * a };
-		Place(ripple_, true, { cx, cy }, { w * (0.15f + 1.15f * e), 24.0f + 70.0f * e }, rippleColor);
-		Place(rippleLine_, true, { cx, cy }, { w * 1.1f * e, 3.0f * (1.0f - rt) + 1.0f }, { 1.0f, 0.9f, 0.75f, (1.0f - rt) * a });
+		Place(ripple_, true, {cx, cy}, {w * (0.15f + 1.15f * e), 24.0f + 70.0f * e}, rippleColor);
+		Place(rippleLine_, true, {cx, cy}, {w * 1.1f * e, 3.0f * (1.0f - rt) + 1.0f}, {1.0f, 0.9f, 0.75f, (1.0f - rt) * a});
 	} else {
 		Place(ripple_, false, {}, {}, {});
 		Place(rippleLine_, false, {}, {}, {});
 	}
 
-	// ===== 火花 =====
+	// 火花
 	for (Spark& spark : sparks_) {
 		const bool alive = spark.life > 0.0f;
 		const float k = alive ? spark.life / spark.maxLife : 0.0f;
 		const float rotation = std::atan2(spark.velocity.y, spark.velocity.x);
-		Place(spark.sprite, alive, spark.position, { 8.0f, 2.0f }, { kSparkRgb.x, kSparkRgb.y, kSparkRgb.z, k }, rotation);
+		Place(spark.sprite, alive, spark.position, {8.0f, 2.0f}, {kSparkRgb.x, kSparkRgb.y, kSparkRgb.z, k}, rotation);
 	}
 
-	// ===== 名前（バーの左上。バーの伸びに関係なく固定の位置） =====
+	// 名前（バーの左上。バーの伸びに関係なく固定の位置）
 	name_->GetRenderState().isVisible = nameAlpha > 0.001f;
 	if (nameAlpha > 0.001f) {
 		const Vector4 nameColor = Mix(kNameColor, kNamePhaseColor, phaseGlowK);
-		name_->SetPosition({ kCenterX - kBarWidth * 0.5f + shakeX + nameSlideX, kBarY + kNameOffsetY + slideY });
+		name_->SetPosition({kCenterX - kBarWidth * 0.5f + shakeX + nameSlideX, kBarY + kNameOffsetY + slideY});
 		name_->SetColor(WithAlpha(nameColor, nameAlpha));
 		name_->Update();
 	}
@@ -508,7 +501,7 @@ void BossHealthBar::SetVisible(bool visible) {
 		delay_, hp_, hpGloss_, hpEdge_, flash_, glow_, ripple_, rippleLine_ }) {
 		if (sprite) sprite->GetRenderState().isVisible = visible;
 	}
-	for (auto* sprites : { &ticks_, &sweeps_, &capLines_, &capOuter_, &capInner_ }) {
+	for (auto* sprites : {&ticks_, &sweeps_, &capLines_, &capOuter_, &capInner_}) {
 		for (Sprite* sprite : *sprites) {
 			if (sprite) sprite->GetRenderState().isVisible = visible;
 		}

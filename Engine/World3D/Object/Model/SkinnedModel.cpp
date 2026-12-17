@@ -10,8 +10,7 @@
 #include "World3D/Object/Object3dManager.h"
 #include "Graphics/Rendering/PSO/PSOManager.h"
 
-void SkinnedModel::Initialize(ModelLoader* modelLoader, const std::string& fileName)
-{
+void SkinnedModel::Initialize(ModelLoader* modelLoader, const std::string& fileName) {
 	// モデルローダーの保持
 	modelLoader_ = modelLoader;
 	modelName_ = fileName;
@@ -45,8 +44,7 @@ void SkinnedModel::Initialize(ModelLoader* modelLoader, const std::string& fileN
 	}
 }
 
-void SkinnedModel::BuildInverseBindPoseMatrices()
-{
+void SkinnedModel::BuildInverseBindPoseMatrices() {
 	const SkeletonData& skeletonData = bindSkeleton_.GetSkeletonData();
 	inverseBindPoseMatrices_.assign(skeletonData.joints.size(), MakeIdentity4x4());
 
@@ -60,23 +58,20 @@ void SkinnedModel::BuildInverseBindPoseMatrices()
 	}
 }
 
-std::unique_ptr<SkinnedInstance> SkinnedModel::CreateInstance()
-{
+std::unique_ptr<SkinnedInstance> SkinnedModel::CreateInstance() {
 	auto instance = std::make_unique<SkinnedInstance>();
 	instance->Initialize(this);
 	return instance;
 }
 
-void SkinnedModel::Update(const Vector3& objectScale)
-{
+void SkinnedModel::Update(const Vector3& objectScale) {
 	// マテリアルはアセット側なので共有。ポーズは SkinnedInstance::Update が進める
 	for (size_t i = 0; i < materials_.size(); i++) {
 		materials_[i]->Update(objectScale);
 	}
 }
 
-void SkinnedModel::DrawWith(SkinnedInstance* instance)
-{
+void SkinnedModel::DrawWith(SkinnedInstance* instance) {
 	auto* cmd = modelLoader_->GetDxManager()->GetCommandList();
 
 	for (size_t i = 0; i < meshes_.size(); ++i) {
@@ -94,10 +89,8 @@ void SkinnedModel::DrawWith(SkinnedInstance* instance)
 	}
 }
 
-void SkinnedModel::DrawGBufferWith(SkinnedInstance* instance)
-{
-	// CSスキニング後の出力頂点バッファは通常のVertexDataレイアウトなので、
-	// GBufferのシェーダーは静的モデルとまったく同じものが使える
+void SkinnedModel::DrawGBufferWith(SkinnedInstance* instance) {
+	// 出力頂点バッファは静的モデルと同じレイアウト
 	auto* cmd = modelLoader_->GetDxManager()->GetCommandList();
 
 	for (size_t i = 0; i < meshes_.size(); ++i) {
@@ -112,8 +105,7 @@ void SkinnedModel::DrawGBufferWith(SkinnedInstance* instance)
 	}
 }
 
-void SkinnedModel::DrawShadowWith(SkinnedInstance* instance)
-{
+void SkinnedModel::DrawShadowWith(SkinnedInstance* instance) {
 	auto* cmd = modelLoader_->GetDxManager()->GetCommandList();
 
 	for (size_t i = 0; i < meshes_.size(); ++i) {
@@ -123,8 +115,7 @@ void SkinnedModel::DrawShadowWith(SkinnedInstance* instance)
 	}
 }
 
-std::vector<Material*> SkinnedModel::GetMaterials()
-{
+std::vector<Material*> SkinnedModel::GetMaterials() {
 	std::vector<Material*> materials;
 
 	for (auto& material : materials_) {
@@ -135,8 +126,7 @@ std::vector<Material*> SkinnedModel::GetMaterials()
 }
 
 #ifdef _DEBUG
-void SkinnedModel::DebugGui(ModelRenderer* render)
-{
+void SkinnedModel::DebugGui(ModelRenderer* render) {
 	if (ImGui::TreeNode("Models")) {
 		auto& modelMap = ModelManager::GetInstance().skinnedModels;
 		static std::vector<std::string> modelNames;

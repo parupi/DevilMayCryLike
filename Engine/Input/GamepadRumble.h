@@ -9,35 +9,27 @@ struct RumbleRequest {
 	float high = 0.0f;
 	/// <summary>長さ[秒]（実時間）</summary>
 	float duration = 0.0f;
-	/// <summary>終わりぎわに弱めていく割合 0〜1（0.4 なら最後の4割で0まで下げる）</summary>
+	/// <summary>終わりぎわに弱めていく割合</summary>
 	float fadeRatio = 0.4f;
 };
 
 /// <summary>
-/// ゲームパッドの振動（XInputSetState）を1か所で扱う。
-///
-/// - 時間は実時間で数える（ヒットストップやスローで振動が伸びないように）
-/// - 同時に複数鳴っているときは、モーターごとに強い方を使う（足すと最大値に張り付く）
-/// - 値が変わったときだけパッドへ送る
-/// - ゲームのウィンドウが前面に無い間は止める（裏で震え続けないように）
-///
-/// 止め忘れると振動が鳴りっぱなしになるので、ポーズ・シーンの切り替え・終了では StopAll() を呼ぶこと
+/// ゲームパッドの振動(ポーズ・シーン切り替え・終了では StopAll() を呼ぶこと)
 /// </summary>
-class GamepadRumble
-{
+class GamepadRumble {
 public:
 	static GamepadRumble& GetInstance();
 
-	/// <summary>振動を足す。強さは全体の倍率（SetMasterScale）を掛けてから送られる</summary>
+	/// <summary>振動を足す</summary>
 	void Play(const RumbleRequest& request);
 
-	/// <summary>毎フレーム呼ぶ（GuchisFramework::Update）。realDeltaTime は実時間の経過[秒]</summary>
+	/// <summary>毎フレーム呼ぶ（GuchisFramework::Update）</summary>
 	void Update(float realDeltaTime);
 
 	/// <summary>鳴っているものをすべて止めて、パッドへ 0 を送る</summary>
 	void StopAll();
 
-	/// <summary>全体の強さ 0〜1（OPTION の VIBRATION）。0 なら何も震えない</summary>
+	/// <summary>全体の強さ 0〜1（OPTION の VIBRATION）</summary>
 	void SetMasterScale(float scale);
 	float GetMasterScale() const { return masterScale_; }
 

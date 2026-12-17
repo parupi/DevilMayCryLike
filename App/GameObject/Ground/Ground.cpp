@@ -4,13 +4,11 @@
 #include "World3D/Object/Renderer/ModelRenderer.h"
 #include "World3D/Object/Model/ModelManager.h"
 
-Ground::Ground(std::string objectName) : Object3d(objectName)
-{
+Ground::Ground(std::string objectName) : Object3d(objectName) {
 	Object3d::Initialize();
 }
 
-void Ground::Initialize()
-{
+void Ground::Initialize() {
 	// モデル未指定なら Cube。ここで確定させておけば保存にもそのまま出る
 	if (GetModelName().empty()) {
 		SetModelName("Cube");
@@ -30,7 +28,7 @@ void Ground::Initialize()
 		modelRenderer->SetInstanced(true);
 	}
 
-	// コライダーはステージデータで付けた場合のみ存在する。
+	// コライダーはステージデータで付けた場合のみ存在する
 	// エディタで作った直後は無いので、付いているものだけ Ground カテゴリにする
 	for (BaseCollider* collider : GetColliders()) {
 		collider->category_ = CollisionCategory::Ground;
@@ -43,13 +41,11 @@ void Ground::Initialize()
 	}
 }
 
-void Ground::Update(float deltaTime)
-{
+void Ground::Update(float deltaTime) {
 	Object3d::Update(deltaTime);
 }
 
-void Ground::Draw()
-{
+void Ground::Draw() {
 	Object3d::Draw();
 }
 

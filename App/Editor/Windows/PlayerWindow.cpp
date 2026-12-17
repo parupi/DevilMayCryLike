@@ -14,8 +14,7 @@
 
 #include <imgui/imgui.h>
 
-void AppEditor::DrawPlayerWindow()
-{
+void AppEditor::DrawPlayerWindow() {
 	if (!EditorWindow::Begin("Player", EditorWindow::Category::kCharacter)) {
 		return;
 	}
@@ -62,7 +61,7 @@ void AppEditor::DrawPlayerWindow()
 
 	EditorWindow::End();
 
-	// --- 攻撃プレビュー（もとは AttackPlayer::DrawImGui が自前で開いていた） ---
+	// 攻撃プレビュー（もとは AttackPlayer::DrawImGui が自前で開いていた）
 	if (!EditorWindow::Begin("Attack Player", EditorWindow::Category::kCharacter)) {
 		return;
 	}

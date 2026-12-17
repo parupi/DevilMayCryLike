@@ -5,8 +5,7 @@
 /// タイトル画面で使用されるカメラを管理するクラス
 /// カメラの移動・回転を状態に応じて制御する
 /// </summary>
-class TitleCamera : public BaseCamera
-{
+class TitleCamera : public BaseCamera {
 public:
 	/// <summary>
 	/// コンストラクタ
@@ -37,8 +36,7 @@ public:
 	void Enter();
 
 	/// <summary>
-	/// 導入のカメラ移動を打ち切って、その場で待機状態へ移す。
-	/// 導入中に入力されたときに呼ぶ（1回目の入力でスキップ、2回目でゲーム開始）
+	/// 導入のカメラ移動を打ち切って待機状態へ移す
 	/// </summary>
 	void SkipEnter();
 
@@ -73,9 +71,9 @@ private:
 	/// タイトルカメラの状態を示す列挙型
 	/// </summary>
 	enum class TitleState {
-		Enter,	// 演出開始
-		Idle,	// 停止中
-		Exit,	// 終了処理中
+		Enter, // 演出開始
+		Idle, // 停止中
+		Exit, // 終了処理中
 	} titleState_ = TitleState::Idle;
 
 	/// <summary>
@@ -109,12 +107,10 @@ private:
 	/// </summary>
 	bool isExit_ = false;
 
-	// ==========================
 	// 待機中の漂い
-	// ==========================
-	/// <summary>
-	/// 待機に入ってからの経過時間（漂いの位相に使う）
-	/// </summary>
+	// <summary>
+	// 待機に入ってからの経過時間
+	// </summary>
 	float idleTimer_ = 0.0f;
 	/// <summary>
 	/// 漂いの中心になる位置（Enterの到達点）
@@ -126,14 +122,11 @@ private:
 	Vector3 idleBaseRotate_{};
 
 	/// <summary>
-	/// シーン切り替えを要求済みかどうか。
-	/// Exitの判定は毎フレーム成立するので、要求が何度も飛ばないよう見張る
+	/// シーン切り替えを要求済みかどうか
 	/// </summary>
 	bool sceneChangeRequested_ = false;
 
-	// ==========================
 	// 演出パラメータ
-	// ==========================
 	/// <summary>導入のカメラ移動にかける秒数</summary>
 	static constexpr float kEnterTime = 4.0f;
 	/// <summary>決定してから飛び込みきるまでの秒数</summary>

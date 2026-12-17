@@ -3,8 +3,7 @@
 #include "Utility/Logger.h"
 #include <cassert>
 
-Microsoft::WRL::ComPtr<ID3D12RootSignature> AttackMarkerPipeline::CreateRootSignature(DirectXManager* dxManager)
-{
+Microsoft::WRL::ComPtr<ID3D12RootSignature> AttackMarkerPipeline::CreateRootSignature(DirectXManager* dxManager) {
 	// b0: viewProj のみ。マーカーの形と進み具合は頂点データに載せて渡す
 	D3D12_ROOT_PARAMETER rootParameters[1] = {};
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -25,31 +24,25 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> AttackMarkerPipeline::CreateRootSign
 	}
 
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
-	hr = dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(),
-		signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
+	hr = dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
 	assert(SUCCEEDED(hr));
 	return rootSignature;
 }
 
-Microsoft::WRL::ComPtr<ID3D12PipelineState> AttackMarkerPipeline::CreatePSO(
-	DirectXManager* dxManager, ID3D12RootSignature* rootSignature)
-{
+Microsoft::WRL::ComPtr<ID3D12PipelineState> AttackMarkerPipeline::CreatePSO(DirectXManager* dxManager, ID3D12RootSignature* rootSignature) {
 	// AttackTelegraph の MarkerVertex と並びを合わせること
 	D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
-		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXCOORD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "COLOR",    0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"TEXCOORD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
 	};
 	D3D12_INPUT_LAYOUT_DESC inputLayoutDesc{};
 	inputLayoutDesc.pInputElementDescs = inputLayout;
 	inputLayoutDesc.NumElements = _countof(inputLayout);
 
-	// 乗算済みアルファ合成。ピクセルシェーダが色に強度を掛けて返すので Src は ONE。
-	// 加算だけだと青い床の上で赤がピンクに浮くので、地面の色を押しのける形にする
-	// （それでも 1 を超えた枠の明るさは残るので、ブルームがちゃんと拾ってくれる）。
-	// アルファは書き換えない（フォワードのRTのアルファを他のパスが見ているため）
+	// 乗算済みアルファ合成(アルファは他のパスが見ているので書き換えない)
 	D3D12_BLEND_DESC blendDesc{};
 	blendDesc.RenderTarget[0].BlendEnable = TRUE;
 	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
@@ -64,9 +57,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> AttackMarkerPipeline::CreatePSO(
 	D3D12_RASTERIZER_DESC rasterizerDesc{};
 	rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
-	// 床とほぼ平行に寝ているので、浅い角度で見ると深度が競って虫食いのようにチラつく。
-	// 手前（負の向き）へ寄せて必ずマーカーが勝つようにする。
-	// 傾き比例のぶんは、浅く見たときほど強くなるのでこのケースにちょうど効く
+	// 床と競ってチラつくので手前へ寄せる
 	rasterizerDesc.DepthBias = -3000;
 	rasterizerDesc.SlopeScaledDepthBias = -4.0f;
 	rasterizerDesc.DepthBiasClamp = 0.0f;
@@ -86,8 +77,8 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> AttackMarkerPipeline::CreatePSO(
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
 	psoDesc.pRootSignature = rootSignature;
 	psoDesc.InputLayout = inputLayoutDesc;
-	psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
-	psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+	psoDesc.VS = {vs->GetBufferPointer(), vs->GetBufferSize()};
+	psoDesc.PS = {ps->GetBufferPointer(), ps->GetBufferSize()};
 	psoDesc.BlendState = blendDesc;
 	psoDesc.RasterizerState = rasterizerDesc;
 	psoDesc.DepthStencilState = depthStencilDesc;
@@ -101,6 +92,6 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> AttackMarkerPipeline::CreatePSO(
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
 	HRESULT hr = dxManager->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso));
 	assert(SUCCEEDED(hr));
-	(void)hr; // Release では assert が消えるため明示的に未使用にする
+	(void)hr; // Release では assert が消えるため
 	return pso;
 }

@@ -6,8 +6,7 @@
 
 class DirectXManager;
 
-class SrvManager
-{
+class SrvManager {
 public:
 	SrvManager() = default;
 	~SrvManager();
@@ -17,9 +16,7 @@ public:
 	void Finalize();
 	// 確保
 	uint32_t Allocate();
-	// 確保したインデックスを返却する。
-	// スキンモデルのインスタンスのように生成/破棄を繰り返すものは必ず返すこと。
-	// 返さないとヒープ(kMaxCount個)を使い切って Allocate() の assert で落ちる
+	// 確保したインデックスを返却する(生成/破棄を繰り返すものは必ず返すこと)
 	void Free(uint32_t index);
 	// 提出の直前（前の提出の GPU 処理が終わった後）に呼ぶ。返却から提出2回たった番号を空きに戻す
 	void ProcessDeferredFrees();

@@ -71,9 +71,7 @@ void PSOManager::Finalize() {
 	dxManager_ = nullptr;
 }
 
-// ---------------------------------------------------------------------------
 // Sprite
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetSpritePSO(BlendMode blendMode, bool toBackBuffer) {
 	const UINT target = toBackBuffer ? 1u : 0u;
 	if (!spriteGraphicsPipelineState_[target][static_cast<UINT>(blendMode)]) {
@@ -90,13 +88,10 @@ void PSOManager::CreateSpriteSignature() {
 
 void PSOManager::CreateSpritePSO(BlendMode blendMode, bool toBackBuffer) {
 	CreateSpriteSignature();
-	spriteGraphicsPipelineState_[toBackBuffer ? 1u : 0u][static_cast<UINT>(blendMode)] =
-		SpritePipeline::CreatePSO(dxManager_, spriteSignature_.Get(), blendMode, toBackBuffer);
+	spriteGraphicsPipelineState_[toBackBuffer ? 1u : 0u][static_cast<UINT>(blendMode)] = SpritePipeline::CreatePSO(dxManager_, spriteSignature_.Get(), blendMode, toBackBuffer);
 }
 
-// ---------------------------------------------------------------------------
 // Particle
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetParticlePSO(BlendMode blendMode) {
 	if (!particleGraphicsPipelineState_[static_cast<UINT>(blendMode)]) {
 		CreateParticlePSO(blendMode);
@@ -112,13 +107,10 @@ void PSOManager::CreateParticleSignature() {
 
 void PSOManager::CreateParticlePSO(BlendMode blendMode) {
 	CreateParticleSignature();
-	particleGraphicsPipelineState_[static_cast<UINT>(blendMode)] =
-		ParticlePipeline::CreatePSO(dxManager_, particleSignature_.Get(), blendMode);
+	particleGraphicsPipelineState_[static_cast<UINT>(blendMode)] = ParticlePipeline::CreatePSO(dxManager_, particleSignature_.Get(), blendMode);
 }
 
-// ---------------------------------------------------------------------------
 // Object
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetObjectPSO(BlendMode blendMode) {
 	if (!objectGraphicsPipelineState_[static_cast<UINT>(blendMode)].Get()) {
 		CreateObjectPSO(blendMode);
@@ -134,13 +126,10 @@ void PSOManager::CreateObjectSignature() {
 
 void PSOManager::CreateObjectPSO(BlendMode blendMode) {
 	CreateObjectSignature();
-	objectGraphicsPipelineState_[static_cast<UINT>(blendMode)] =
-		ObjectPipeline::CreatePSO(dxManager_, objectSignature_.Get(), blendMode);
+	objectGraphicsPipelineState_[static_cast<UINT>(blendMode)] = ObjectPipeline::CreatePSO(dxManager_, objectSignature_.Get(), blendMode);
 }
 
-// ---------------------------------------------------------------------------
 // OffScreen
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetOffScreenPSO(OffScreenEffectType effectType) {
 	if (!offScreenGraphicsPipelineState_[static_cast<UINT>(effectType)].Get()) {
 		CreateOffScreenPSO(effectType);
@@ -156,13 +145,10 @@ void PSOManager::CreateOffScreenSignature() {
 
 void PSOManager::CreateOffScreenPSO(OffScreenEffectType effectType) {
 	CreateOffScreenSignature();
-	offScreenGraphicsPipelineState_[static_cast<UINT>(effectType)] =
-		OffScreenPipeline::CreatePSO(dxManager_, offScreenSignature_.Get(), effectType);
+	offScreenGraphicsPipelineState_[static_cast<UINT>(effectType)] = OffScreenPipeline::CreatePSO(dxManager_, offScreenSignature_.Get(), effectType);
 }
 
-// ---------------------------------------------------------------------------
 // Primitive
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetPrimitivePSO() {
 	if (!primitiveGraphicsPipelineState_) {
 		CreatePrimitivePSO();
@@ -178,13 +164,10 @@ void PSOManager::CreatePrimitiveSignature() {
 
 void PSOManager::CreatePrimitivePSO() {
 	CreatePrimitiveSignature();
-	primitiveGraphicsPipelineState_ =
-		PrimitivePipeline::CreatePSO(dxManager_, primitiveSignature_.Get());
+	primitiveGraphicsPipelineState_ = PrimitivePipeline::CreatePSO(dxManager_, primitiveSignature_.Get());
 }
 
-// ---------------------------------------------------------------------------
 // Skybox
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetSkyboxPSO() {
 	if (!skyboxGraphicsPipelineState_) {
 		CreateSkyboxPSO();
@@ -200,13 +183,10 @@ void PSOManager::CreateSkyboxSignature() {
 
 void PSOManager::CreateSkyboxPSO() {
 	CreateSkyboxSignature();
-	skyboxGraphicsPipelineState_ =
-		SkyboxPipeline::CreatePSO(dxManager_, skyboxSignature_.Get());
+	skyboxGraphicsPipelineState_ = SkyboxPipeline::CreatePSO(dxManager_, skyboxSignature_.Get());
 }
 
-// ---------------------------------------------------------------------------
 // Skinning (Compute)
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetSkinningPSO() {
 	if (!skinningComputePipelineState_) {
 		CreateSkinningPSO();
@@ -222,13 +202,10 @@ void PSOManager::CreateSkinningSignature() {
 
 void PSOManager::CreateSkinningPSO() {
 	CreateSkinningSignature();
-	skinningComputePipelineState_ =
-		SkinningPipeline::CreatePSO(dxManager_, skinningSignature_.Get());
+	skinningComputePipelineState_ = SkinningPipeline::CreatePSO(dxManager_, skinningSignature_.Get());
 }
 
-// ---------------------------------------------------------------------------
 // Deferred
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetDeferredPSO() {
 	if (!deferredPipelineState_) {
 		CreateDeferredPSO();
@@ -244,8 +221,7 @@ void PSOManager::CreateDeferredSignature() {
 
 void PSOManager::CreateDeferredPSO() {
 	CreateDeferredSignature();
-	deferredPipelineState_ =
-		DeferredPipeline::CreatePSO(dxManager_, deferredSignature_.Get());
+	deferredPipelineState_ = DeferredPipeline::CreatePSO(dxManager_, deferredSignature_.Get());
 }
 
 ID3D12RootSignature* PSOManager::GetDeferredInstancedSignature() {
@@ -257,15 +233,12 @@ ID3D12RootSignature* PSOManager::GetDeferredInstancedSignature() {
 
 ID3D12PipelineState* PSOManager::GetDeferredInstancedPSO() {
 	if (!deferredInstancedPipelineState_) {
-		deferredInstancedPipelineState_ =
-			DeferredPipeline::CreateInstancedPSO(dxManager_, GetDeferredInstancedSignature());
+		deferredInstancedPipelineState_ = DeferredPipeline::CreateInstancedPSO(dxManager_, GetDeferredInstancedSignature());
 	}
 	return deferredInstancedPipelineState_.Get();
 }
 
-// ---------------------------------------------------------------------------
 // LightingPath
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetLightingPathPSO() {
 	if (!lightingPathPipelineState_) {
 		CreateLightingPathPSO();
@@ -281,13 +254,10 @@ void PSOManager::CreateLightingPathSignature() {
 
 void PSOManager::CreateLightingPathPSO() {
 	CreateLightingPathSignature();
-	lightingPathPipelineState_ =
-		LightingPathPipeline::CreatePSO(dxManager_, lightingPathSignature_.Get());
+	lightingPathPipelineState_ = LightingPathPipeline::CreatePSO(dxManager_, lightingPathSignature_.Get());
 }
 
-// ---------------------------------------------------------------------------
 // FinalComposite
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetFinalCompositePSO(bool isPostCopy) {
 	const uint32_t idx = isPostCopy ? 0u : 1u;
 	if (!finalCompositePSO_[idx]) {
@@ -305,13 +275,10 @@ void PSOManager::CreateFinalCompositeRootSignature() {
 void PSOManager::CreateFinalCompositePSO(bool isPostCopy) {
 	CreateFinalCompositeRootSignature();
 	const uint32_t idx = isPostCopy ? 0u : 1u;
-	finalCompositePSO_[idx] =
-		FinalCompositePipeline::CreatePSO(dxManager_, finalCompositeRootSignature_.Get(), isPostCopy);
+	finalCompositePSO_[idx] = FinalCompositePipeline::CreatePSO(dxManager_, finalCompositeRootSignature_.Get(), isPostCopy);
 }
 
-// ---------------------------------------------------------------------------
 // Composite
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetCompositePSO() {
 	if (!compositePSO_) {
 		CreateCompositePSO();
@@ -330,9 +297,7 @@ void PSOManager::CreateCompositePSO() {
 	compositePSO_ = CompositePipeline::CreatePSO(dxManager_, compositeRootSignature_.Get());
 }
 
-// ---------------------------------------------------------------------------
 // CascadedShadowMap
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetCSMPSO() {
 	if (!csmPSO_) {
 		CreateCSMPSO();
@@ -365,9 +330,7 @@ ID3D12PipelineState* PSOManager::GetCSMInstancedPSO() {
 	return csmInstancedPSO_.Get();
 }
 
-// ---------------------------------------------------------------------------
 // Trail
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetTrailPSO(bool additive) {
 	if (!trailPSO_) {
 		CreateTrailPSO();
@@ -387,9 +350,7 @@ void PSOManager::CreateTrailPSO() {
 	trailAlphaPSO_ = TrailPipeline::CreatePSO(dxManager_, trailSignature_.Get(), false);
 }
 
-// ---------------------------------------------------------------------------
 // AttackMarker（敵の攻撃予兆）
-// ---------------------------------------------------------------------------
 ID3D12PipelineState* PSOManager::GetAttackMarkerPSO() {
 	if (!attackMarkerPSO_) {
 		CreateAttackMarkerPSO();

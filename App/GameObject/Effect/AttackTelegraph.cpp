@@ -10,10 +10,8 @@
 #include <cmath>
 
 namespace {
-	// ── 見た目の調整値 ──
-	// ゲージ（進む塗り・先端の光の帯）の色。暗いステージでも沈まない強い赤にしてある。
-	// 下地（範囲全体・外枠）の色は AttackMarker.PS.hlsl の kBaseColor
-	constexpr Vector4 kMarkerColor = { 1.0f, 0.11f, 0.07f, 1.0f };
+	// 見た目の調整値(下地の色は AttackMarker.PS.hlsl の kBaseColor)
+	constexpr Vector4 kMarkerColor = {1.0f, 0.11f, 0.07f, 1.0f};
 	// 外枠の太さ[m]。ワールド単位なので、遠くの敵の予兆も同じ太さで見える
 	constexpr float kOutlineWidth = 0.13f;
 
@@ -37,8 +35,7 @@ void AttackTelegraphParams::ApplyScale(float lateral, float forward) {
 }
 
 float AttackTelegraphParams::GetReach() const {
-	// Submit と同じ置き方。どの図形も forwardOffset だけ前へずれ、
-	// 矩形はそこから length、円・扇はそこから radius だけ先が奥の端になる
+	// Submit と同じ置き方
 	switch (shape) {
 	case TelegraphShape::Rect:
 		return forwardOffset + length;
@@ -55,17 +52,16 @@ AttackTelegraph& AttackTelegraph::GetInstance() {
 	return instance;
 }
 
-void AttackTelegraph::Submit(const void* ownerKey, const AttackTelegraphParams& params,
-	const Vector3& groundPos, const Vector3& forward, float progress) {
+void AttackTelegraph::Submit(const void* ownerKey, const AttackTelegraphParams& params, const Vector3& groundPos, const Vector3& forward, float progress) {
 	if (!enabled_) return;
 	if (params.shape == TelegraphShape::None) return;
 
 	// 水平方向の正面。真上を向いていたら向きが決まらないので出さない
-	Vector3 fwd = { forward.x, 0.0f, forward.z };
+	Vector3 fwd = {forward.x, 0.0f, forward.z};
 	if (Length(fwd) < 0.001f) return;
 	fwd = Normalize(fwd);
 	// 左手座標系。正面が +Z のとき右は +X になる
-	const Vector3 right = Normalize(Cross({ 0.0f, 1.0f, 0.0f }, fwd));
+	const Vector3 right = Normalize(Cross({0.0f, 1.0f, 0.0f}, fwd));
 
 	Marker* marker = FindMarker(ownerKey);
 	if (!marker) {
@@ -74,9 +70,7 @@ void AttackTelegraph::Submit(const void* ownerKey, const AttackTelegraphParams& 
 		marker = &markers_.back();
 		marker->key = ownerKey;
 
-		// マーカーが出た瞬間の警告音。予兆を見て避けるゲームなので、
-		// 画面の外や背後から来る攻撃にも気づけるように、予兆の場所から鳴らす。
-		// ここは「新しく作った」分岐なので、出ている間ずっと鳴り続けることはない
+		// マーカーが出た瞬間の警告音(予兆の場所から鳴らす)
 		SoundManager::GetInstance().PlaySE3D(GameSound::kAttackWarning, groundPos, 0.55f);
 	}
 	// 判定が出た後に出し直されることは無い想定だが、来たら生きている扱いに戻す
@@ -104,10 +98,7 @@ void AttackTelegraph::Submit(const void* ownerKey, const AttackTelegraphParams& 
 }
 
 void AttackTelegraph::Cancel(const void* ownerKey) {
-	markers_.erase(
-		std::remove_if(markers_.begin(), markers_.end(),
-			[ownerKey](const Marker& m) { return m.key == ownerKey; }),
-		markers_.end());
+	markers_.erase(std::remove_if(markers_.begin(), markers_.end(), [ownerKey](const Marker& m) { return m.key == ownerKey; }), markers_.end());
 }
 
 void AttackTelegraph::Update(float deltaTime) {
@@ -125,10 +116,7 @@ void AttackTelegraph::Update(float deltaTime) {
 		m.submitted = false;
 	}
 
-	markers_.erase(
-		std::remove_if(markers_.begin(), markers_.end(),
-			[](const Marker& m) { return m.resolveTimer > kResolveTime; }),
-		markers_.end());
+	markers_.erase(std::remove_if(markers_.begin(), markers_.end(), [](const Marker& m) { return m.resolveTimer > kResolveTime; }), markers_.end());
 }
 
 void AttackTelegraph::Clear() {
@@ -168,9 +156,7 @@ void AttackTelegraph::Draw() {
 	cmd->DrawInstanced(vertexCount_, 1, 0, 0);
 }
 
-// ─────────────────────────────────────────
 // private
-// ─────────────────────────────────────────
 
 AttackTelegraph::Marker* AttackTelegraph::FindMarker(const void* ownerKey) {
 	for (Marker& m : markers_) {
@@ -200,14 +186,14 @@ void AttackTelegraph::WriteMarker(const Marker& marker, MarkerVertex* dst) const
 		marker.halfAngleRad,
 		alpha
 	};
-	const Vector4 extent = { extentX, extentY, flash, kOutlineWidth };
+	const Vector4 extent = {extentX, extentY, flash, kOutlineWidth};
 
 	// 図形をぴったり覆う四角形。はみ出したピクセルはシェーダ側が捨てる
 	const Vector2 corners[4] = {
-		{ -extentX, -extentY },
-		{  extentX, -extentY },
-		{ -extentX,  extentY },
-		{  extentX,  extentY },
+		{-extentX, -extentY},
+		{extentX, -extentY},
+		{-extentX, extentY},
+		{extentX, extentY},
 	};
 	MarkerVertex quad[4]{};
 	for (int i = 0; i < 4; ++i) {

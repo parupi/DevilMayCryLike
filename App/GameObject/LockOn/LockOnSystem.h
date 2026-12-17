@@ -7,8 +7,7 @@ class Player;
 class Sprite;
 
 // ロックオン対象の選定をするクラス
-class LockOnSystem
-{
+class LockOnSystem {
 public:
 	LockOnSystem() = default;
 	~LockOnSystem();
@@ -27,7 +26,7 @@ public:
 	LockOnTarget* GetCurrentTarget() const { return currentTarget_; }
 	// ターゲットがいるかどうかを確認
 	bool IsLockOn() { return currentTarget_ != nullptr; }
-	// 非ロックオン時でも、画面内で最も注目すべきターゲットを取得する（Enemy Framing用）。いなければnullptr
+	// 非ロックオン時に画面内で最も注目すべきターゲットを取得する
 	LockOnTarget* GetBestVisibleTarget() { return FindBestTarget(); }
 private:
 	// ロックオンの入力を判別するクラス

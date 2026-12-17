@@ -65,7 +65,7 @@ void Object3dManager::DrawForward() {
 			// ブレンドモードを最新にしておく
 			blendMode_ = object->GetOption().blendMode;
 
-			dxManager_->GetCommandList()->SetPipelineState(psoManager_->GetObjectPSO(blendMode_));			// PSOを設定
+			dxManager_->GetCommandList()->SetPipelineState(psoManager_->GetObjectPSO(blendMode_)); // PSOを設定
 			dxManager_->GetCommandList()->SetGraphicsRootSignature(psoManager_->GetObjectSignature());
 			dxManager_->GetCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -83,8 +83,7 @@ void Object3dManager::DrawForward() {
 }
 
 void Object3dManager::DrawDeferred() {
-	// 今のカメラの視錐台を作っておき、Object3d::Draw がレンダラーごとに範囲外を省く。
-	// ステージの床・壁・岩が200個ほどあり、カメラの後ろの物まで描画コマンドを積んでいた
+	// 今のカメラの視錐台を作っておく
 	frustumValid_ = frustumCullingEnabled_ && defaultCamera_;
 	if (frustumValid_) {
 		BuildViewFrustum(defaultCamera_->GetViewProjectionMatrix());
@@ -115,8 +114,7 @@ void Object3dManager::DrawDeferred() {
 }
 
 void Object3dManager::BuildViewFrustum(const Matrix4x4& viewProj) {
-	// 行ベクトル規約（clip = v * M）なので、clip の各成分は M の「列」との内積になる。
-	// D3D の深度は 0〜w なので、ニアは z >= 0、ファーは z <= w
+	// 行ベクトル規約なので clip の各成分は M の列との内積になる
 	auto column = [&](int c, float out[4]) {
 		for (int r = 0; r < 4; ++r) out[r] = viewProj.m[r][c];
 	};
@@ -127,7 +125,7 @@ void Object3dManager::BuildViewFrustum(const Matrix4x4& viewProj) {
 		frustumPlanes_[1][i] = c3[i] - c0[i]; // 右
 		frustumPlanes_[2][i] = c3[i] + c1[i]; // 下
 		frustumPlanes_[3][i] = c3[i] - c1[i]; // 上
-		frustumPlanes_[4][i] = c2[i];         // ニア
+		frustumPlanes_[4][i] = c2[i]; // ニア
 		frustumPlanes_[5][i] = c3[i] - c2[i]; // ファー
 	}
 	for (auto& plane : frustumPlanes_) {
@@ -183,9 +181,7 @@ void Object3dManager::DeleteAllObject() {
 void Object3dManager::RemoveDeadObject() {
 	size_t before = objects_.size();
 
-	objects_.erase(
-		std::remove_if(objects_.begin(), objects_.end(),
-			[](const std::unique_ptr<Object3d>& object) {
+	objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const std::unique_ptr<Object3d>& object) {
 				return !object->isAlive;
 			}),
 		objects_.end()

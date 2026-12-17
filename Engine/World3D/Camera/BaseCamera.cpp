@@ -12,16 +12,13 @@ BaseCamera::BaseCamera(std::string cameraName)
 	, nearClip_(0.1f)
 	, farClip_(200.0f)
 	, worldMatrix_(MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate))
-	, viewMatrix_(Inverse(worldMatrix_))
-	, projectionMatrix_(MakePerspectiveFovMatrix(horizontalFOV_, aspectRatio_, nearClip_, farClip_))
-{
+	, viewMatrix_(Inverse(worldMatrix_)), projectionMatrix_(MakePerspectiveFovMatrix(horizontalFOV_, aspectRatio_, nearClip_, farClip_)) {
 	name_ = cameraName;
 	// 一番最初に一度更新しておく
 	Update();
 }
 
-void BaseCamera::Update()
-{
+void BaseCamera::Update() {
 	worldMatrix_ = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 	viewMatrix_ = Inverse(worldMatrix_);
 	projectionMatrix_ = MakePerspectiveFovMatrix(horizontalFOV_, aspectRatio_, nearClip_, farClip_);
@@ -38,11 +35,10 @@ void BaseCamera::LookAt(const Vector3& target) {
 	// Pitch（上下）
 	float pitch = -std::asin(forward.y);
 
-	transform_.rotate = { pitch, yaw, 0.0f };
+	transform_.rotate = {pitch, yaw, 0.0f};
 }
 
-Vector2 BaseCamera::WorldToScreen(const Vector3& worldPos, int screenWidth, int screenHeight) const
-{
+Vector2 BaseCamera::WorldToScreen(const Vector3& worldPos, int screenWidth, int screenHeight) const {
 	// 1. ワールド座標をビュー空間に変換
 	Vector4 clipPos = Vector4(worldPos.x, worldPos.y, worldPos.z, 1.0f) * viewMatrix_ * projectionMatrix_;
 
@@ -61,8 +57,7 @@ Vector2 BaseCamera::WorldToScreen(const Vector3& worldPos, int screenWidth, int 
 	return screenPos;
 }
 
-bool BaseCamera::IsInView(const Vector3& worldPos, Vector3* outNdcPos) const
-{
+bool BaseCamera::IsInView(const Vector3& worldPos, Vector3* outNdcPos) const {
 	Vector4 clipPos = Vector4(worldPos.x, worldPos.y, worldPos.z, 1.0f) * viewMatrix_ * projectionMatrix_;
 
 	// カメラの後方にある場合は視野外
@@ -70,15 +65,13 @@ bool BaseCamera::IsInView(const Vector3& worldPos, Vector3* outNdcPos) const
 		return false;
 	}
 
-	Vector3 ndcPos = { clipPos.x / clipPos.w, clipPos.y / clipPos.w, clipPos.z / clipPos.w };
+	Vector3 ndcPos = {clipPos.x / clipPos.w, clipPos.y / clipPos.w, clipPos.z / clipPos.w};
 
 	if (outNdcPos) {
 		*outNdcPos = ndcPos;
 	}
 
-	return ndcPos.x >= -1.0f && ndcPos.x <= 1.0f
-		&& ndcPos.y >= -1.0f && ndcPos.y <= 1.0f
-		&& ndcPos.z >= 0.0f && ndcPos.z <= 1.0f;
+	return ndcPos.x >= -1.0f && ndcPos.x <= 1.0f && ndcPos.y >= -1.0f && ndcPos.y <= 1.0f && ndcPos.z >= 0.0f && ndcPos.z <= 1.0f;
 }
 
 // カメラの前方向を取得

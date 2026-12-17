@@ -5,17 +5,16 @@
 class TextLabel;
 
 /// <summary>
-/// 1項目ぶんの説明文。操作の表記はパッドとキーボードで出し分ける
+/// 1項目ぶんの説明文
 /// </summary>
 struct TutorialText {
-	std::string padCommand;      // パッドのときの操作（例: "X → X → X"）
-	std::string keyboardCommand; // キーボードのときの操作（例: "K → K → K"）
-	std::string title;           // 何の操作か（例: "コンボA"）
+	std::string padCommand; // パッドのときの操作（例: "X → X → X"）
+	std::string keyboardCommand; // キーボードのときの操作
+	std::string title; // 何の操作か（例: "コンボA"）
 };
 
 /// <summary>
-/// 1項目ぶんのチュートリアル表示。以前は GIF ＋ 説明文だったが、
-/// 画面を覆う面積とVRAMを減らすため **文字だけ** にしてある
+/// 1項目ぶんのチュートリアル表示
 /// </summary>
 class Tutorial {
 public:

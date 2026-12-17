@@ -18,18 +18,9 @@ class DirectXManager;
 class SrvManager;
 
 /// <summary>
-/// スキンモデル1体ぶんの可変状態。ModelRenderer が1つずつ所有する。
-///
-/// メッシュ・マテリアル・インフルエンス・クリップといった不変データは
-/// SkinnedModel（ModelManager が共有で持つアセット）側にあり、
-/// こちらは「このキャラのポーズ」と「変形後の頂点」だけを持つ。
-/// この分離があるので、同じモデルの敵を何体出してもそれぞれ別の動きができる。
-///
-/// 行列パレットはモデル全体で1つ。メッシュごとに逆バインドポーズが違うわけではないので、
-/// メッシュ数ぶん持つと Transpose(Inverse()) を無駄に繰り返すことになる。
+/// スキンモデル1体ぶんの可変状態
 /// </summary>
-class SkinnedInstance
-{
+class SkinnedInstance {
 public:
 	~SkinnedInstance();
 
@@ -37,7 +28,7 @@ public:
 
 	// アニメーションを進めてポーズを作り、行列パレットへ書き込む
 	void Update(float deltaTime);
-	// CSスキニングを発行する。PSOは呼び出し側（Object3dManager::DispatchSkinning）が設定済み
+	// CSスキニングを発行する
 	void DispatchSkinning();
 
 	AnimationPlayer* GetPlayer() { return player_.get(); }
@@ -46,25 +37,19 @@ public:
 	const Skeleton* GetSkeleton() const { return &skeleton_; }
 
 	/// <summary>
-	/// アニメーションの上から掛けるボーン補正。
-	/// 攻撃ごとにモーションの表情を変える、といった用途はここへ登録する
+	/// ボーン補正
 	/// </summary>
 	BoneModifier* GetBoneModifier() { return &boneModifier_; }
 	const BoneModifier* GetBoneModifier() const { return &boneModifier_; }
 
 	/// <summary>
-	/// ポーズ後処理の差し込み口。ボーン補正の後、行列パレットへ書き込む前に、
-	/// 登録した順に呼ばれる。IK のように「補正の結果を見てさらに動かす」ものはここへ繋ぐ。
-	///
-	/// key は用途の名前（"ArmIK" など）。同じ key は上書きなので、
-	/// ゲーム側とエディタが別々の後処理を持っても踏み合わない
+	/// ポーズ後処理の差し込み口(同じ key は上書き)
 	/// </summary>
 	void AddPoseCallback(const std::string& key, std::function<void(Skeleton&)> callback);
 	void RemovePoseCallback(const std::string& key);
 
 	/// <summary>
-	/// IK の注文。ボーン補正の後・ポーズコールバックの前に解かれる。
-	/// 毎フレーム設定する前提で、掛けたくないフレームは active を false にする
+	/// IK の注文
 	/// </summary>
 	void SetIKRequest(const IKRequest& request) { ikRequest_ = request; }
 	const IKRequest& GetIKRequest() const { return ikRequest_; }
@@ -99,8 +84,7 @@ private:
 
 	Skeleton skeleton_;
 	std::unique_ptr<AnimationPlayer> player_;
-	// ポーズ後処理。アニメーション → ボーン補正 → コールバック の順に掛かる。
-	// 登録順を保ちたいので map ではなく vector
+	// ポーズ後処理
 	BoneModifier boneModifier_;
 	IKRequest ikRequest_;
 	float ikError_ = 0.0f;

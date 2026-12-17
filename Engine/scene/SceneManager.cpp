@@ -37,10 +37,7 @@ void SceneManager::Update() {
 
 		scene_->SetSceneManager(this);
 
-		// 次シーンを初期化する。
-		// ここは1フレームで大量のテクスチャを読むので、アップロード用のステージングが
-		// まるごと積み上がらないようスコープで囲む（一定量ごとに解放される）。
-		// Draw より前に呼ばれるので、スコープ内のコマンドリスト確定は安全。
+		// 次シーンを初期化する
 		{
 			DirectXManager::UploadScope uploadScope(dxManager_);
 			scene_->Initialize();

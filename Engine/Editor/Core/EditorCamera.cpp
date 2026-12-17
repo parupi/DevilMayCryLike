@@ -18,68 +18,65 @@
 
 namespace {
 
-constexpr const char* kDirectoryName = "Editor";
-constexpr const char* kGroupName = "EditorCamera";
-constexpr const char* kCameraName = "EditorDebugCamera";
+	constexpr const char* kDirectoryName = "Editor";
+	constexpr const char* kGroupName = "EditorCamera";
+	constexpr const char* kCameraName = "EditorDebugCamera";
 
-constexpr float kPi = std::numbers::pi_v<float>;
-// 真上・真下で軸が縮退するので、少し手前で止める
-constexpr float kMaxPitch = kPi * 0.5f - 0.01f;
+	constexpr float kPi = std::numbers::pi_v<float>;
+	// 真上・真下で軸が縮退するので、少し手前で止める
+	constexpr float kMaxPitch = kPi * 0.5f - 0.01f;
 
-constexpr float kMinSpeed = 0.5f;
-constexpr float kMaxSpeed = 500.0f;
-// ホイール1段あたりの倍率
-constexpr float kSpeedStep = 1.15f;
+	constexpr float kMinSpeed = 0.5f;
+	constexpr float kMaxSpeed = 500.0f;
+	// ホイール1段あたりの倍率
+	constexpr float kSpeedStep = 1.15f;
 
-// --- 設定（EditorCamera.json に保存される） ---
+	// 設定（EditorCamera.json に保存される）
 
-float g_speed = 12.0f;          // m/秒
-float g_boostScale = 4.0f;      // Ctrl を押している間の倍率
-float g_lookSensitivity = 0.0025f; // マウス1カウントあたりのラジアン
+	float g_speed = 12.0f; // m/秒
+	float g_boostScale = 4.0f; // Ctrl を押している間の倍率
+	float g_lookSensitivity = 0.0025f; // マウス1カウントあたりのラジアン
 
-// --- 実行時の状態 ---
+	// 実行時の状態
 
-std::unique_ptr<BaseCamera> g_camera;
-bool g_active = false;
-bool g_flying = false;
+	std::unique_ptr<BaseCamera> g_camera;
+	bool g_active = false;
+	bool g_flying = false;
 
-/// <summary>ゲームへの入力を止める／戻す。二重に呼んでも無害</summary>
-void SetGameInputSuppressed(bool suppressed)
-{
-	Input::GetInstance().SetSuppressedForEditor(suppressed);
-}
-
-/// <summary>今の見た目のカメラから位置・向き・画角を引き継ぐ</summary>
-void CopyFromCurrentCamera(BaseCamera& target)
-{
-	CameraManager* manager = Editor::Ctx().cameraManager;
-	if (!manager) {
-		return;
-	}
-	// SetDebugCamera() より前に呼ぶこと。後だと自分自身が返ってくる
-	BaseCamera* source = manager->GetActiveCamera();
-	if (!source || source == &target) {
-		return;
+	/// <summary>ゲームへの入力を止める／戻す</summary>
+	void SetGameInputSuppressed(bool suppressed) {
+		Input::GetInstance().SetSuppressedForEditor(suppressed);
 	}
 
-	target.GetTranslate() = source->GetTranslate();
-	target.GetRotate() = source->GetRotate();
-	target.SetFovY(source->GetFovY());
-	target.SetAspectRate(source->GetAspectRate());
-	target.SetNearClip(source->GetNearClip());
-	target.SetFarClip(source->GetFarClip());
-	target.Update();
+	/// <summary>今の見た目のカメラから位置・向き・画角を引き継ぐ</summary>
+	void CopyFromCurrentCamera(BaseCamera& target) {
+		CameraManager* manager = Editor::Ctx().cameraManager;
+		if (!manager) {
+			return;
+		}
+		// SetDebugCamera() より前に呼ぶこと。後だと自分自身が返ってくる
+		BaseCamera* source = manager->GetActiveCamera();
+		if (!source || source == &target) {
+			return;
+		}
+
+		target.GetTranslate() = source->GetTranslate();
+		target.GetRotate() = source->GetRotate();
+		target.SetFovY(source->GetFovY());
+		target.SetAspectRate(source->GetAspectRate());
+		target.SetNearClip(source->GetNearClip());
+		target.SetFarClip(source->GetFarClip());
+		target.Update();
+	}
+
 }
 
-} // namespace
-
-// --- 状態 ---
+// 状態
 
 bool EditorCamera::IsActive() { return g_active; }
 bool EditorCamera::IsFlying() { return g_flying; }
 
-void EditorCamera::SetActive(bool active)
-{
+void EditorCamera::SetActive(bool active) {
 	if (active == g_active) {
 		return;
 	}
@@ -107,15 +104,13 @@ void EditorCamera::SetActive(bool active)
 	}
 }
 
-void EditorCamera::Toggle()
-{
+void EditorCamera::Toggle() {
 	SetActive(!g_active);
 }
 
-// --- 駆動 ---
+// 駆動
 
-void EditorCamera::Update(bool gameViewHovered)
-{
+void EditorCamera::Update(bool gameViewHovered) {
 	if (!g_active || !g_camera) {
 		if (g_flying) {
 			g_flying = false;
@@ -132,7 +127,7 @@ void EditorCamera::Update(bool gameViewHovered)
 	} else {
 		g_flying = gameViewHovered && input.IsPressMouseRaw(1);
 	}
-	// 飛んでいる間だけゲームへの入力を止める。
+	// 飛んでいる間だけゲームへの入力を止める
 	// 止めっぱなしにすると、カメラを出したままゲームを操作できなくなる
 	SetGameInputSuppressed(g_flying);
 
@@ -143,7 +138,7 @@ void EditorCamera::Update(bool gameViewHovered)
 	// ポーズ中でもカメラは動かしたいので、スケールのかかっていない実時間を使う
 	const float deltaTime = DeltaTime::GetUnscaledDeltaTime();
 
-	// ── 視点 ──
+	// 視点
 	const Input::MouseMove mouseMove = input.GetMouseMoveRaw();
 	Vector3& rotate = g_camera->GetRotate();
 	rotate.y += static_cast<float>(mouseMove.lX) * g_lookSensitivity;
@@ -151,7 +146,7 @@ void EditorCamera::Update(bool gameViewHovered)
 	rotate.x = std::clamp(rotate.x, -kMaxPitch, kMaxPitch);
 	rotate.z = 0.0f;
 
-	// ── ホイールで移動速度 ──
+	// ホイールで移動速度
 	const int32_t wheel = input.GetWheelRaw();
 	if (wheel > 0) {
 		g_speed = (std::min)(g_speed * kSpeedStep, kMaxSpeed);
@@ -159,15 +154,12 @@ void EditorCamera::Update(bool gameViewHovered)
 		g_speed = (std::max)(g_speed / kSpeedStep, kMinSpeed);
 	}
 
-	// ── 移動 ──
-	// カメラのワールド行列は MakeAffineMatrix(scale, rotate, translate) ＝ Rx * Ry。
-	// その2行目（前）と0行目（右）を直に書き下す。
-	// BaseCamera::GetRight() は Ry * Rx で組んでいて、この行列とは一致しない
+	// 移動(BaseCamera::GetRight() は合成順が違うので使わない)
 	const float pitch = rotate.x;
 	const float yaw = rotate.y;
-	const Vector3 forward{ std::cos(pitch) * std::sin(yaw), -std::sin(pitch), std::cos(pitch) * std::cos(yaw) };
-	const Vector3 right{ std::cos(yaw), 0.0f, -std::sin(yaw) };
-	const Vector3 worldUp{ 0.0f, 1.0f, 0.0f };
+	const Vector3 forward{std::cos(pitch) * std::sin(yaw), -std::sin(pitch), std::cos(pitch) * std::cos(yaw)};
+	const Vector3 right{std::cos(yaw), 0.0f, -std::sin(yaw)};
+	const Vector3 worldUp{0.0f, 1.0f, 0.0f};
 
 	Vector3 direction{};
 	if (input.PushKeyRaw(DIK_W)) direction += forward;
@@ -186,8 +178,7 @@ void EditorCamera::Update(bool gameViewHovered)
 	}
 }
 
-void EditorCamera::Finalize()
-{
+void EditorCamera::Finalize() {
 	if (CameraManager* manager = Editor::Ctx().cameraManager) {
 		manager->SetDebugCamera(nullptr);
 	}
@@ -197,10 +188,9 @@ void EditorCamera::Finalize()
 	g_camera.reset();
 }
 
-// --- 表示 ---
+// 表示
 
-void EditorCamera::DrawBadge(const ImVec2& imagePos, const ImVec2& imageSize)
-{
+void EditorCamera::DrawBadge(const ImVec2& imagePos, const ImVec2& imageSize) {
 	if (!g_active) {
 		return;
 	}
@@ -223,8 +213,7 @@ void EditorCamera::DrawBadge(const ImVec2& imagePos, const ImVec2& imageSize)
 	drawList->AddText(position, IM_COL32(245, 245, 250, 255), text);
 }
 
-void EditorCamera::DrawSettings()
-{
+void EditorCamera::DrawSettings() {
 	bool active = g_active;
 	if (ImGui::Checkbox("デバッグカメラ (F9)", &active)) {
 		SetActive(active);
@@ -260,15 +249,13 @@ void EditorCamera::DrawSettings()
 		const Vector3& position = g_camera->GetTranslate();
 		const Vector3& rotate = g_camera->GetRotate();
 		ImGui::TextDisabled("位置 %.2f, %.2f, %.2f", position.x, position.y, position.z);
-		ImGui::TextDisabled("向き pitch %.1f°  yaw %.1f°",
-			rotate.x * 180.0f / kPi, rotate.y * 180.0f / kPi);
+		ImGui::TextDisabled("向き pitch %.1f°  yaw %.1f°", rotate.x * 180.0f / kPi, rotate.y * 180.0f / kPi);
 	}
 }
 
-// --- 保存と読み込み ---
+// 保存と読み込み
 
-void EditorCamera::LoadSettings()
-{
+void EditorCamera::LoadSettings() {
 	GlobalVariables& gv = GlobalVariables::GetInstance();
 	gv.CreateGroup(kGroupName);
 	gv.LoadFile(kDirectoryName, kGroupName);
@@ -284,8 +271,7 @@ void EditorCamera::LoadSettings()
 	}
 }
 
-void EditorCamera::SaveSettings()
-{
+void EditorCamera::SaveSettings() {
 	GlobalVariables& gv = GlobalVariables::GetInstance();
 	gv.CreateGroup(kGroupName);
 	gv.SetValue(kGroupName, "Speed", g_speed);

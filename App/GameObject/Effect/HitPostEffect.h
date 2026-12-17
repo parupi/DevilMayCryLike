@@ -8,27 +8,20 @@ class ChromaticAberrationEffect;
 class HitFlashEffect;
 
 /// <summary>
-/// 攻撃がヒットした瞬間のポストエフェクト（放射状ブラー・色収差・フラッシュ）を
-/// 1つのタイマーでまとめて駆動する。
-/// 振れ幅と長さは攻撃の強さ（HitStopStrength）で切り替わるので、
-/// ヒットストップ・カメラシェイクと同じ強さで演出が揃う。
+/// 攻撃がヒットした瞬間のポストエフェクト
 /// </summary>
 class HitPostEffect {
 public:
 	void Initialize();
 
-	/// <param name="deltaTime">
-	/// ヒットストップの影響を受けない実時間を渡すこと。
-	/// スケール済みの時間を渡すと、時間停止中に演出が固まったままになる。
-	/// </param>
+	/// <param name="deltaTime">実時間を渡すこと(スケール済みだと時間停止中に固まる)</param>
 	void Update(float deltaTime);
 
-	/// <param name="screenUV">ヒット位置のスクリーンUV(0〜1)。画面外なら中央を渡す</param>
+	/// <param name="screenUV">ヒット位置のスクリーンUV</param>
 	void Play(HitStopStrength strength, const Vector2& screenUV);
 
 #ifdef _DEBUG
-	// 表示用。UIは App/Editor/Windows/HitEffectWindow.cpp にある。
-	// エフェクト側の GetEffectData() が非constなので、ポインタも非constで返す
+	// エディタ用
 	bool IsPlaying() const { return isPlaying_; }
 	RadialBlurEffect* GetRadialBlur() const { return radialBlur_; }
 	ChromaticAberrationEffect* GetChroma() const { return chroma_; }
@@ -40,8 +33,8 @@ public:
 private:
 	// 強さごとの演出量
 	struct Preset {
-		float duration;       // 演出の長さ[秒]
-		float blurStrength;   // 放射状ブラーの伸び
+		float duration; // 演出の長さ[秒]
+		float blurStrength; // 放射状ブラーの伸び
 		float chromaStrength; // 色収差のずらし量
 		float flashIntensity; // フラッシュの強さ
 	};
@@ -59,7 +52,7 @@ private:
 	ChromaticAberrationEffect* chroma_ = nullptr;
 	HitFlashEffect* flash_ = nullptr;
 
-	Vector2 center_{ 0.5f, 0.5f };
+	Vector2 center_{0.5f, 0.5f};
 	Preset current_{};
 	float timer_ = 0.0f;
 	bool isPlaying_ = false;

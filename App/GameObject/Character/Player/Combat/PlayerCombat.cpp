@@ -61,10 +61,7 @@ void PlayerCombat::Update(float deltaTime) {
 	}
 
 #ifdef _DEBUG
-	// 攻撃のデータは起動時に読んである（CreateState）。Release では値が変わらないので読み直さない。
-	// Debug では、エディタで触っている攻撃と今振っている攻撃だけ毎フレーム読み直し、
-	// 調整しながらその場で確認できるようにしておく
-	// （エディタのUIは App/Editor/Windows/AttackEditorWindow.cpp から呼ばれる）
+	// Debug ではエディタで触っている攻撃と今振っている攻撃だけ毎フレーム読み直す
 	if (!liveEditAttack_.empty()) {
 		RefreshAttack(liveEditAttack_);
 	}
@@ -73,8 +70,7 @@ void PlayerCombat::Update(float deltaTime) {
 	}
 	liveEditAttack_.clear();
 #endif // _DEBUG
-	// 死亡演出・操作不能に入ったら、攻撃の途中でもコンボを打ち切る
-	// （被弾は Player::OnDamage が中断するが、デバッグの即死など他の経路でも取り残さない）
+	// 死亡・操作不能に入ったらコンボを打ち切る
 	if (player_->IsDying() && (IsAttacking() || comboActive_)) {
 		InterruptCombat();
 	}
@@ -105,8 +101,7 @@ void PlayerCombat::Update(float deltaTime) {
 
 		auto req = top->ConsumePendingRequest();
 		if (req.type == AttackRequest::ChangeAttack && states_.count(req.nextAttack)) {
-			// AddState を使うと push_back 後も top が旧ステートを指すため
-			// pop_back が新ステートを誤って消す。直接 Exit→pop→Enter→push する。
+			// AddState を使うと pop_back が新ステートを消すので、直接 Exit→pop→Enter→push する
 			top->Exit(*player_);
 			currentState_.pop_back();
 			auto* next = states_[req.nextAttack].get();
@@ -116,7 +111,7 @@ void PlayerCombat::Update(float deltaTime) {
 		} else if (req.type == AttackRequest::Jump) {
 			player_->ChangeState("Jump");
 		}
-		return; // top は無効になるので IsFinished チェックをスキップ
+		return; // top は無効になるのでここで抜ける
 	}
 
 	// 硬直中に押された別のボタンのルート攻撃を、割り込めるようになった時点で出す
@@ -126,7 +121,7 @@ void PlayerCombat::Update(float deltaTime) {
 		if (const AttackNode* root = FindRootAttack(command)) {
 			InterruptCombat();
 			StartRootAttack(*root);
-			return; // top は無効になるので IsFinished チェックをスキップ
+			return; // top は無効になるのでここで抜ける
 		}
 	}
 
@@ -141,8 +136,7 @@ void PlayerCombat::Update(float deltaTime) {
 		top->Exit(*player_);
 		currentState_.pop_back();
 
-		// 次段へつながらずに振り終えたので、ここでコンボは終わり
-		// （派生の受付は振り終える前の Cancel フェーズまでで、ここから先の入力は新しいコンボになる）
+		// 次段へつながらずに振り終えたのでコンボ終了
 		if (currentState_.empty()) {
 			EndCombo();
 		}
@@ -223,9 +217,7 @@ void PlayerCombat::ExecuteCommand(const PlayerCommand& command) {
 
 	PlayerStateAttack* top = currentState_.back();
 
-	// 今の攻撃から派生できない別のボタンなら、そのボタンのルート攻撃として扱う。
-	// 以前は攻撃が終わりきるまで入力を捨てていて、終わった直後に納刀モーションが始まるとそこでも捨てていたので、
-	// Y の攻撃の後に X のルート攻撃を押しても、ほとんど出なかった
+	// 派生できない別のボタンなら、そのボタンのルート攻撃として扱う
 	if (CanStartRootAttackOver(*top, command.button)) {
 		if (IsReadyForRootAttack(*top)) {
 			if (const AttackNode* root = FindRootAttack(command)) {
@@ -319,8 +311,7 @@ void PlayerCombat::StartRootAttack(const AttackNode& node) {
 
 	// カウンターを出したら受付を閉じて、クールタイムに入る
 	if (node.condition.requireCounter) {
-		// カウンターが成立した合図。この後すぐ攻撃の振りの音も鳴るので、
-		// 重なっても濁らないよう金属質で短い音にしてある
+		// カウンター成立の音
 		SoundManager::GetInstance().PlaySE(GameSound::kSwordCounter, 0.85f);
 		counterWindowTimer_ = 0.0f;
 		counterCooldownTimer_ = player_->GetDodgeParams().counterCooldown;
@@ -410,9 +401,7 @@ void PlayerCombat::DrawAttackDataEditorUI() {
 	static char newAttackName[64] = "";
 
 
-	//-----------------------------
 	// 攻撃追加UI
-	//-----------------------------
 	ImGui::InputText("New Attack Name", newAttackName, IM_ARRAYSIZE(newAttackName));
 
 	ImGui::SameLine();
@@ -447,14 +436,13 @@ void PlayerCombat::DrawRootAttackCheck(const std::string& attackName) {
 	auto row = [](bool ok, const std::string& text) {
 		const ImVec4 color = ok ? ImVec4(0.55f, 0.90f, 0.55f, 1.0f) : ImVec4(1.0f, 0.45f, 0.40f, 1.0f);
 		ImGui::TextColored(color, "%s  %s", ok ? "OK" : "NG", text.c_str());
-	};
+		};
 
-	// ── 出す条件（FindRootAttack と同じ並び） ──
+	// 出す条件（FindRootAttack と同じ並び）
 	row(node.isRootAttack, "IsRootAttack が ON（OFF だとコンボの派生でしか出ない）");
 
 	const bool onGround = player_->GetOnGround();
-	row(node.isAir != onGround, std::format("地上/空中が合っている（今: {} / この攻撃: {}用。IsAir で切り替え）",
-		onGround ? "地上" : "空中", node.isAir ? "空中" : "地上"));
+	row(node.isAir != onGround, std::format("地上/空中が合っている（今: {} / この攻撃: {}用。IsAir で切り替え）", onGround ? "地上" : "空中", node.isAir ? "空中" : "地上"));
 
 	if (node.condition.requireLockOn) {
 		row(player_->IsLockOn(), "ロックオンしている（RequireLockOn が ON）");
@@ -479,15 +467,15 @@ void PlayerCombat::DrawRootAttackCheck(const std::string& attackName) {
 		PlayerCommand command{};
 		command.action = PlayerAction::Attack;
 		command.button = (node.condition.button == InputButton::None) ? InputButton::X : node.condition.button;
-		if (node.condition.stick == StickDirection::ToEnemy) command.stickDir = { 0.0f, 1.0f };
-		if (node.condition.stick == StickDirection::AwayFromEnemy) command.stickDir = { 0.0f, -1.0f };
+		if (node.condition.stick == StickDirection::ToEnemy) command.stickDir = {0.0f, 1.0f};
+		if (node.condition.stick == StickDirection::AwayFromEnemy) command.stickDir = {0.0f, -1.0f};
 		const AttackNode* chosen = FindRootAttack(command);
 		if (chosen && chosen->name != attackName) {
 			row(false, std::format("同じ入力では「{}」が選ばれる（条件の多い攻撃が優先）", chosen->name));
 		}
 	}
 
-	// ── データ ──
+	// データ
 	const float total = global_->GetValueRef<float>(attackName, "TotalDuration");
 	const float pre = global_->GetValueRef<float>(attackName, "PreDelay");
 	const float active = global_->GetValueRef<float>(attackName, "AttackDuration");
@@ -498,16 +486,14 @@ void PlayerCombat::DrawRootAttackCheck(const std::string& attackName) {
 	row(active > 0.0f, "Attack Duration が 0 より大きい（0 だと当たり判定が出ない）");
 	row(pointCount >= 4, std::format("制御点が4つ以上ある（今 {} 個。足りないと武器が振られない）", pointCount));
 	if (!node.nextAttacks.empty() && pre + active + post >= total) {
-		row(false, std::format("Pre + Attack + Post Delay（{:.2f}）が Total Duration（{:.2f}）以上なので、派生を受け付ける時間が無い",
-			pre + active + post, total));
+		row(false, std::format("Pre + Attack + Post Delay（{:.2f}）が Total Duration（{:.2f}）以上なので、派生を受け付ける時間が無い", pre + active + post, total));
 	}
 }
 
 void PlayerCombat::DrawAttackAnimationEditor(const std::string& attackName) {
 	ImGui::SeparatorText("Animation（この攻撃の体のモーション）");
 
-	// プレイヤーのモデルが実際に持っているクリップ名・ジョイント名を引く。
-	// 手で打たせると綴り違いで黙って効かなくなるので、必ず一覧から選ばせる
+	// モデルが持っているクリップ名・ジョイント名から選ばせる
 	std::vector<std::string> clipNames;
 	std::vector<std::string> jointNames;
 	if (player_) {
@@ -527,7 +513,7 @@ void PlayerCombat::DrawAttackAnimationEditor(const std::string& attackName) {
 		return;
 	}
 
-	// ── 再生するクリップ ──
+	// 再生するクリップ
 	std::string& animClip = global_->GetValueRef<std::string>(attackName, "AnimClip");
 	const char* currentClipLabel = animClip.empty() ? "(共通の斬り)" : animClip.c_str();
 	if (ImGui::BeginCombo("Clip", currentClipLabel)) {
@@ -552,7 +538,7 @@ void PlayerCombat::DrawAttackAnimationEditor(const std::string& attackName) {
 	ImGui::DragFloat("Anim Blend Time", &global_->GetValueRef<float>(attackName, "AnimBlendTime"), 0.01f, 0.0f, 0.5f, "%.2f 秒");
 	ImGui::SetItemTooltip("前のモーションから繋ぐ時間。長くすると滑らかだが出が鈍く見える");
 
-	// ── ボーン補正 ──
+	// ボーン補正
 	ImGui::Spacing();
 	ImGui::TextDisabled("ボーン補正: 同じクリップのまま、技ごとに体の形を変える");
 	ImGui::TextDisabled("（値の当たりは Animation ウィンドウの「ボーン補正」で探すと早い）");
@@ -560,7 +546,7 @@ void PlayerCombat::DrawAttackAnimationEditor(const std::string& attackName) {
 	int32_t& poseCount = global_->GetValueRef<int32_t>(attackName, "PoseBoneCount");
 	poseCount = std::clamp(poseCount, 0, kMaxAttackBonePoses);
 
-	static const char* kSpaceLabels[] = { "Local (ボーン自身の軸)", "Parent (親の軸)", "Model (モデル空間)" };
+	static const char* kSpaceLabels[] = {"Local (ボーン自身の軸)", "Parent (親の軸)", "Model (モデル空間)"};
 
 	for (int32_t i = 0; i < poseCount; ++i) {
 		const std::string prefix = "PoseBone" + std::to_string(i);
@@ -626,9 +612,7 @@ void PlayerCombat::AddAttackState(const std::string& attackName) {
 
 	states_[attackName] = std::move(state);
 
-	// 攻撃グラフにも名前付きで登録する。
-	// 以前は states_ にしか足しておらず、Update がノードを名前の空のまま作っていたので、
-	// 追加した攻撃をルート攻撃にして出すと、空の名前でステートを探して落ちていた
+	// 攻撃グラフにも名前付きで登録する(しないとルート攻撃にしたとき落ちる)
 	attackGraph_[attackName] = LoadAttackNode(attackName);
 
 	// 攻撃の試し再生（AttackPlayer）の一覧にも入れる
@@ -650,10 +634,10 @@ void PlayerCombat::DrawRumbleEditor(const std::string& attackName) {
 	// 数字だけでは手触りが分からないので、目安のプリセットを置く
 	struct Preset { const char* label; float low; float high; float duration; };
 	constexpr Preset kPresets[] = {
-		{ "なし", 0.0f, 0.0f, 0.0f },
-		{ "弱", 0.25f, 0.35f, 0.10f },
-		{ "中", 0.5f, 0.45f, 0.16f },
-		{ "強", 0.8f, 0.7f, 0.24f },
+		{"なし", 0.0f, 0.0f, 0.0f},
+		{"弱", 0.25f, 0.35f, 0.10f},
+		{"中", 0.5f, 0.45f, 0.16f},
+		{"強", 0.8f, 0.7f, 0.24f},
 	};
 	for (const Preset& preset : kPresets) {
 		if (ImGui::Button(preset.label)) {
@@ -702,7 +686,7 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 	// 出ないときに理由を探せるよう、一番上に出す
 	DrawRootAttackCheck(attack->name_);
 
-	// ── アクションガイド（画面右下の操作案内）での見せ方 ──
+	// アクションガイド（画面右下の操作案内）での見せ方
 	ImGui::SeparatorText("Guide（アクションガイドでの表示）");
 	{
 		std::string& guideName = global_->GetValueRef<std::string>(attackName, "GuideName");
@@ -732,16 +716,12 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 
 		ImGui::PushID(i);
 
-		//=========================
 		// Position
-		//=========================
 		Vector3& point = global_->GetValueRef<Vector3>(attackName, "ControlPoint_" + std::to_string(i));
 
 		ImGui::DragFloat3("Position", &point.x, 0.01f);
 
-		//=========================
 		// Rotation (Euler)
-		//=========================
 		Vector3& rotation = global_->GetValueRef<Vector3>(attackName, "ControlRotation_" + std::to_string(i));
 
 		ImGui::DragFloat3("Rotation", &rotation.x, 1.0f);
@@ -800,8 +780,7 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 
 	ImGui::Checkbox("RequireLockOn", &global_->GetValueRef<bool>(attackName, "LockOnFlag"));
 
-	// スティック方向はロックオンしていなくても判定に効く。
-	// 以前は RequireLockOn が ON のときしか出しておらず、OFF にすると設定が見えないまま残って、攻撃が出なくなることがあった
+	// スティック方向はロックオンしていなくても判定に効く
 	const char* dirLabels[] = {
 		"None",
 		"To Enemy",
@@ -846,11 +825,11 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 	ImGui::Text("  -> TimeScale: %.2f", HitStop::ToTimeScale(HitStop::ToStrength(hitStopStrength)));
 
 	// 剣の軌跡の色・溜めの光・技ごとの追加演出（PlayerAttackEffect）
-	static const char* vfxStyleLabels[] = { "Auto", "Slash (通常斬り)", "Heavy (強攻撃)", "Thrust (突進)", "Launch (打ち上げ)", "Slam (叩きつけ)" };
+	static const char* vfxStyleLabels[] = {"Auto", "Slash (通常斬り)", "Heavy (強攻撃)", "Thrust (突進)", "Launch (打ち上げ)", "Slam (叩きつけ)"};
 	ImGui::Combo("VFX Style", &global_->GetValueRef<int32_t>(attackName, "VfxStyle"), vfxStyleLabels, IM_ARRAYSIZE(vfxStyleLabels));
 	ImGui::SetItemTooltip("Auto = 溜め攻撃→叩きつけ / Stinger→突進 / 打ち上げ→打ち上げ / 吹き飛ばし→強攻撃 / それ以外→通常斬り");
 
-	// ── 攻撃を受けた側に送るノックバック情報 ──
+	// 攻撃を受けた側に送るノックバック情報
 	ImGui::SeparatorText("Knockback");
 	ImGui::Text("ReactionType:");
 	ImGui::SameLine();
@@ -891,18 +870,16 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 		"多段ヒットで速度が伸びすぎるときに使う");
 
 	// 向き
-	const char* knockbackDirLabels[] = { "Away From Attacker", "Attacker Forward", "Upward", "Toward Attacker" };
-	ImGui::Combo("Knockback Direction", &global_->GetValueRef<int32_t>(attackName, "KnockbackDirection"),
-		knockbackDirLabels, IM_ARRAYSIZE(knockbackDirLabels));
+	const char* knockbackDirLabels[] = {"Away From Attacker", "Attacker Forward", "Upward", "Toward Attacker"};
+	ImGui::Combo("Knockback Direction", &global_->GetValueRef<int32_t>(attackName, "KnockbackDirection"), knockbackDirLabels, IM_ARRAYSIZE(knockbackDirLabels));
 	ImGui::SetItemTooltip("Away From Attacker = 攻撃者から離れる（基本）\n"
 		"Attacker Forward = 横から当てても自分の正面へ飛ばす\n"
 		"Upward = 水平には飛ばさず真上へ\n"
 		"Toward Attacker = 引き寄せる（コンボ維持用）");
 
 	// 連続ヒット時の合成
-	const char* knockbackBlendLabels[] = { "Override", "Additive" };
-	ImGui::Combo("Knockback Blend", &global_->GetValueRef<int32_t>(attackName, "KnockbackBlend"),
-		knockbackBlendLabels, IM_ARRAYSIZE(knockbackBlendLabels));
+	const char* knockbackBlendLabels[] = {"Override", "Additive"};
+	ImGui::Combo("Knockback Blend", &global_->GetValueRef<int32_t>(attackName, "KnockbackBlend"), knockbackBlendLabels, IM_ARRAYSIZE(knockbackBlendLabels));
 	ImGui::SetItemTooltip("ノックバック中にもう一度当たったときの合成方法。\n"
 		"Override = 上書き（強い攻撃の反応が分かりやすい）\n"
 		"Additive = 加算して Max Speed で頭打ち（多段ヒットと相性がよい）");
@@ -913,7 +890,7 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 	ImGui::SetItemTooltip("この攻撃で相手を浮かせてよいか。敵ごとの耐性と AND される\n"
 		"（OFF にすると Launch を指定しても吹き飛びに落ちる）");
 
-	// ── 多段ヒット・当たり判定 ──
+	// 多段ヒット・当たり判定
 	DrawRumbleEditor(attack->name_);
 
 	ImGui::SeparatorText("Hit");
@@ -952,7 +929,7 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 		}
 	}
 
-	// ── 溜め ──
+	// 溜め
 	ImGui::SeparatorText("Charge");
 	bool& isCharge = global_->GetValueRef<bool>(attackName, "IsCharge");
 	ImGui::Checkbox("IsCharge", &isCharge);
@@ -971,10 +948,10 @@ void PlayerCombat::DrawAttackDataEditor([[maybe_unused]] PlayerStateAttack* atta
 		ImGui::SetItemTooltip("最大まで溜めたときの HitStopTime の倍率");
 	}
 
-	// ── アニメーション（攻撃ごとに体のモーションを変える）──
+	// アニメーション（攻撃ごとに体のモーションを変える）
 	DrawAttackAnimationEditor(attack->name_);
 
-	// ── 無敵 ──
+	// 無敵
 	ImGui::SeparatorText("Invincible");
 	ImGui::DragFloat("Invincible Time", &global_->GetValueRef<float>(attackName, "InvincibleTime"), 0.01f, 0.0f, 5.0f, "%.2f 秒");
 	ImGui::SetItemTooltip("攻撃の出始めから被弾しない時間。カウンターや溜め攻撃の振り出しに使う");
@@ -1005,7 +982,7 @@ void PlayerCombat::RefreshAttack(const std::string& attackName) {
 	if (state == states_.end()) return;
 	state->second->UpdateAttackData();
 
-	// 派生先（nextAttacks）は派生エディタが attackGraph_ を直接書き換えるので、ここでは読み直さない
+	// 派生先は派生エディタが直接書き換えるので読み直さない
 	AttackNode& node = attackGraph_[attackName];
 	node.isRootAttack = global_->GetValueRef<bool>(attackName, "RootAttackFlag");
 	node.isAir = global_->GetValueRef<bool>(attackName, "IsAir");
@@ -1051,8 +1028,7 @@ void PlayerCombat::DrawAttackNodeEditor(const std::string& attackName, AttackNod
 		ImGui::BulletText("-> %s  [%s]", node.nextAttacks[i].c_str(), button);
 
 		std::string key = "NextAttack_" + std::to_string(i);
-		// 派生先の枠は既定で3つ。Attack Derivative Editor で4つ目以降を付けたときに、
-		// 無い項目を読みに行って止まらないよう、足りなければここで作る
+		// 派生先の枠が足りなければ作る
 		if (!global_->HasItem(attackName, key)) {
 			global_->AddItem(attackName, key, std::string(""));
 		}
@@ -1065,7 +1041,7 @@ void PlayerCombat::DrawAttackDerivativeEditorUI() {
 	static std::string selectedAttack;
 
 
-	// --- 左：攻撃一覧 ---
+	// 左：攻撃一覧
 	ImGui::BeginChild("AttackList", ImVec2(200, 0), true);
 	for (auto& [name, node] : attackGraph_) {
 		if (ImGui::Selectable(name.c_str(), selectedAttack == name)) {
@@ -1076,7 +1052,7 @@ void PlayerCombat::DrawAttackDerivativeEditorUI() {
 
 	ImGui::SameLine();
 
-	// --- 右：派生先設定 ---
+	// 右：派生先設定
 	ImGui::BeginChild("DerivativeSetting", ImVec2(0, 0), true);
 
 	if (!selectedAttack.empty()) {
@@ -1091,8 +1067,7 @@ void PlayerCombat::DrawAttackDerivativeEditorUI() {
 
 			bool hasLink = std::find(node.nextAttacks.begin(), node.nextAttacks.end(), targetName) != node.nextAttacks.end();
 
-			// どのボタンで出る攻撃かも出す（派生先は押したボタンごとに選ばれる）。
-			// 表示だけ変えて、ImGui の ID は攻撃名のまま固定する
+			// どのボタンで出る攻撃かも出す(ImGui の ID は攻撃名のまま)
 			const std::string label = std::format("{}  [{}]##{}", targetName, ButtonLabel(targetNode.condition.button), targetName);
 			if (ImGui::Checkbox(label.c_str(), &hasLink)) {
 				if (hasLink) {

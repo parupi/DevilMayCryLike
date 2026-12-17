@@ -5,8 +5,7 @@
 #include <mutex>
 #include "Graphics/Device/DirectXManager.h"
 
-class CameraManager
-{
+class CameraManager {
 private:
 	CameraManager() = default;
 	CameraManager(const CameraManager&) = delete;
@@ -46,20 +45,14 @@ public:
 	// 名前からカメラを探す
 	BaseCamera* FindCamera(const std::string& name) { return cameras_[name].get(); }
 
-	// ── エディタ用 ──
+	// エディタ用
 	// 登録済みカメラ名の一覧（昇順）
 	std::vector<std::string> GetCameraNames() const;
 	const std::string& GetActiveCameraName() const { return activeCameraName_; }
 
 #ifdef _DEBUG
 	/// <summary>
-	/// エディタのデバッグカメラを割り込ませる（nullptr で解除）。
-	///
-	/// 立っている間、GetActiveCamera() / GetCurrentCamera() は無条件にこれを返すので、
-	/// 描画・パーティクル・当たり判定まで下流すべてがデバッグカメラを見る。
-	/// ゲーム側のカメラも裏で更新され続けるため、解除したときに絵が飛ばない。
-	/// カメラの実体はエディタ（EditorCamera）が持つ。cameras_ には入れない
-	/// （DeleteAllCamera() でシーンごと消えてしまうため）。
+	/// エディタのデバッグカメラを割り込ませる(nullptr で解除)
 	/// </summary>
 	void SetDebugCamera(BaseCamera* camera);
 	BaseCamera* GetDebugCamera() const { return debugCamera_; }

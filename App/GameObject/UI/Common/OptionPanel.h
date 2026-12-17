@@ -6,20 +6,15 @@
 class MenuNavigator;
 
 /// <summary>
-/// タイトルの OPTION 画面。
-///
-/// 音量は SoundManager、それ以外は GameSettings が持っている値を直接触る。
-/// どちらも GlobalVariables 上の値なので、閉じるときにまとめてファイルへ書き出す。
-/// 開閉の判断（キャンセルで閉じる等）は TitleMenu 側が受け持つ
+/// タイトルの OPTION 画面
 /// </summary>
-class OptionPanel
-{
+class OptionPanel {
 public:
 	void Initialize();
 
 	/// <summary>表示を始める</summary>
 	void Open();
-	/// <summary>閉じ始める。このとき設定をファイルへ保存する</summary>
+	/// <summary>閉じ始める</summary>
 	void Close();
 
 	void Update(const MenuNavigator& navigator);
@@ -28,7 +23,7 @@ public:
 	bool IsVisible() const { return state_ != State::Hidden; }
 
 private:
-	/// <summary>項目。並び順がそのまま画面の上からの順番になる</summary>
+	/// <summary>項目</summary>
 	enum class Row {
 		MasterVolume,
 		BgmVolume,
@@ -51,10 +46,10 @@ private:
 		Closing,
 	} state_ = State::Hidden;
 
-	/// <summary>1行ぶんの表示要素。ON/OFF の行はバーを使わない</summary>
+	/// <summary>1行ぶんの表示要素</summary>
 	struct RowSprites {
 		TextLabel* label = nullptr;
-		TextLabel* value = nullptr;  ///< 数値なら "80"、切り替えなら "ON" / "OFF"
+		TextLabel* value = nullptr; ///< 値の文字
 		Sprite* barBack = nullptr;
 		Sprite* barFill = nullptr;
 	};
@@ -78,8 +73,8 @@ private:
 	std::array<RowSprites, kRowCount> rows_{};
 	Sprite* backdrop_ = nullptr;
 	TextLabel* title_ = nullptr;
-	Sprite* highlight_ = nullptr;  ///< 選択中の行の後ろに敷く加算グロー
-	Sprite* cursor_ = nullptr;     ///< 選択中の行を指す矢印
+	Sprite* highlight_ = nullptr; ///< 選択中の行の後ろに敷く加算グロー
+	Sprite* cursor_ = nullptr; ///< 選択中の行を指す矢印
 	TextLabel* hint_ = nullptr;
 
 	int32_t selectedIndex_ = 0;
@@ -87,9 +82,7 @@ private:
 	/// <summary>選択中の行の明滅に使う経過時間</summary>
 	float pulseTimer_ = 0.0f;
 
-	// ==========================
 	// レイアウト
-	// ==========================
 	// 9行が、上のタイトル（y=128）と下の操作案内（y=654）の間に収まる位置と間隔
 	static constexpr float kRowStartY = 204.0f;
 	static constexpr float kRowSpacing = 48.0f;
@@ -97,13 +90,13 @@ private:
 	static constexpr float kValueX = 700.0f;
 	static constexpr float kBarWidth = 240.0f;
 	static constexpr float kBarHeight = 6.0f;
-	/// <summary>数値の右端。ここへ右寄せで置く</summary>
+	/// <summary>数値の右端</summary>
 	static constexpr float kValueRightX = 1010.0f;
 	static constexpr float kCursorX = 292.0f;
 	static constexpr float kFontSize = 28.0f;
 
 	static constexpr float kFadeTime = 0.22f;
-	/// <summary>暗幕の濃さ。タイトルロゴはブルームで相当明るいので、かなり濃くしないと透けてくる</summary>
+	/// <summary>暗幕の濃さ</summary>
 	static constexpr float kBackdropAlpha = 0.94f;
 	/// <summary>選ばれていない行の暗さ</summary>
 	static constexpr float kDimBrightness = 0.45f;

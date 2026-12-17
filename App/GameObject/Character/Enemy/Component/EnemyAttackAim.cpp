@@ -10,7 +10,7 @@ void EnemyAttackAim::Begin(Enemy& enemy, const AttackTelegraphParams& params, bo
 
 void EnemyAttackAim::SetAim(const Vector3& origin, const Vector3& forward) {
 	origin_ = origin;
-	Vector3 flat{ forward.x, 0.0f, forward.z };
+	Vector3 flat{forward.x, 0.0f, forward.z};
 	// 向きが取れないとき（真上を向いている等）は前の向きのまま
 	if (Length(flat) < 0.001f) return;
 	forward_ = Normalize(flat);
@@ -30,8 +30,7 @@ void EnemyAttackAim::Lock(Enemy& enemy) {
 		SetAim(enemy.GetFootPosition(), enemy.GetForward());
 	}
 	phase_ = Phase::Locked;
-	// 予兆は前フレームの姿勢で出しているので、体の方をその向きへ揃えてから止める。
-	// こうしておくと武器・炎・判定が赤い範囲の上をなぞる
+	// 体を予兆の向きへ揃えてから止める
 	enemy.LockFacing(forward_);
 }
 

@@ -21,7 +21,7 @@ namespace {
 	// 納刀モーション。攻撃と同じ仕組みで流れてくるが、攻撃ではないので演出を出さない
 	constexpr const char* kSheatheName = "Sheathe";
 
-	// ── VFX（Resource/VFX/*.vfx.json）──
+	// VFX（Resource/VFX/*.vfx.json）
 	constexpr const char* kHitSlashVfx = "PlayerHitSlash";
 	constexpr const char* kHitHeavyVfx = "PlayerHitHeavy";
 	constexpr const char* kSwingSparkVfx = "PlayerSwingSpark";
@@ -41,24 +41,24 @@ namespace {
 	// 叩きつけで地面を打った火花（鎧に当てたときの熱い火花と同じ）
 	constexpr const char* kSlamSparkVfx = "HitMatArmor";
 
-	// ── 画面効果（シーンをまたいで残る）──
+	// 画面効果（シーンをまたいで残る）
 	constexpr const char* kRadialBlurName = "PlayerAttackRadialBlur";
 	constexpr const char* kSpeedLineName = "PlayerThrustSpeedLine";
 
-	// ── 軌跡 ──
+	// 軌跡
 	constexpr uint32_t kTrailSubdivisions = 4;
-	constexpr float kCoreWidthRatio = 0.28f;   // 刃先の細い帯の幅（刃の長さに対する割合）
+	constexpr float kCoreWidthRatio = 0.28f; // 刃先の細い帯の幅（刃の長さに対する割合）
 	constexpr float kCoreLifetimeScale = 0.7f; // 細い帯は太い帯より先に消える
-	constexpr float kSmearMinTipSpeed = 7.0f;  // 刃先がこれより速いときだけブレを出す[m/s]
-	const Vector4 kSmearColor{ 0.88f, 0.90f, 0.96f, 0.22f };
+	constexpr float kSmearMinTipSpeed = 7.0f; // 刃先がこれより速いときだけブレを出す[m/s]
+	const Vector4 kSmearColor{0.88f, 0.90f, 0.96f, 0.22f};
 
-	// ── 刀身の発光 ──
-	constexpr float kGlowRiseRate = 30.0f;     // 光り始める速さ
-	constexpr float kStartupGlowScale = 0.6f;  // 構えきった時点の光（振り始めの光に対する割合）
-	constexpr float kSwingFlashScale = 1.25f;  // 振り始めの一瞬
-	constexpr float kActiveGlowScale = 0.7f;   // 振っている間
+	// 刀身の発光
+	constexpr float kGlowRiseRate = 30.0f; // 光り始める速さ
+	constexpr float kStartupGlowScale = 0.6f; // 構えきった時点の光（振り始めの光に対する割合）
+	constexpr float kSwingFlashScale = 1.25f; // 振り始めの一瞬
+	constexpr float kActiveGlowScale = 0.7f; // 振っている間
 
-	// ── 構え・溜め ──
+	// 構え・溜め
 	constexpr float kStartupMoteIntervalLight = 0.06f;
 	constexpr float kStartupMoteIntervalHeavy = 0.035f;
 	constexpr float kChargeMoteIntervalStart = 0.07f;
@@ -68,41 +68,41 @@ namespace {
 	// 溜めのオーラ。溜めるほど間隔が詰まり、粒が大きく多くなる
 	constexpr float kChargeAuraIntervalStart = 0.08f;
 	constexpr float kChargeAuraIntervalEnd = 0.035f;
-	constexpr float kChargeAuraCountStart = 0.6f;  // 溜め始めの発生数の倍率
-	constexpr float kChargeAuraCountEnd = 1.6f;    // 溜めきる直前
-	constexpr float kChargeAuraCountFull = 2.2f;   // 溜めきった後
+	constexpr float kChargeAuraCountStart = 0.6f; // 溜め始めの発生数の倍率
+	constexpr float kChargeAuraCountEnd = 1.6f; // 溜めきる直前
+	constexpr float kChargeAuraCountFull = 2.2f; // 溜めきった後
 	constexpr float kChargeAuraSizeStart = 0.8f;
 	constexpr float kChargeAuraSizeEnd = 1.3f;
 	// 溜め中は追従ライトを金色にして、溜めるほど明るくする（体と足元がオーラの色に照らされる）
-	const Vector4 kChargeAuraLightColor{ 1.0f, 0.72f, 0.32f, 1.0f };
-	constexpr float kChargeAuraLightStart = 1.3f;  // 明るさの倍率
+	const Vector4 kChargeAuraLightColor{1.0f, 0.72f, 0.32f, 1.0f};
+	constexpr float kChargeAuraLightStart = 1.3f; // 明るさの倍率
 	constexpr float kChargeAuraLightEnd = 3.0f;
 
-	// ── 突進 ──
+	// 突進
 	constexpr float kThrustExtraInterval = 0.05f;
 	constexpr float kThrustFovPunch = 0.06f;
 	constexpr float kThrustSpeedLineStrength = 0.4f;
 	constexpr float kThrustSpeedLineTime = 0.35f;
 	constexpr float kThrustBlurStrength = 0.02f;
 
-	// ── 打ち上げ ──
+	// 打ち上げ
 	constexpr float kLaunchImpactSize = 0.2f;
 	constexpr float kLaunchBlurStrength = 0.015f;
 
-	// ── 強攻撃 ──
+	// 強攻撃
 	constexpr float kHeavyBlurStrength = 0.018f;
 
-	// ── 叩きつけ ──
+	// 叩きつけ
 	// 空中の叩きつけ（急降下）で落ちている間の集中線
 	constexpr float kDiveSpeedLineStrength = 0.35f;
 	constexpr float kDiveSpeedLineTime = 0.5f;
 	constexpr float kSlamGroundHeight = 0.35f; // 刃先が足元からこの高さまで下りたら地面に届いた
-	constexpr float kSlamEarliest = 0.25f;     // 振りのこの割合より前は届いたとみなさない
-	constexpr float kSlamLatest = 0.85f;       // 届かなくてもこの割合で出す
+	constexpr float kSlamEarliest = 0.25f; // 振りのこの割合より前は届いたとみなさない
+	constexpr float kSlamLatest = 0.85f; // 届かなくてもこの割合で出す
 
 	constexpr float kBlurDuration = 0.14f;
 
-	const Vector3 kUp{ 0.0f, 1.0f, 0.0f };
+	const Vector3 kUp{0.0f, 1.0f, 0.0f};
 
 	Vector3 SafeNormalize(const Vector3& v, const Vector3& fallback) {
 		const float length = Length(v);
@@ -115,36 +115,32 @@ namespace {
 
 	// ワールド座標を画面のUVへ。カメラの後ろ・画面外なら画面中央
 	Vector2 ToScreenUV(const Vector3& worldPosition) {
-		const Vector2 kCenter{ 0.5f, 0.5f };
+		const Vector2 kCenter{0.5f, 0.5f};
 		BaseCamera* camera = CameraManager::GetInstance().GetCurrentCamera();
 		if (!camera || !camera->IsInView(worldPosition)) return kCenter;
-		const Vector2 screen = camera->WorldToScreen(worldPosition,
-			static_cast<int>(WindowManager::kGameWidth), static_cast<int>(WindowManager::kGameHeight));
+		const Vector2 screen = camera->WorldToScreen(worldPosition, static_cast<int>(WindowManager::kGameWidth), static_cast<int>(WindowManager::kGameHeight));
 		return {
 			screen.x / static_cast<float>(WindowManager::kGameWidth),
 			screen.y / static_cast<float>(WindowManager::kGameHeight) };
 	}
 }
 
-// ─────────────────────────────────────────
 // 見た目の種類
-// ─────────────────────────────────────────
 
 const PlayerAttackEffect::StyleProfile& PlayerAttackEffect::GetProfile(AttackVfxStyle style) {
-	// 通常は白＋青、強い技は白＋金（PlayerAttackVFX.md の色使い。ジャスト回避の青とも揃えている）
-	//                                  太い帯の色                        刃先の帯の色                     刀身の光の色              光  抜け  帯    ブレ   光の粒             初速の火花
-	static const StyleProfile kSlash { { 0.30f, 0.62f, 1.00f, 0.60f }, { 1.00f, 1.00f, 1.00f, 0.95f }, { 0.55f, 0.80f, 1.00f }, 0.9f, 14.0f, 0.14f, 0.05f, kBladeMoteVfx,     0.6f };
-	static const StyleProfile kHeavy { { 1.00f, 0.72f, 0.28f, 0.62f }, { 1.00f, 0.97f, 0.88f, 1.00f }, { 1.00f, 0.78f, 0.40f }, 1.6f,  6.0f, 0.20f, 0.10f, kBladeMoteGoldVfx, 1.2f };
-	static const StyleProfile kThrust{ { 0.45f, 0.80f, 1.00f, 0.60f }, { 1.00f, 1.00f, 1.00f, 0.95f }, { 0.60f, 0.85f, 1.00f }, 1.3f,  9.0f, 0.12f, 0.08f, kBladeMoteVfx,     1.0f };
-	static const StyleProfile kLaunch{ { 0.35f, 0.70f, 1.00f, 0.60f }, { 1.00f, 1.00f, 1.00f, 0.95f }, { 0.60f, 0.85f, 1.00f }, 1.2f,  9.0f, 0.28f, 0.08f, kBladeMoteVfx,     0.8f };
-	static const StyleProfile kSlam  { { 1.00f, 0.66f, 0.22f, 0.65f }, { 1.00f, 0.95f, 0.85f, 1.00f }, { 1.00f, 0.72f, 0.30f }, 1.4f,  5.0f, 0.24f, 0.12f, kBladeMoteGoldVfx, 1.4f };
+	// 通常は白＋青、強い技は白＋金
+	static const StyleProfile kSlash { {0.30f, 0.62f, 1.00f, 0.60f}, {1.00f, 1.00f, 1.00f, 0.95f}, {0.55f, 0.80f, 1.00f}, 0.9f, 14.0f, 0.14f, 0.05f, kBladeMoteVfx, 0.6f };
+	static const StyleProfile kHeavy { {1.00f, 0.72f, 0.28f, 0.62f}, {1.00f, 0.97f, 0.88f, 1.00f}, {1.00f, 0.78f, 0.40f}, 1.6f, 6.0f, 0.20f, 0.10f, kBladeMoteGoldVfx, 1.2f };
+	static const StyleProfile kThrust{ {0.45f, 0.80f, 1.00f, 0.60f}, {1.00f, 1.00f, 1.00f, 0.95f}, {0.60f, 0.85f, 1.00f}, 1.3f, 9.0f, 0.12f, 0.08f, kBladeMoteVfx, 1.0f };
+	static const StyleProfile kLaunch{ {0.35f, 0.70f, 1.00f, 0.60f}, {1.00f, 1.00f, 1.00f, 0.95f}, {0.60f, 0.85f, 1.00f}, 1.2f, 9.0f, 0.28f, 0.08f, kBladeMoteVfx, 0.8f };
+	static const StyleProfile kSlam { {1.00f, 0.66f, 0.22f, 0.65f}, {1.00f, 0.95f, 0.85f, 1.00f}, {1.00f, 0.72f, 0.30f}, 1.4f, 5.0f, 0.24f, 0.12f, kBladeMoteGoldVfx, 1.4f };
 
 	switch (style) {
-	case AttackVfxStyle::Heavy:  return kHeavy;
+	case AttackVfxStyle::Heavy: return kHeavy;
 	case AttackVfxStyle::Thrust: return kThrust;
 	case AttackVfxStyle::Launch: return kLaunch;
-	case AttackVfxStyle::Slam:   return kSlam;
-	default:                     return kSlash;
+	case AttackVfxStyle::Slam: return kSlam;
+	default: return kSlash;
 	}
 }
 
@@ -181,15 +177,12 @@ void PlayerAttackEffect::LoadVfx() {
 	}
 }
 
-// ─────────────────────────────────────────
 // 生成・破棄
-// ─────────────────────────────────────────
 
 PlayerAttackEffect::PlayerAttackEffect() = default;
 
 PlayerAttackEffect::~PlayerAttackEffect() {
-	// 画面効果はシーンをまたいで残るので、焼き付けたまま消えないよう必ず切る。
-	// 刀身のレンダラーはシーンと一緒に先に消えていることがあるので触らない
+	// 画面効果はシーンをまたいで残るので必ず切る(刀身のレンダラーは消えていることがあるので触らない)
 	if (radialBlur_) {
 		radialBlur_->GetEffectData().strength = 0.0f;
 		radialBlur_->SetActive(false);
@@ -250,9 +243,7 @@ void PlayerAttackEffect::ApplyProfile() {
 	smearTrail_->SetLifetime(profile_->smearLifetime);
 }
 
-// ─────────────────────────────────────────
 // 更新
-// ─────────────────────────────────────────
 
 void PlayerAttackEffect::Update(float deltaTime) {
 	if (!player_ || !profile_) return;
@@ -279,8 +270,7 @@ void PlayerAttackEffect::Update(float deltaTime) {
 		}
 
 		// 新しい攻撃の始まり（別の技へ派生した／同じ技を出し直した）
-		const bool restarted = (stage == Stage::Startup || stage == Stage::Charge)
-			&& (prevStage_ == Stage::None || prevStage_ == Stage::Active || prevStage_ == Stage::After);
+		const bool restarted = (stage == Stage::Startup || stage == Stage::Charge) && (prevStage_ == Stage::None || prevStage_ == Stage::Active || prevStage_ == Stage::After);
 		if (attack->GetAttackName() != attackName_ || restarted) {
 			OnAttackBegin(*attack);
 			prevStage_ = Stage::None;
@@ -317,8 +307,7 @@ void PlayerAttackEffect::Update(float deltaTime) {
 	}
 
 	// 空中の叩きつけ（急降下）は、刃先の高さではなく着地した瞬間に地面を叩く
-	if (attack && attack->IsDiveAttack() && attack->HasDiveLanded()
-		&& !slamImpactDone_ && player_->GetOnGround()) {
+	if (attack && attack->IsDiveAttack() && attack->HasDiveLanded() && !slamImpactDone_ && player_->GetOnGround()) {
 		slamImpactDone_ = true;
 		PlaySlamImpact();
 	}
@@ -406,8 +395,7 @@ void PlayerAttackEffect::UpdateChargeAura(float deltaTime) {
 	auraTimer_ -= deltaTime;
 	if (auraTimer_ <= 0.0f) {
 		auraTimer_ = kChargeAuraIntervalStart + (kChargeAuraIntervalEnd - kChargeAuraIntervalStart) * chargeRatio_;
-		const float count = chargeFull_ ? kChargeAuraCountFull
-			: kChargeAuraCountStart + (kChargeAuraCountEnd - kChargeAuraCountStart) * chargeRatio_;
+		const float count = chargeFull_ ? kChargeAuraCountFull : kChargeAuraCountStart + (kChargeAuraCountEnd - kChargeAuraCountStart) * chargeRatio_;
 		const float size = kChargeAuraSizeStart + (kChargeAuraSizeEnd - kChargeAuraSizeStart) * chargeRatio_;
 		ParticleManager::GetInstance().PlayVFX(kChargeAuraVfx, GetFeet(), kUp, count, size);
 	}
@@ -446,8 +434,7 @@ void PlayerAttackEffect::OnSwingBegin() {
 
 	// 初速の火花（柄の近くから、振り出す向きへ）
 	const Vector3 bladeDirection = SafeNormalize(bladeTip_ - bladeBase_, kUp);
-	particles.PlayVFX(kSwingSparkVfx, bladeBase_ + (bladeTip_ - bladeBase_) * 0.15f,
-		SafeNormalize(tipVelocity_, bladeDirection), profile_->swingSparkCount);
+	particles.PlayVFX(kSwingSparkVfx, bladeBase_ + (bladeTip_ - bladeBase_) * 0.15f, SafeNormalize(tipVelocity_, bladeDirection), profile_->swingSparkCount);
 
 	const Vector3 forward = GetForward();
 	switch (style_) {
@@ -535,10 +522,9 @@ void PlayerAttackEffect::PlaySlamImpact() {
 	auto& particles = ParticleManager::GetInstance();
 	const float power = chargeRatio_;
 	// 刃先の真下の地面
-	const Vector3 point{ bladeTip_.x, GetFeet().y, bladeTip_.z };
+	const Vector3 point{bladeTip_.x, GetFeet().y, bladeTip_.z};
 
-	// ボスの叩きつけ用の演出を人の大きさまで縮めて使う。
-	// 0.45倍でも画面の半分近くが白い輪と土煙で埋まったので、さらに小さくしてある
+	// ボスの叩きつけ用の演出を縮めて使う
 	particles.PlayVFX(kGroundImpactVfx, point + kUp * 0.05f, kUp, 0.6f + 0.4f * power, 0.25f + 0.15f * power);
 	particles.PlayVFX(kGroundCrackVfx, point, kUp, 1.0f, 0.35f + 0.15f * power);
 	particles.PlayVFX(kGroundDustVfx, point, kUp, 0.35f + 0.35f * power, 0.35f + 0.15f * power);
@@ -558,7 +544,7 @@ void PlayerAttackEffect::UpdateGlow(float deltaTime) {
 	}
 	if (bladeRenderer_) {
 		// 被弾フラッシュ（HitFlashComponent）はこの後に走って上書きするので、毎フレーム書いてよい
-		bladeRenderer_->SetEmissiveTint({ profile_->glowColor.x, profile_->glowColor.y, profile_->glowColor.z, glow_ });
+		bladeRenderer_->SetEmissiveTint({profile_->glowColor.x, profile_->glowColor.y, profile_->glowColor.z, glow_});
 	}
 }
 
@@ -588,9 +574,7 @@ void PlayerAttackEffect::UpdateScreenEffects(float realDeltaTime) {
 	}
 }
 
-// ─────────────────────────────────────────
 // 描画・停止
-// ─────────────────────────────────────────
 
 void PlayerAttackEffect::Draw() {
 	// ブレ → 太い帯 → 刃先の光る帯 の順に重ねる
@@ -608,7 +592,7 @@ void PlayerAttackEffect::Stop() {
 	glow_ = 0.0f;
 	glowTarget_ = 0.0f;
 	if (bladeRenderer_) {
-		bladeRenderer_->SetEmissiveTint({ 0.0f, 0.0f, 0.0f, 0.0f });
+		bladeRenderer_->SetEmissiveTint({0.0f, 0.0f, 0.0f, 0.0f});
 	}
 
 	blurTimer_ = 0.0f;
@@ -617,9 +601,7 @@ void PlayerAttackEffect::Stop() {
 	if (speedLine_) { speedLine_->GetEffectData().strength = 0.0f; speedLine_->SetActive(false); }
 }
 
-// ─────────────────────────────────────────
 // 小物
-// ─────────────────────────────────────────
 
 void PlayerAttackEffect::EmitMote(float countScale) {
 	const Vector3 bladeDirection = SafeNormalize(bladeTip_ - bladeBase_, kUp);
@@ -657,15 +639,15 @@ Vector3 PlayerAttackEffect::RandomOnBlade() {
 }
 
 Vector3 PlayerAttackEffect::GetFeet() const {
-	return player_->GetWorldTransform()->GetTranslation() + Vector3{ 0.0f, Player::kModelOffsetY, 0.0f };
+	return player_->GetWorldTransform()->GetTranslation() + Vector3{0.0f, Player::kModelOffsetY, 0.0f};
 }
 
 Vector3 PlayerAttackEffect::GetChest() const {
-	return player_->GetWorldTransform()->GetTranslation() + Vector3{ 0.0f, 0.15f, 0.0f };
+	return player_->GetWorldTransform()->GetTranslation() + Vector3{0.0f, 0.15f, 0.0f};
 }
 
 Vector3 PlayerAttackEffect::GetForward() const {
 	// プレイヤーの正面はローカル +Z（敵とは逆）
-	const Vector3 forward = RotateVector({ 0.0f, 0.0f, 1.0f }, player_->GetWorldTransform()->GetRotation());
-	return SafeNormalize(Vector3{ forward.x, 0.0f, forward.z }, Vector3{ 0.0f, 0.0f, 1.0f });
+	const Vector3 forward = RotateVector({0.0f, 0.0f, 1.0f}, player_->GetWorldTransform()->GetRotation());
+	return SafeNormalize(Vector3{forward.x, 0.0f, forward.z}, Vector3{0.0f, 0.0f, 1.0f});
 }

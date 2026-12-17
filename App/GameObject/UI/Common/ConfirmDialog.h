@@ -6,13 +6,9 @@
 class MenuNavigator;
 
 /// <summary>
-/// 「本当にいいですか？」の確認ダイアログ。
-///
-/// 取り返しのつかない操作（アプリの終了、やり直し、タイトルへ戻る）の手前に挟む。
-/// 事故を防ぐため、開いたときの選択は必ず NO 側から始まる
+/// 確認ダイアログ(開いたときの選択は必ず NO 側から始まる)
 /// </summary>
-class ConfirmDialog
-{
+class ConfirmDialog {
 public:
 	enum class Answer {
 		None, ///< まだ決まっていない
@@ -29,8 +25,7 @@ public:
 	void Close();
 
 	/// <summary>
-	/// 入力と表示を1フレーム進める。決まったフレームだけ Yes / No を返す。
-	/// 返したあとも開いたままなので、閉じるかどうかは持ち主が決める
+	/// 更新処理(決まったフレームだけ Yes / No を返す)
 	/// </summary>
 	Answer Update(const MenuNavigator& navigator);
 

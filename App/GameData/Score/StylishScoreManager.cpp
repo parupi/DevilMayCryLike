@@ -8,13 +8,11 @@
 #ifdef _DEBUG
 #endif
 
-void StylishScoreManager::Initialize()
-{
+void StylishScoreManager::Initialize() {
 	RegisterParams();
 }
 
-void StylishScoreManager::RegisterParams()
-{
+void StylishScoreManager::RegisterParams() {
 	global_ = &GlobalVariables::GetInstance();
 	// 保存済みの設定があれば読み込む
 	global_->LoadFile("Score", "StylishScore");
@@ -58,8 +56,7 @@ void StylishScoreManager::RegisterParams()
 	ApplyParams();
 }
 
-void StylishScoreManager::ApplyParams()
-{
+void StylishScoreManager::ApplyParams() {
 	if (!global_) return;
 
 	pointHit_ = global_->GetValueRef<float>("StylishScore", "PointHit");
@@ -91,8 +88,7 @@ void StylishScoreManager::ApplyParams()
 	rankSSS_ = global_->GetValueRef<float>("StylishScore", "RankSSS");
 }
 
-void StylishScoreManager::Update(float dt)
-{
+void StylishScoreManager::Update(float dt) {
 	// エディタでの変更を毎フレーム反映する
 	ApplyParams();
 
@@ -109,8 +105,7 @@ void StylishScoreManager::Update(float dt)
 	// 時間減衰：何もしない時間が続くとポイントを徐々に減らす（ランク境界で一定時間ホールド）
 	UpdateDecay(dt);
 
-	// 暗黙戦闘（強制戦闘以外）の終了判定：敵から一定距離・時間離れたら終了する。
-	// 敵を倒した場合も「近くに生存敵がいない」状態になるのでここで終了する。
+	// 暗黙戦闘の終了判定(敵から一定距離・時間離れたら終了)
 	if (battleActive_ && !battleForced_) {
 		bool enemyNearby = (nearestEnemyDist_ <= battleRange_);
 		if (enemyNearby) {
@@ -136,8 +131,7 @@ void StylishScoreManager::Update(float dt)
 // 表示は App/Editor/Windows/StylishWindow.cpp が担当する
 }
 
-void StylishScoreManager::OnAttackHit(const AttackHitContext& ctx)
-{
+void StylishScoreManager::OnAttackHit(const AttackHitContext& ctx) {
 	// 攻撃を当てたので（戦闘中でなければ）暗黙戦闘を開始する
 	NotifyAttackLanded();
 
@@ -168,18 +162,13 @@ void StylishScoreManager::OnAttackHit(const AttackHitContext& ctx)
 	}
 
 	// 加点 = 基礎点 × コンボ倍率 × 同一攻撃ペナルティ × 多様性ボーナス × 敵補正
-	float gain = base
-		* CalcComboMultiplier()
-		* CalcRepeatPenalty()
-		* CalcDiversityBonus()
-		* ctx.enemyMultiplier;
+	float gain = base * CalcComboMultiplier() * CalcRepeatPenalty() * CalcDiversityBonus() * ctx.enemyMultiplier;
 
 	stylePoint_ += gain;
 	UpdateRank();
 }
 
-void StylishScoreManager::OnEnemyKilled(float enemyMultiplier)
-{
+void StylishScoreManager::OnEnemyKilled(float enemyMultiplier) {
 	timeSinceLastAction_ = 0.0f;
 	comboTimer_ = 0.0f;
 
@@ -189,8 +178,7 @@ void StylishScoreManager::OnEnemyKilled(float enemyMultiplier)
 	UpdateRank();
 }
 
-void StylishScoreManager::OnJustDodge()
-{
+void StylishScoreManager::OnJustDodge() {
 	timeSinceLastAction_ = 0.0f;
 	comboTimer_ = 0.0f;
 	comboAttackSet_.insert("JustDodge");
@@ -199,8 +187,7 @@ void StylishScoreManager::OnJustDodge()
 	UpdateRank();
 }
 
-void StylishScoreManager::OnParry()
-{
+void StylishScoreManager::OnParry() {
 	timeSinceLastAction_ = 0.0f;
 	comboTimer_ = 0.0f;
 	comboAttackSet_.insert("Parry");
@@ -209,8 +196,7 @@ void StylishScoreManager::OnParry()
 	UpdateRank();
 }
 
-void StylishScoreManager::OnDamage()
-{
+void StylishScoreManager::OnDamage() {
 	// 被弾：スタイルポイントを大きく減らし、コンボを打ち切る
 	stylePoint_ *= damagePenaltyScale_;
 	// 被弾は即時の減点なのでランク境界ホールドは解除する
@@ -220,8 +206,7 @@ void StylishScoreManager::OnDamage()
 	UpdateRank();
 }
 
-void StylishScoreManager::EndCombo()
-{
+void StylishScoreManager::EndCombo() {
 	comboCount_ = 0;
 	comboTimer_ = 0.0f;
 	repeatCount_ = 0;
@@ -229,14 +214,12 @@ void StylishScoreManager::EndCombo()
 	comboAttackSet_.clear();
 }
 
-void StylishScoreManager::BeginBattle()
-{
+void StylishScoreManager::BeginBattle() {
 	// 強制戦闘イベントによる戦闘開始
 	StartBattle(true);
 }
 
-void StylishScoreManager::StartBattle(bool forced)
-{
+void StylishScoreManager::StartBattle(bool forced) {
 	// 進行中の戦闘があれば先に確定させる（暗黙戦闘→強制戦闘への切り替えなど）
 	if (battleActive_) {
 		EndBattle();
@@ -255,20 +238,17 @@ void StylishScoreManager::StartBattle(bool forced)
 	UpdateRank();
 }
 
-void StylishScoreManager::NotifyAttackLanded()
-{
+void StylishScoreManager::NotifyAttackLanded() {
 	// 攻撃を当てたら、まだ戦闘中でなければ暗黙戦闘を開始する
 	if (!battleActive_ && autoBattleEnabled_) {
 		StartBattle(false);
 	}
 }
 
-void StylishScoreManager::EndBattle()
-{
+void StylishScoreManager::EndBattle() {
 	if (!battleActive_) return;
 
-	// この戦闘で到達したピークをその戦闘のスコアとして記録する。
-	// 強制戦闘は常に記録。暗黙戦闘は軽微な小競り合い（ピークが低い）を平均から除外する。
+	// この戦闘のピークをスコアとして記録する
 	if (battleForced_ || battlePeak_ >= autoBattleMinPeak_) {
 		battleScores_.push_back(battlePeak_);
 	}
@@ -277,8 +257,7 @@ void StylishScoreManager::EndBattle()
 	disengageTimer_ = 0.0f;
 }
 
-int32_t StylishScoreManager::GetFinalScore() const
-{
+int32_t StylishScoreManager::GetFinalScore() const {
 	// これまでの各戦闘スコアの平均。戦闘中はその戦闘の暫定ピークも1件として含める
 	float sum = 0.0f;
 	int32_t count = 0;
@@ -294,8 +273,7 @@ int32_t StylishScoreManager::GetFinalScore() const
 	return static_cast<int32_t>(sum / static_cast<float>(count));
 }
 
-float StylishScoreManager::CalcComboMultiplier() const
-{
+float StylishScoreManager::CalcComboMultiplier() const {
 	// コンボ数が多いほど1.0→comboMulMaxまで上昇（1ヒット目は1.0）
 	if (comboMulHitsForMax_ <= 1 || comboCount_ == 0) {
 		return 1.0f;
@@ -305,47 +283,42 @@ float StylishScoreManager::CalcComboMultiplier() const
 	return 1.0f + t * (comboMulMax_ - 1.0f);
 }
 
-float StylishScoreManager::CalcRepeatPenalty() const
-{
+float StylishScoreManager::CalcRepeatPenalty() const {
 	// 同じ攻撃を連発するほど倍率が下がる（下限あり）
 	float factor = 1.0f - static_cast<float>(repeatCount_) * repeatPenaltyStep_;
 	return (std::max)(repeatPenaltyMin_, factor);
 }
 
-float StylishScoreManager::CalcDiversityBonus() const
-{
+float StylishScoreManager::CalcDiversityBonus() const {
 	// 現コンボで使った攻撃の種類数に応じてボーナス（1種類目は加算なし）
 	int32_t distinct = static_cast<int32_t>(comboAttackSet_.size());
 	int32_t stacks = std::clamp(distinct - 1, 0, diversityMaxStacks_);
 	return 1.0f + static_cast<float>(stacks) * diversityBonusPer_;
 }
 
-StyleRank StylishScoreManager::ComputeRank(float points) const
-{
-	if (points >= rankSSS_)     return StyleRank::SSS;
+StyleRank StylishScoreManager::ComputeRank(float points) const {
+	if (points >= rankSSS_) return StyleRank::SSS;
 	else if (points >= rankSS_) return StyleRank::SS;
-	else if (points >= rankS_)  return StyleRank::S;
-	else if (points >= rankA_)  return StyleRank::A;
-	else if (points >= rankB_)  return StyleRank::B;
-	else if (points >= rankC_)  return StyleRank::C;
+	else if (points >= rankS_) return StyleRank::S;
+	else if (points >= rankA_) return StyleRank::A;
+	else if (points >= rankB_) return StyleRank::B;
+	else if (points >= rankC_) return StyleRank::C;
 	return StyleRank::D;
 }
 
-float StylishScoreManager::LowerThresholdOf(StyleRank rank) const
-{
+float StylishScoreManager::LowerThresholdOf(StyleRank rank) const {
 	switch (rank) {
 	case StyleRank::SSS: return rankSSS_;
-	case StyleRank::SS:  return rankSS_;
-	case StyleRank::S:   return rankS_;
-	case StyleRank::A:   return rankA_;
-	case StyleRank::B:   return rankB_;
-	case StyleRank::C:   return rankC_;
-	default:             return 0.0f; // D（これ以上下は無い）
+	case StyleRank::SS: return rankSS_;
+	case StyleRank::S: return rankS_;
+	case StyleRank::A: return rankA_;
+	case StyleRank::B: return rankB_;
+	case StyleRank::C: return rankC_;
+	default: return 0.0f; // D（これ以上下は無い）
 	}
 }
 
-void StylishScoreManager::UpdateDecay(float dt)
-{
+void StylishScoreManager::UpdateDecay(float dt) {
 	// 十分な無操作時間が経つまでは減衰しない
 	if (timeSinceLastAction_ <= decayIdleTime_ || stylePoint_ <= 0.0f) {
 		holdingAtBoundary_ = false;
@@ -383,8 +356,7 @@ void StylishScoreManager::UpdateDecay(float dt)
 	UpdateRank();
 }
 
-void StylishScoreManager::UpdateRank()
-{
+void StylishScoreManager::UpdateRank() {
 	StyleRank newRank = ComputeRank(stylePoint_);
 
 	if (newRank != currentRank_) {
@@ -394,36 +366,32 @@ void StylishScoreManager::UpdateRank()
 	}
 }
 
-void StylishScoreManager::OnRankChanged(StyleRank oldRank, StyleRank newRank)
-{
-	// ランクアップ/ダウンの演出フック。UI 側の表示は StyleHUD が currentRank_ を見て出す。
-	// 上がったか下がったかは enum の並び（D が最小）で決まる
+void StylishScoreManager::OnRankChanged(StyleRank oldRank, StyleRank newRank) {
+	// ランクアップ/ダウンの演出
 	const bool isUp = static_cast<int>(newRank) > static_cast<int>(oldRank);
 	SoundManager::GetInstance().PlaySE(isUp ? GameSound::kRankUp : GameSound::kRankDown, 0.6f);
 }
 
-std::string StylishScoreManager::RankToCode(StyleRank rank)
-{
+std::string StylishScoreManager::RankToCode(StyleRank rank) {
 	switch (rank) {
 	case StyleRank::SSS: return "SSS";
-	case StyleRank::SS:  return "SS";
-	case StyleRank::S:   return "S";
-	case StyleRank::A:   return "A";
-	case StyleRank::B:   return "B";
-	case StyleRank::C:   return "C";
-	default:             return "D";
+	case StyleRank::SS: return "SS";
+	case StyleRank::S: return "S";
+	case StyleRank::A: return "A";
+	case StyleRank::B: return "B";
+	case StyleRank::C: return "C";
+	default: return "D";
 	}
 }
 
-const char* StylishScoreManager::RankToDisplayName(StyleRank rank)
-{
+const char* StylishScoreManager::RankToDisplayName(StyleRank rank) {
 	switch (rank) {
 	case StyleRank::SSS: return "Smokin' Sexy Style!!";
-	case StyleRank::SS:  return "Smokin' Style";
-	case StyleRank::S:   return "Stylish";
-	case StyleRank::A:   return "Atomic";
-	case StyleRank::B:   return "Brutal";
-	case StyleRank::C:   return "Crazy";
-	default:             return "Dull";
+	case StyleRank::SS: return "Smokin' Style";
+	case StyleRank::S: return "Stylish";
+	case StyleRank::A: return "Atomic";
+	case StyleRank::B: return "Brutal";
+	case StyleRank::C: return "Crazy";
+	default: return "Dull";
 	}
 }

@@ -12,11 +12,11 @@
 namespace {
 	// 抽選する行動の並び（kActionWeights の列）
 	enum BossAction : int {
-		kSlash,      // 噛みつき
+		kSlash, // 噛みつき
 		kHeavySword, // 叩きつけ
-		kRush,       // 突進
-		kApproach,   // 接近
-		kActionCount,          // ここまでが抽選表の列
+		kRush, // 突進
+		kApproach, // 接近
+		kActionCount, // ここまでが抽選表の列
 		kBreath = kActionCount // 必殺技は抽選表の外で選ぶ
 	};
 
@@ -28,25 +28,23 @@ namespace {
 		kBandCount
 	};
 
-	// フェーズ × 間合いごとの行動の重み。
-	// 届かない攻撃は抽選の前に 0 にするので、残った候補どうしの比で選ばれる
-	// （例: フェーズ1の中距離で噛みつきが届かなければ 接近50 : 突進20 になる）
+	// フェーズ × 間合いごとの行動の重み
 	constexpr int kActionWeights[3][kBandCount][kActionCount] = {
 		//  噛みつき 叩きつけ 突進 接近
 		{ // フェーズ1: 通常
-			{ 60, 30,  0, 10 }, // 近距離: 噛みつき主体
-			{ 30,  0, 20, 50 }, // 中距離: 接近か噛みつき
-			{  0,  0, 20, 80 }, // 遠距離: 接近優先
+			{60, 30, 0, 10}, // 近距離: 噛みつき主体
+			{30, 0, 20, 50}, // 中距離: 接近か噛みつき
+			{0, 0, 20, 80}, // 遠距離: 接近優先
 		},
 		{ // フェーズ2: 激化
-			{ 50, 50,  0,  0 }, // 近距離: 噛みつき・叩きつけを均等に
-			{ 30,  0, 45, 25 }, // 中距離: 突進が増える
-			{  0,  0, 65, 35 },
+			{50, 50, 0, 0}, // 近距離: 噛みつき・叩きつけを均等に
+			{30, 0, 45, 25}, // 中距離: 突進が増える
+			{0, 0, 65, 35},
 		},
 		{ // フェーズ3: 瀕死・最大攻撃的
-			{ 40, 60,  0,  0 },
-			{  0, 35, 65,  0 },
-			{  0,  0, 85, 15 },
+			{40, 60, 0, 0},
+			{0, 35, 65, 0},
+			{0, 0, 85, 15},
 		},
 	};
 
@@ -94,9 +92,7 @@ void BossStateCombatIdle::Enter(Enemy& enemy) {
 		return;
 	}
 
-	// 次の行動を選ぶまでの間を置く。
-	// **ここを 0 にしてはいけない**。攻撃ステートは終わると必ずこのステートへ戻ってくるので、
-	// 0 にすると戻った次のフレームにまた攻撃を選び、間が一切空かない
+	// 次の行動を選ぶまでの間を置く(0 にすると攻撃の間が一切空かなくなるので 0 にしないこと)
 	cooldown_ = GetCooldown(phase);
 	PickFootwork(enemy);
 }
@@ -113,9 +109,7 @@ int BossStateCombatIdle::GetPhase(float hp) const {
 	return 3;
 }
 
-// 攻撃と攻撃の間の「溜め」。攻撃モーション自体の長さ（噛みつき0.88秒・叩きつけ1.67秒）に
-// これが上乗せされるので、1.2秒ならフェーズ1の攻撃周期はおよそ2秒になる。
-// 攻撃頻度を変えたいときはこの3つを触る（大きくするほど攻撃が減る）
+// 攻撃と攻撃の間の溜め(大きくするほど攻撃が減る)
 float BossStateCombatIdle::GetCooldown(int phase) const {
 	if (phase == 1) return 1.2f;
 	if (phase == 2) return 0.8f;
@@ -126,13 +120,7 @@ int BossStateCombatIdle::RollPercent() {
 	return std::uniform_int_distribution<int>(0, 99)(memory_->rng);
 }
 
-// 必殺技のブレスを撃つかどうか。距離・フェーズとは別枠で判定する。
-//   1. HPが半分を切ったら解禁し、その1回目は必ず撃つ（「半分でブレスが来る」を保証）
-//   2. 以降は kBreathChance の確率で混ぜる
-// どちらも射程（帯の奥の端）に入っているときだけ。外で撃つと炎が届かず空振りするので、
-// 解禁していても射程に入るまで待つ（その間は通常の抽選で近づいてくる）。
-// 解禁フラグはボス本体が持つ BossBattleMemory に記録するので、
-// Idle / Move / CombatIdle のどのインスタンスから来ても同じ記憶を見る
+// 必殺技のブレスを撃つかどうか(射程に入っているときだけ)
 bool BossStateCombatIdle::ShouldUseBreath(const Enemy& enemy, bool inReach) {
 	if (!memory_ || maxHp_ <= 0.0f) return false;
 
@@ -212,7 +200,7 @@ void BossStateCombatIdle::Update(Enemy& enemy, float deltaTime) {
 	sensor_->Update(enemy);
 	const int phase = GetPhase(enemy.GetHp());
 
-	// ─── フェーズ移行: 咆哮 ───────────────────────────────────────
+	// フェーズ移行: 咆哮
 	// トレーニングでHPを戻したときは記録も戻す（また下がったときに吼え直す）
 	if (phase < memory_->shownPhase) {
 		memory_->shownPhase = phase;
@@ -228,11 +216,9 @@ void BossStateCombatIdle::Update(Enemy& enemy, float deltaTime) {
 	cooldown_ -= deltaTime;
 
 	if (chainPending_) {
-		// ─── 連携: 突進 → 噛みつき（フェーズ3）─────────────────────
-		// 抜けた先で止まって振り返る。正面にとらえて届けば、待ち時間を待たずに噛みつく
+		// 連携: 突進 → 噛みつき
 		movement_->Stop(enemy);
-		if (enemy.CanAttack() && IsFacingPlayer(enemy)
-			&& IsInReach(enemy, biteTelegraph_, sensor_->GetHorizontalDistanceToPlayer())) {
+		if (enemy.CanAttack() && IsFacingPlayer(enemy) && IsInReach(enemy, biteTelegraph_, sensor_->GetHorizontalDistanceToPlayer())) {
 			chainPending_ = false;
 			StartAction(enemy, kSlash);
 			return;
@@ -253,7 +239,7 @@ void BossStateCombatIdle::ChooseAction(Enemy& enemy, int phase) {
 	const float dist = sensor_->GetHorizontalDistanceToPlayer();
 	const bool canAttack = enemy.CanAttack();
 
-	// ─── 必殺技: 火炎ブレス ───────────────────────────────────────
+	// 必殺技: 火炎ブレス
 	// 距離・フェーズとは別枠。射程に入っていれば間合いを問わず割り込む
 	if (canAttack && ShouldUseBreath(enemy, IsInReach(enemy, breathTelegraph_, dist))) {
 		memory_->breathUsed = true;
@@ -261,10 +247,9 @@ void BossStateCombatIdle::ChooseAction(Enemy& enemy, int phase) {
 		return;
 	}
 
-	// ─── フェーズ・間合いごとの抽選 ───────────────────────────────
+	// フェーズ・間合いごとの抽選
 	const float rangeScale = GetRangeScale(enemy);
-	const RangeBand band = (dist < kCloseRange * rangeScale) ? kClose
-		: (dist < kMidRange * rangeScale) ? kMid : kFar;
+	const RangeBand band = (dist < kCloseRange * rangeScale) ? kClose : (dist < kMidRange * rangeScale) ? kMid : kFar;
 
 	float weights[kActionCount];
 	for (int i = 0; i < kActionCount; ++i) {
@@ -280,8 +265,7 @@ void BossStateCombatIdle::ChooseAction(Enemy& enemy, int phase) {
 		// 届かない攻撃は候補から外す
 		if (!IsInReach(enemy, biteTelegraph_, dist)) weights[kSlash] = 0.0f;
 		if (!IsInReach(enemy, slamTelegraph_, dist)) weights[kHeavySword] = 0.0f;
-		// 突進は外さない。帯の先まで届かない距離でも「距離を一気に詰める移動」を兼ねていて、
-		// 外すと遠くのプレイヤーへは歩いて近づくしかなくなる
+		// 突進は外さない(距離を詰める移動を兼ねているため)
 
 		// 直前と同じ攻撃は選ばれにくくする（接近は続けてよい）
 		const int last = memory_->lastAction;

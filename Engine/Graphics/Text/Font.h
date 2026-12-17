@@ -10,28 +10,20 @@
 struct stbtt_fontinfo;
 
 /// <summary>
-/// 1文字ぶんの情報。位置と大きさはピクセル単位で、フォントを読み込んだときの
-/// ピクセルサイズが基準になる（表示側で好きな大きさへ拡縮する）
+/// 1文字ぶんの情報
 /// </summary>
 struct FontGlyph {
-	Vector2 uvMin{};    ///< アトラス上の左上（0～1）
-	Vector2 uvMax{};    ///< アトラス上の右下（0～1）
-	Vector2 size{};     ///< 字形の大きさ。空白なら 0
-	Vector2 bearing{};  ///< ペン位置から字形の左上へのずれ（yはベースラインから下向き）
+	Vector2 uvMin{}; ///< アトラス上の左上（0～1）
+	Vector2 uvMax{}; ///< アトラス上の右下（0～1）
+	Vector2 size{}; ///< 字形の大きさ。空白なら 0
+	Vector2 bearing{}; ///< ペン位置から字形の左上へのずれ
 	float advance = 0.0f; ///< 次の文字までペンを進める量
 };
 
 /// <summary>
-/// TTF を実行時にラスタライズして、1枚のアトラスへ詰めていくフォント。
-///
-/// 使う文字が来たときに初めて焼くので、日本語のように文字種が多くても
-/// 事前に「使う文字の一覧」を用意しなくてよい。
-/// アトラスは CPU 側にも同じ絵を持っていて、描き足されたフレームだけ GPU へ上げ直す。
-///
-/// ラスタライズには stb_truetype を使う（実体は StbTrueType.cpp）
+/// TTF を実行時にラスタライズしてアトラスへ詰めていくフォント
 /// </summary>
-class Font
-{
+class Font {
 public:
 	Font();
 	~Font();
@@ -41,15 +33,14 @@ public:
 	/// <summary>
 	/// フォントを読み込む
 	/// </summary>
-	/// <param name="name">エンジン内で参照する名前。アトラスのテクスチャ名にも使う</param>
-	/// <param name="ttfPath">リポジトリルートからの .ttf のパス</param>
-	/// <param name="pixelHeight">焼くときの高さ(px)。表示サイズがこれより大きいとぼやける</param>
-	/// <param name="atlasSize">アトラスの一辺(px)。RGBA なので size*size*4 バイトを CPU/GPU 双方に持つ</param>
+	/// <param name="name">エンジン内で参照する名前</param>
+	/// <param name="ttfPath">.ttf のパス</param>
+	/// <param name="pixelHeight">焼くときの高さ(px)</param>
+	/// <param name="atlasSize">アトラスの一辺(px)</param>
 	bool Initialize(const std::string& name, const std::string& ttfPath, float pixelHeight, uint32_t atlasSize = 1024);
 
 	/// <summary>
-	/// 字形を得る。まだ焼いていなければここで焼く。
-	/// アトラスが満杯で焼けなかった場合だけ nullptr を返す
+	/// 字形を得る(アトラスが満杯なら nullptr)
 	/// </summary>
 	const FontGlyph* GetGlyph(char32_t codePoint);
 
@@ -57,8 +48,7 @@ public:
 	float GetKerning(char32_t left, char32_t right) const;
 
 	/// <summary>
-	/// 描き足されたぶんを GPU へ上げ直す。何も増えていなければ何もしない。
-	/// アトラスを読む描画より前に呼ぶこと
+	/// 描き足されたぶんを GPU へ上げ直す(アトラスを読む描画より前に呼ぶこと)
 	/// </summary>
 	void FlushAtlas();
 
@@ -79,10 +69,10 @@ private:
 	bool AllocateRect(uint32_t width, uint32_t height, uint32_t& outX, uint32_t& outY);
 
 	std::unique_ptr<stbtt_fontinfo> info_;
-	std::vector<uint8_t> ttfData_;   ///< stbtt_fontinfo が中を指し続けるので保持しておく
+	std::vector<uint8_t> ttfData_; ///< stbtt_fontinfo が中を指し続けるので保持しておく
 	std::unordered_map<char32_t, FontGlyph> glyphs_;
 
-	std::vector<uint8_t> atlasPixels_; ///< RGBA。色は白固定で、字形の濃さをアルファに入れる
+	std::vector<uint8_t> atlasPixels_; ///< RGBA
 	uint32_t atlasSize_ = 0;
 	// 棚の現在位置。横に並べていき、はみ出したら1段下げる
 	uint32_t shelfX_ = 0;
@@ -100,6 +90,6 @@ private:
 	std::string name_;
 	std::string atlasTextureName_;
 
-	/// <summary>字形どうしの隙間。線形補間で隣の字がにじむのを防ぐ</summary>
+	/// <summary>字形どうしの隙間</summary>
 	static constexpr uint32_t kGlyphPadding = 2;
 };

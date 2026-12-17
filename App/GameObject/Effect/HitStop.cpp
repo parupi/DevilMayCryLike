@@ -1,19 +1,16 @@
 #include "HitStop.h"
 #include <algorithm>
 
-float HitStop::ToTimeScale(HitStopStrength strength)
-{
+float HitStop::ToTimeScale(HitStopStrength strength) {
 	return kTimeScaleTable[static_cast<size_t>(ToStrength(static_cast<int32_t>(strength)))];
 }
 
-HitStopStrength HitStop::ToStrength(int32_t value)
-{
+HitStopStrength HitStop::ToStrength(int32_t value) {
 	constexpr int32_t kMax = static_cast<int32_t>(HitStopStrength::Count) - 1;
 	return static_cast<HitStopStrength>(std::clamp(value, 0, kMax));
 }
 
-void HitStop::Update(float deltaTime)
-{
+void HitStop::Update(float deltaTime) {
 	if (!hitStopData_.isActive) {
 		hitStopData_.timeScale = 1.0f;
 		return;
@@ -24,12 +21,12 @@ void HitStop::Update(float deltaTime)
 	hitStopData_.progress = timer_ / maxTime_;
 
 	if (timer_ < maxTime_) {
-		// --- TimeScale ---
+		// TimeScale
 		hitStopData_.timeScale = stopScale_;
 
-		// --- Shake ---
+		// Shake
 		float t = 1.0f - hitStopData_.progress;
-		hitStopData_.translate = { dist(mt) * intensity_ * t, dist(mt) * intensity_ * t, 0.0f };
+		hitStopData_.translate = {dist(mt) * intensity_ * t, dist(mt) * intensity_ * t, 0.0f};
 	} else {
 		hitStopData_.isActive = false;
 		hitStopData_.translate = {};
@@ -38,8 +35,7 @@ void HitStop::Update(float deltaTime)
 	}
 }
 
-void HitStop::Start(float time, float intensity, HitStopStrength strength)
-{
+void HitStop::Start(float time, float intensity, HitStopStrength strength) {
 	// ヒットストップ無しの攻撃は何もしない（発生中なら今のストップをそのまま継続させる）
 	if (time <= 0.0f) return;
 
@@ -47,9 +43,7 @@ void HitStop::Start(float time, float intensity, HitStopStrength strength)
 	const float timeScale = ToTimeScale(strength);
 
 	if (hitStopData_.isActive) {
-		// 発生中に重ねてヒットした場合は、単純に足さず「今からその長さ」まで延ばすだけにする。
-		// ただし最初のヒットから数えた長さは kMaxChainDuration で頭打ち（今の残りより短くはしない）。
-		// timer_ は戻さないので、連打しても停止が際限なく延びることはない
+		// 重ねてヒットしたら今からその長さまで延ばす(kMaxChainDuration で頭打ち)
 		const float extended = (std::min)(timer_ + time, (std::max)(kMaxChainDuration, time));
 		maxTime_ = (std::max)(maxTime_, extended);
 		intensity_ = (std::max)(intensity_, intensity);

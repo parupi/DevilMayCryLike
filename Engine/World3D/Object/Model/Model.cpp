@@ -60,7 +60,7 @@ void Model::InitializeFromMesh(const MeshData& meshData, const MaterialData& mat
 
 void Model::AccumulateLocalBounds(const MeshData& meshData, bool& found) {
 	for (const VertexData& vertex : meshData.vertices) {
-		const Vector3 position{ vertex.position.x, vertex.position.y, vertex.position.z };
+		const Vector3 position{vertex.position.x, vertex.position.y, vertex.position.z};
 		if (!found) {
 			localMin_ = position;
 			localMax_ = position;

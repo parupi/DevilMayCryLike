@@ -6,8 +6,7 @@
 #include <Math/Vector3.h>
 #include <Math/Quaternion.h>
 #include <Math/Vector2.h>
-class BaseCamera
-{
+class BaseCamera {
 public: // メンバ関数
 	BaseCamera(std::string objectName);
 	virtual ~BaseCamera() = default;

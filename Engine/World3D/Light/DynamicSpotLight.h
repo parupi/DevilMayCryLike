@@ -4,12 +4,9 @@
 #include "Math/Vector4.h"
 
 /// <summary>
-/// コードから直接パラメータを制御するスポットライト。
-/// SpotLight は毎フレーム GlobalVariables から値を読み直すので、コードから向きや位置を変えられない。
-/// こちらはキャラクターの攻撃（炎の進行方向を照らす等）のように、所有者が毎フレーム値を入れる用途に使う。
+/// コードから直接パラメータを制御するスポットライト
 /// </summary>
-class DynamicSpotLight : public BaseLight
-{
+class DynamicSpotLight : public BaseLight {
 public:
 	DynamicSpotLight(const std::string& name);
 	~DynamicSpotLight() override = default;
@@ -24,9 +21,7 @@ public:
 	void DrawDebug(PrimitiveLineDrawer* drawer) override;
 #endif // DEBUG
 
-	// ======================
 	// アクセッサ
-	// ======================
 	void SetEnabled(bool enabled) { lightData_.enabled = enabled ? 1 : 0; }
 	void SetColor(const Vector4& color) { lightData_.color = color; }
 	void SetPosition(const Vector3& position) { lightData_.position = position; }

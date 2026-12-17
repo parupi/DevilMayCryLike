@@ -13,24 +13,20 @@
 
 namespace {
 
-// パラメータは GlobalVariables のカメラ名グループに入っている。
-// キーを直接叩けるので、GameCamera 側の内部変数を公開しなくてよい
-GlobalVariables* Global() { return &GlobalVariables::GetInstance(); }
+	// パラメータは GlobalVariables のカメラ名グループに入っている
+	GlobalVariables* Global() { return &GlobalVariables::GetInstance(); }
 
-void DragFloatParam(const std::string& group, const char* key, float speed, float min, float max)
-{
-	ImGui::DragFloat(key, &Global()->GetValueRef<float>(group, key), speed, min, max);
+	void DragFloatParam(const std::string& group, const char* key, float speed, float min, float max) {
+		ImGui::DragFloat(key, &Global()->GetValueRef<float>(group, key), speed, min, max);
+	}
+
+	void CheckboxParam(const std::string& group, const char* key) {
+		ImGui::Checkbox(key, &Global()->GetValueRef<bool>(group, key));
+	}
+
 }
 
-void CheckboxParam(const std::string& group, const char* key)
-{
-	ImGui::Checkbox(key, &Global()->GetValueRef<bool>(group, key));
-}
-
-} // namespace
-
-void AppEditor::DrawCameraWorkWindow()
-{
+void AppEditor::DrawCameraWorkWindow() {
 	if (!EditorWindow::Begin("GameCamera", EditorWindow::Category::kCamera)) {
 		return;
 	}
@@ -45,10 +41,7 @@ void AppEditor::DrawCameraWorkWindow()
 	const std::string& group = camera->name_;
 	const GameCamera::EditorStatus status = camera->MakeEditorStatus();
 
-	ImGui::Text("Mode: %s   State: %s (%.2f)",
-		status.mode == GameCamera::Mode::LockOn ? "LockOn" : "Free",
-		status.state == GameCamera::State::Battle ? "Battle" : "Normal",
-		status.battleBlend);
+	ImGui::Text("Mode: %s   State: %s (%.2f)", status.mode == GameCamera::Mode::LockOn ? "LockOn" : "Free", status.state == GameCamera::State::Battle ? "Battle" : "Normal", status.battleBlend);
 
 	if (ImGui::CollapsingHeader("Follow / Orbit", ImGuiTreeNodeFlags_DefaultOpen)) {
 		// "Distance" は基準距離。実行時距離はこれへ滑らかに寄っていく
@@ -73,8 +66,7 @@ void AppEditor::DrawCameraWorkWindow()
 	}
 
 	if (ImGui::CollapsingHeader("Lag / LookAt", ImGuiTreeNodeFlags_DefaultOpen)) {
-		// 1でプレイヤーの移動をそのままカメラへ渡し、追従の定常遅れを消す。
-		// プレイヤーの位置の細かい震えが気になる時だけ下げる
+		// 1でプレイヤーの移動をそのままカメラへ渡す
 		DragFloatParam(group, "FollowFeedForward", 0.01f, 0.0f, 1.0f);
 		DragFloatParam(group, "PositionLagSpeed", 0.05f, 0.1f, 30.0f);
 		DragFloatParam(group, "LookLagSpeed", 0.05f, 0.1f, 30.0f);

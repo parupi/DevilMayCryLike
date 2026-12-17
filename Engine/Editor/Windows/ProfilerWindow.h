@@ -3,13 +3,11 @@
 
 namespace Editor {
 
-/// <summary>
-/// 各マネージャが今いくつ抱えているかの一覧。
-/// フレームタイムやVRAMは Stats ウィンドウ（EditorStats）が担当する。
-/// Editor::Initialize で登録済み。
-/// </summary>
-void DrawProfilerWindow();
+	/// <summary>
+	/// 各マネージャが抱えている数の一覧
+	/// </summary>
+	void DrawProfilerWindow();
 
-} // namespace Editor
+}
 
 #endif // _DEBUG

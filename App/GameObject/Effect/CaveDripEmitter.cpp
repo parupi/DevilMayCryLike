@@ -11,17 +11,14 @@
 #include <cmath>
 
 namespace {
-constexpr float kGravity = 9.8f; // CaveWaterDrop の Gravity と合わせること
+	constexpr float kGravity = 9.8f; // CaveWaterDrop の Gravity と合わせること
 
-bool StartsWith(const std::string& s, const char* prefix)
-{
-	return s.rfind(prefix, 0) == 0;
+	bool StartsWith(const std::string& s, const char* prefix) {
+		return s.rfind(prefix, 0) == 0;
+	}
 }
-} // namespace
 
-CaveDripEmitter::CaveDripEmitter()
-	: rng_(std::random_device{}())
-{
+CaveDripEmitter::CaveDripEmitter() : rng_(std::random_device{}()) {
 	ParticleManager& particles = ParticleManager::GetInstance();
 	// パーティクルグループはシーンをまたいで残るので、未登録のときだけ読む
 	if (!particles.GetParticleGroups().contains(kDropParticle)) {
@@ -34,8 +31,7 @@ CaveDripEmitter::CaveDripEmitter()
 	CollectSources();
 }
 
-void CaveDripEmitter::CollectSources()
-{
+void CaveDripEmitter::CollectSources() {
 	sources_.clear();
 	for (Object3d* object : Object3dManager::GetInstance().GetAllObject()) {
 		if (!object) continue;
@@ -47,20 +43,19 @@ void CaveDripEmitter::CollectSources()
 		Source source;
 		source.position = object->GetWorldTransform()->GetTranslation();
 		// 部屋の内側＝部屋の中心（原点）の向き。壁沿いの岩は壁に垂直な軸へ寄せる（角の岩は斜めのまま）
-		Vector3 inward{ -source.position.x, 0.0f, -source.position.z };
+		Vector3 inward{-source.position.x, 0.0f, -source.position.z};
 		const bool corner = std::abs(std::abs(source.position.x) - std::abs(source.position.z)) < 1.0f;
 		if (!corner) {
 			if (std::abs(inward.x) > std::abs(inward.z)) inward.z = 0.0f; else inward.x = 0.0f;
 		}
 		const float len = std::sqrt(inward.x * inward.x + inward.z * inward.z);
-		source.inward = len > 1e-4f ? Vector3{ inward.x / len, 0.0f, inward.z / len } : Vector3{};
+		source.inward = len > 1e-4f ? Vector3{inward.x / len, 0.0f, inward.z / len} : Vector3{};
 		source.isStalactite = stalactite;
 		sources_.push_back(source);
 	}
 }
 
-void CaveDripEmitter::Update(float deltaTime, const Vector3& center)
-{
+void CaveDripEmitter::Update(float deltaTime, const Vector3& center) {
 	const StageEnvironment::DripSettings& settings = StageEnvironment::GetDripSettings();
 	const float dt = std::clamp(deltaTime, 0.0f, 0.1f);
 
@@ -103,8 +98,7 @@ void CaveDripEmitter::Update(float deltaTime, const Vector3& center)
 	SpawnDrop(center);
 }
 
-void CaveDripEmitter::SpawnDrop(const Vector3& center)
-{
+void CaveDripEmitter::SpawnDrop(const Vector3& center) {
 	const StageEnvironment::DripSettings& settings = StageEnvironment::GetDripSettings();
 
 	// プレイヤーの近くの岩だけを候補にする（遠くで鳴っても聞こえず、見えもしない）
@@ -129,14 +123,14 @@ void CaveDripEmitter::SpawnDrop(const Vector3& center)
 		// 張り出しの下（壁から内側へ 1.5〜4.5m、壁に沿って ±3m）に落とす
 		const float reach = 1.5f + 3.0f * unit(rng_);
 		const float along = (unit(rng_) - 0.5f) * 6.0f;
-		const Vector3 tangent{ -source.inward.z, 0.0f, source.inward.x };
+		const Vector3 tangent{-source.inward.z, 0.0f, source.inward.x};
 		xz.x += source.inward.x * reach + tangent.x * along;
 		xz.z += source.inward.z * reach + tangent.z * along;
 	}
 
-	const Vector3 top{ xz.x, settings.ceilingHeight, xz.z };
+	const Vector3 top{xz.x, settings.ceilingHeight, xz.z};
 	ParticleManager::GetInstance().Emit(kDropParticle, top, 1);
 
 	const float fallHeight = (std::max)(settings.ceilingHeight - settings.floorHeight, 0.1f);
-	landings_.push_back({ Vector3{ xz.x, settings.floorHeight, xz.z }, std::sqrt(2.0f * fallHeight / kGravity) });
+	landings_.push_back({ Vector3{xz.x, settings.floorHeight, xz.z}, std::sqrt(2.0f * fallHeight / kGravity) });
 }

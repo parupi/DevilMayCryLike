@@ -27,7 +27,7 @@ public:
 
 	void Initialize();
 
-	/// <summary>表示する結果。ランクは StylishScoreManager の表記（D / C / B / A / S / SS / SSS）</summary>
+	/// <summary>表示する結果</summary>
 	void SetResult(int32_t score, const std::string& rank);
 
 	/// <summary>見た目を時刻に合わせる。毎フレーム呼ぶ</summary>
@@ -43,10 +43,10 @@ private:
 	/// <summary>ランクごとの見た目</summary>
 	struct RankStyle {
 		Vector4 color;
-		float glow;        // 後ろの光の強さ（0〜1）
-		int sparkCount;    // 飛び散る光の粒の数
-		bool shockwave;    // 衝撃波のリングを出すか
-		bool high;         // 高ランク専用の演出（SE・光の脈動）
+		float glow; // 後ろの光の強さ（0〜1）
+		int sparkCount; // 飛び散る光の粒の数
+		bool shockwave; // 衝撃波のリングを出すか
+		bool high; // 高ランク専用の演出（SE・光の脈動）
 	};
 	static RankStyle StyleOf(const std::string& rank);
 
@@ -69,13 +69,13 @@ private:
 	static void SetLabelAlpha(TextLabel* label, const Vector4& color, float alpha);
 	static std::string FormatScore(int32_t score);
 
-	// ── STAGE CLEAR ──
+	// STAGE CLEAR
 	TextLabel* stageClear_ = nullptr;
 	Sprite* stageClearGlow_ = nullptr;
 	Sprite* stageClearLine_ = nullptr;
 	float stageClearWidth_ = 0.0f;
 
-	// ── スコア ──
+	// スコア
 	TextLabel* scoreCaption_ = nullptr;
 	TextLabel* scoreValue_ = nullptr;
 	int32_t targetScore_ = 0;
@@ -83,7 +83,7 @@ private:
 	float tickTimer_ = 0.0f;
 	bool scoreFinished_ = false;
 
-	// ── ランク ──
+	// ランク
 	TextLabel* rankCaption_ = nullptr;
 	TextLabel* rankLetter_ = nullptr;
 	Sprite* rankGlow_ = nullptr;
@@ -94,7 +94,7 @@ private:
 	Vector2 rankCenter_{};
 	float rankEffectTime_ = -1.0f; // ランクの演出が始まってからの秒数（始まる前は負）
 
-	// ── メニュー ──
+	// メニュー
 	std::array<TextLabel*, 2> menuItems_{};
 	Sprite* menuCursor_ = nullptr;
 	int selected_ = 0;

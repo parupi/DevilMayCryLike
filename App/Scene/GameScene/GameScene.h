@@ -30,53 +30,41 @@
 #include "Graphics/Rendering/Sprite/AnimatedSprite.h"
 
 /// <summary>
-/// ゲーム本編のシーンを管理するクラス  
-/// 
-/// プレイヤー・敵・カメラ・ライト・UIなど、  
-/// ゲーム中に動作する主要なオブジェクトの生成・更新・描画処理を統括する。
+/// ゲーム本編のシーンを管理するクラス
 /// </summary>
-class GameScene : public BaseScene
-{
+class GameScene : public BaseScene {
 public:
 	GameScene() = default;
 	~GameScene() = default;
 
 	/// <summary>
-	/// シーンの初期化処理  
-	/// プレイヤー、カメラ、ライト、ステージなど、  
-	/// ゲームプレイに必要な全てのオブジェクトを生成・初期化する。
+	/// 初期化処理
 	/// </summary>
 	void Initialize() override;
 
 	/// <summary>
-	/// シーンの終了処理  
-	/// 使用中のリソースや動的に生成したオブジェクトを解放する。
+	/// 終了処理
 	/// </summary>
 	void Finalize() override;
 
 	/// <summary>
-	/// シーンの更新処理  
-	/// プレイヤーや敵、カメラなどのゲーム進行ロジックを更新する。
+	/// 更新処理
 	/// </summary>
 	void Update() override;
 
 	/// <summary>
-	/// シーンの描画処理  
-	/// 3Dモデル、パーティクル、スプライト、UIなどの描画を行う。
+	/// 描画処理
 	/// </summary>
 	void Draw() override;
 
 	/// <summary>
-	/// オブジェクトの更新の後に呼ばれる。
-	/// アクションガイドはここで更新する（プレイヤーが今フレームの入力を処理した後の状態を出すため。
-	/// Update で出すと1フレーム遅れ、短い受付窓で誤った案内になる）
+	/// オブジェクトの更新の後に呼ばれる
 	/// </summary>
 	void LateUpdate() override;
 
 #ifdef _DEBUG
 	/// <summary>
-	/// デバッグ用更新処理  
-	/// ImGuiを用いたデバッグ描画やパラメータのリアルタイム調整を行う。
+	/// デバッグ用更新処理
 	/// </summary>
 	void DebugUpdate() override;
 #endif // _DEBUG
@@ -85,8 +73,7 @@ public:
 	bool IsTrainingMode() const;
 
 	/// <summary>
-	/// トレーニングの操作。本編では nullptr。
-	/// エディタの Training ウィンドウもここから引く
+	/// トレーニングの操作(本編では nullptr)
 	/// </summary>
 	TrainingController* GetTrainingController() { return training_.get(); }
 
@@ -108,7 +95,7 @@ public:
 	InputContext* GetInputContext() { return inputContext_.get(); }
 
 	TutorialService* GetTutorialService() { return tutorial_.get(); }
-	/// <summary>チュートリアルのスキップ（START 長押し）。チュートリアルの部屋以外では nullptr</summary>
+	/// <summary>チュートリアルのスキップ(チュートリアルの部屋以外では nullptr)</summary>
 	TutorialSkipInput* GetTutorialSkip() { return tutorialSkip_.get(); }
 	TutorialSkipGauge* GetTutorialSkipGauge() { return tutorialSkipGauge_.get(); }
 	// プレイヤーを取得（ステート側からスコア・戦闘状態を引くのに使う）

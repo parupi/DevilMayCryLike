@@ -21,8 +21,7 @@ enum class StickDirection {
 	Any
 };
 
-struct AttackInputCondition
-{
+struct AttackInputCondition {
 	InputButton button = InputButton::None;
 	bool requireLockOn = false;
 	StickDirection stick = StickDirection::None;
@@ -30,8 +29,7 @@ struct AttackInputCondition
 	bool requireCounter = false;
 };
 
-struct AttackNode
-{
+struct AttackNode {
 	std::string name;
 	bool isRootAttack = false;
 	bool isAir = false;
@@ -40,8 +38,7 @@ struct AttackNode
 	std::vector<std::string> nextAttacks;
 };
 
-class PlayerCombat
-{
+class PlayerCombat {
 public:
 	PlayerCombat() = default;
 	~PlayerCombat() = default;
@@ -62,22 +59,16 @@ public:
 	// 攻撃を強制中断する（被弾時など）。コンボも終了扱いになる
 	void InterruptCombat();
 
-	// ======================
-	// コンボの区切り（敵の死亡待ちが見る）
-	// ======================
-	// コンボの途中か。最初の攻撃を出してから、次段へつながらずに終わる・中断されるまで true。
-	// 納刀モーション(Sheathe)はコンボに含めない
+	// コンボの途中か
 	bool IsComboActive() const { return comboActive_; }
-	// 今（または直前）のコンボの通し番号。新しいコンボを始めるたびに増える。
-	// 「死亡待ちに入ったときのコンボが終わったか」を、知らせを受け取らずに番号の比較で判定できる
+	// コンボの通し番号
 	uint32_t GetComboId() const { return comboId_; }
 	// 攻撃を振り終えて、次の技（派生）か納刀モーションを待っている間か
 	bool IsWaitingForNextCombo() const { return waitingForNextCombo_; }
 	// 納刀モーション(Sheathe)か。振り終えた時点で剣は背中に収まっている
 	bool IsSheatheAttack(const PlayerStateAttack& attack) const;
 	/// <summary>
-	/// 納刀モーションの最後の制御点（プレイヤーのローカル空間。回転は度）＝剣を背負ったときの姿勢。
-	/// 攻撃エディタで直せば毎フレーム反映される。納刀モーションが無ければ false で、out は触らない
+	/// 納刀モーションの最後の制御点(剣を背負ったときの姿勢)
 	/// </summary>
 	bool GetSheathePose(Vector3& outPosition, Vector3& outRotation) const;
 	// 攻撃ノードを取得
@@ -90,27 +81,22 @@ public:
 		return currentState_.empty() ? kEmpty : currentState_.back()->GetAttackName();
 	}
 
-	// ======================
-	// カウンター（ジャスト回避の直後だけ出せる攻撃）
-	// ======================
-	// 受付を開く。ジャスト回避の成立時に呼ばれる。クールタイム中は開かない
+	// カウンター
+	// 受付を開く
 	void OpenCounterWindow(float seconds);
 	// 受付中か
 	bool IsCounterWindowOpen() const { return counterWindowTimer_ > 0.0f; }
 
-	// ======================
-	// アクションガイド（ActionGuide）が見る読み取り専用の問い合わせ。
-	// どれも状態を変えない。実際に出すかどうかは従来どおり ExecuteCommand / Update が決める
-	// ======================
-	/// <summary>
-	/// このボタンとスティックの向きで、今ルート攻撃を探したら選ばれるもの（ExecuteCommand と同じ選び方）。無ければ nullptr
-	/// </summary>
+	// アクションガイド用の問い合わせ
+	// <summary>
+	// 今ルート攻撃を探したら選ばれるもの
+	// </summary>
 	const AttackNode* FindRootAttack(InputButton button, const Vector2& stickDir, bool onGround) const;
-	/// <summary>攻撃中にこのボタンを押したときの、別のボタンのルート攻撃による割り込みの扱い</summary>
+	/// <summary>割り込みの扱い</summary>
 	enum class RootOverTiming {
-		NotAllowed, ///< 割り込まない（今の攻撃の派生になる・同じボタンの連打・攻撃中でない）
-		Now,        ///< すぐ割り込む
-		Buffer,     ///< 硬直中なので覚えておき、割り込めるようになったら出す
+		NotAllowed, ///< 割り込まない
+		Now, ///< すぐ割り込む
+		Buffer, ///< 覚えておき、割り込めるようになったら出す
 	};
 	RootOverTiming PeekRootAttackOver(InputButton button) const;
 	// 別のボタンのルート攻撃の先行入力を覚えているか
@@ -122,8 +108,7 @@ public:
 	const PlayerStateAttack* GetCurrentAttackState() const { return currentState_.empty() ? nullptr : currentState_.back(); }
 
 #ifdef _DEBUG
-	// 攻撃グラフと攻撃データはこのクラスの内部表現そのものなので、UIの中身はここに置いたまま。
-	// ただしウィンドウの開閉と描画タイミングは App/Editor/Windows/AttackEditorWindow.cpp が握る
+	// 攻撃エディタ
 	void DrawAttackDataEditorUI();
 	void DrawAttackDerivativeEditorUI();
 	AttackPlayer* GetAttackPlayer() { return attackPlayer_.get(); }
@@ -140,9 +125,7 @@ private:
 	AttackNode LoadAttackNode(const std::string& attackName);
 
 	/// <summary>
-	/// 1つの攻撃のデータと、攻撃グラフの出す条件（派生先以外）を GlobalVariables から読み直す。
-	/// 以前は毎フレーム全攻撃を読み直しており、それだけで Debug の1フレームの 5.7ms を使っていた。
-	/// いまは起動時に1回読み、Debug ではエディタで開いている攻撃と振っている攻撃だけをこれで読み直す
+	/// 1つの攻撃のデータを読み直す
 	/// </summary>
 	void RefreshAttack(const std::string& attackName);
 
@@ -165,8 +148,7 @@ private:
 	// 選択中の攻撃が、今ルート攻撃として出せるかを並べる（出ないときに理由を探すため）
 	void DrawRootAttackCheck(const std::string& attackName);
 	/// <summary>
-	/// 攻撃ごとのアニメーション設定（クリップ・速度・ボーン補正）。
-	/// クリップ名とジョイント名は、プレイヤーのモデルが持っているものから選ばせる
+	/// 攻撃ごとのアニメーション設定
 	/// </summary>
 	void DrawAttackAnimationEditor(const std::string& attackName);
 	/// <summary>当たったときのコントローラーの振動（強さ・長さ・最終段・溜め）</summary>
@@ -175,8 +157,7 @@ private:
 
 private:
 #ifdef _DEBUG
-	// 攻撃エディタがこのフレームに表示した攻撃。次の Update で読み直してから空にする
-	// （エディタを閉じれば読み直しも止まる）
+	// 攻撃エディタがこのフレームに表示した攻撃
 	std::string liveEditAttack_;
 #endif // _DEBUG
 

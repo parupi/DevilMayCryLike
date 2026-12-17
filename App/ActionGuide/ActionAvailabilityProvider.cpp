@@ -11,12 +11,12 @@
 #include <algorithm>
 
 namespace {
-	// 論理入力 ↔ 攻撃のボタン。Y が通常攻撃、X が強攻撃（PlayerInput と同じ割り当て）
+	// 論理入力からボタンへの変換(PlayerInput と同じ割り当て)
 	InputButton ButtonOf(InputAction action) {
 		switch (action) {
-		case InputAction::Attack:       return InputButton::Y;
+		case InputAction::Attack: return InputButton::Y;
 		case InputAction::StrongAttack: return InputButton::X;
-		default:                        return InputButton::None;
+		default: return InputButton::None;
 		}
 	}
 	InputAction ActionOf(InputButton button) {
@@ -25,9 +25,9 @@ namespace {
 
 	StickHint StickOf(StickDirection direction) {
 		switch (direction) {
-		case StickDirection::ToEnemy:       return StickHint::Forward;
+		case StickDirection::ToEnemy: return StickHint::Forward;
 		case StickDirection::AwayFromEnemy: return StickHint::Back;
-		default:                            return StickHint::None;
+		default: return StickHint::None;
 		}
 	}
 
@@ -43,12 +43,10 @@ namespace {
 		});
 	}
 
-	constexpr InputAction kAttackButtons[] = { InputAction::Attack, InputAction::StrongAttack };
+	constexpr InputAction kAttackButtons[] = {InputAction::Attack, InputAction::StrongAttack};
 }
 
-bool PlayerActionAvailability::MakeAttackCandidate(const std::string& attackName, InputAction button,
-	ActionGuideCategory category, ActionGuideCandidate& out) const
-{
+bool PlayerActionAvailability::MakeAttackCandidate(const std::string& attackName, InputAction button, ActionGuideCategory category, ActionGuideCandidate& out) const {
 	const ActionGuideID id = catalog_.GetAttackId(attackName);
 	if (!catalog_.IsVisibleInGuide(id)) return false;
 
@@ -65,17 +63,14 @@ bool PlayerActionAvailability::MakeAttackCandidate(const std::string& attackName
 	return true;
 }
 
-void PlayerActionAvailability::CollectRootAttacks(InputAction button, ActionGuideCategory category,
-	std::vector<ActionGuideCandidate>& out) const
-{
+void PlayerActionAvailability::CollectRootAttacks(InputAction button, ActionGuideCategory category, std::vector<ActionGuideCandidate>& out) const {
 	const PlayerCombat* combat = player_.GetCombat();
 	const InputButton inputButton = ButtonOf(button);
-	// 接地は「このフレームの入力を処理したときの値」を使う（GetOnGround は更新後だと常に false）
+	// 接地はこのフレームの入力を処理したときの値を使う(GetOnGround は更新後だと常に false)
 	const bool onGround = player_.IsGroundedForActions();
 
-	// スティックの向きで変わる技（ロックオン中の 前+攻撃 など）もあるので、
-	// ニュートラル・前・後ろの3通りで実際の選び方（FindRootAttack）に問い合わせる
-	const Vector2 sticks[] = { { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f } };
+	// スティックの向きで変わる技があるので、ニュートラル・前・後ろの3通りで問い合わせる
+	const Vector2 sticks[] = { {0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, -1.0f} };
 	for (const Vector2& stick : sticks) {
 		const AttackNode* node = combat->FindRootAttack(inputButton, stick, onGround);
 		if (!node) continue;
@@ -88,8 +83,7 @@ void PlayerActionAvailability::CollectRootAttacks(InputAction button, ActionGuid
 	}
 }
 
-void PlayerActionAvailability::CollectCandidates(const ActionGuideContext& context, std::vector<ActionGuideCandidate>& out) const
-{
+void PlayerActionAvailability::CollectCandidates(const ActionGuideContext& context, std::vector<ActionGuideCandidate>& out) const {
 	PlayerCombat* combat = player_.GetCombat();
 	if (!combat) return;
 
@@ -101,8 +95,7 @@ void PlayerActionAvailability::CollectCandidates(const ActionGuideContext& conte
 		// 溜め中は「離す」と回避だけ。他のボタンは溜めの最中には効かない
 		if (context.isCharging) {
 			ActionGuideCandidate release;
-			if (MakeAttackCandidate(top->GetAttackName(), ActionOf(topNode.condition.button),
-				ActionGuideCategory::ChargeRelease, release)) {
+			if (MakeAttackCandidate(top->GetAttackName(), ActionOf(topNode.condition.button), ActionGuideCategory::ChargeRelease, release)) {
 				release.binding.gesture = InputGesture::Release;
 				release.binding.stick = StickHint::None;
 				release.binding.withLockOn = false;
@@ -138,7 +131,7 @@ void PlayerActionAvailability::CollectCandidates(const ActionGuideContext& conte
 					continue;
 				}
 
-				// 派生が無いボタンは、別のボタンのルート攻撃で割り込めるか（PlayerCombat::ExecuteCommand と同じ判定）
+				// 派生が無いボタンは、別のボタンのルート攻撃で割り込めるか調べる
 				if (combat->PeekRootAttackOver(inputButton) != PlayerCombat::RootOverTiming::NotAllowed) {
 					CollectRootAttacks(button, ActionGuideCategory::RootInterrupt, out);
 				}
@@ -150,22 +143,20 @@ void PlayerActionAvailability::CollectCandidates(const ActionGuideContext& conte
 		}
 
 		if (settings_.showJump) {
-			out.push_back({ ActionGuideCatalog::kJump, { InputAction::Jump }, ActionGuideCategory::Jump });
+			out.push_back({ ActionGuideCatalog::kJump, {InputAction::Jump}, ActionGuideCategory::Jump });
 		}
 		if (settings_.showLockOn) {
-			out.push_back({ ActionGuideCatalog::kLockOn, { InputAction::LockOn, InputGesture::Hold }, ActionGuideCategory::LockOn });
+			out.push_back({ ActionGuideCatalog::kLockOn, {InputAction::LockOn, InputGesture::Hold}, ActionGuideCategory::LockOn });
 		}
 	}
 
-	// 回避は攻撃中でも割り込める（Player::ExecuteCommand が直接処理する）
+	// 回避は攻撃中でも割り込める
 	if (settings_.showDodge) {
-		out.push_back({ ActionGuideCatalog::kDodge, { InputAction::Dodge }, ActionGuideCategory::Dodge });
+		out.push_back({ ActionGuideCatalog::kDodge, {InputAction::Dodge}, ActionGuideCategory::Dodge });
 	}
 }
 
-ActionAvailability PlayerActionAvailability::Evaluate(const ActionGuideCandidate& candidate,
-	const ActionGuideContext& context, bool& queued) const
-{
+ActionAvailability PlayerActionAvailability::Evaluate(const ActionGuideCandidate& candidate, const ActionGuideContext& context, bool& queued) const {
 	queued = false;
 	PlayerCombat* combat = player_.GetCombat();
 	const PlayerStateAttack* top = combat ? combat->GetCurrentAttackState() : nullptr;
@@ -177,12 +168,12 @@ ActionAvailability PlayerActionAvailability::Evaluate(const ActionGuideCandidate
 
 	case ActionGuideCategory::ComboBranch:
 		if (!top) return ActionAvailability::Unavailable;
-		// Cancel に入っていれば押した瞬間に出る。その前に押すと先行入力として覚え、Cancel に入った瞬間に出る
+		// Cancel に入っていれば押した瞬間に出る。その前に押すと先行入力になる
 		queued = top->HasBufferedInput() && top->GetBufferedButton() == inputButton;
 		return top->IsCancelPhase() ? ActionAvailability::Executable : ActionAvailability::Buffered;
 
 	case ActionGuideCategory::BranchLater:
-		// 受付の後半まで待ってから押すと出る。今押すと別の技（ComboBranch の方）になる
+		// 受付の後半まで待ってから押すと出る
 		return top ? ActionAvailability::Preview : ActionAvailability::Unavailable;
 
 	case ActionGuideCategory::RootInterrupt:
@@ -199,7 +190,7 @@ ActionAvailability PlayerActionAvailability::Evaluate(const ActionGuideCandidate
 
 	case ActionGuideCategory::RootAttack:
 	case ActionGuideCategory::Counter:
-		// 候補を集めた時点で FindRootAttack（実際に出すときの選び方）が選んだもの
+		// 候補を集めた時点で選ばれているので出せる
 		return ActionAvailability::Executable;
 
 	case ActionGuideCategory::Dodge:

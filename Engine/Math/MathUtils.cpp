@@ -1,7 +1,6 @@
 #include "MathUtils.h"
 
-float ToLinear(float srgb)
-{
+float ToLinear(float srgb) {
 	return powf(srgb, 2.2f);
 }
 
@@ -39,8 +38,8 @@ Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspectRatio, float nearClip
 };
 
 Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float bottom, float nearClip, float farClip) {
-	return {2.0f / (right - left),           0,   0, 0, 0, 2.0f / (top - bottom), 0, 0, 0, 0, 1.0f / (farClip - nearClip), 0, (left + right) / (left - right), (top + bottom) / (bottom - top),
-	        nearClip / (nearClip - farClip), 1.0f};
+	return {2.0f / (right - left), 0, 0, 0, 0, 2.0f / (top - bottom), 0, 0, 0, 0, 1.0f / (farClip - nearClip), 0, (left + right) / (left - right), (top + bottom) / (bottom - top),
+			nearClip / (nearClip - farClip), 1.0f};
 };
 
 Matrix4x4 MakeViewPortMatrix(float left, float top, float width, float height, float minDepth, float maxDepth) {
@@ -49,36 +48,36 @@ Matrix4x4 MakeViewPortMatrix(float left, float top, float width, float height, f
 Vector3 Cross(const Vector3& v1, const Vector3& v2) { return {v1.y * v2.z - v1.z * v2.y, v1.z * v2.x - v1.x * v2.z, v1.x * v2.y - v1.y * v2.x}; };
 
 Matrix4x4 LookAt(const Vector3& eye, const Vector3& target, const Vector3& up) {
-	Vector3 zaxis = Normalize(target - eye);     // forward
+	Vector3 zaxis = Normalize(target - eye); // forward
 	Vector3 xaxis = Normalize(Cross(up, zaxis)); // right
-	Vector3 yaxis = Cross(zaxis, xaxis);         // up
+	Vector3 yaxis = Cross(zaxis, xaxis); // up
 
 	Matrix4x4 result = {
-	    xaxis.x,
-	    yaxis.x,
-	    zaxis.x,
-	    0,
-	    xaxis.y,
-	    yaxis.y,
-	    zaxis.y,
-	    0,
-	    xaxis.z,
-	    yaxis.z,
-	    zaxis.z,
-	    0,
-	    -(xaxis.x * eye.x + xaxis.y * eye.y + xaxis.z * eye.z),
-	    -(yaxis.x * eye.x + yaxis.y * eye.y + yaxis.z * eye.z),
-	    -(zaxis.x * eye.x + zaxis.y * eye.y + zaxis.z * eye.z),
-	    1};
+		xaxis.x,
+		yaxis.x,
+		zaxis.x,
+		0,
+		xaxis.y,
+		yaxis.y,
+		zaxis.y,
+		0,
+		xaxis.z,
+		yaxis.z,
+		zaxis.z,
+		0,
+		-(xaxis.x * eye.x + xaxis.y * eye.y + xaxis.z * eye.z),
+		-(yaxis.x * eye.x + yaxis.y * eye.y + yaxis.z * eye.z),
+		-(zaxis.x * eye.x + zaxis.y * eye.y + zaxis.z * eye.z),
+		1};
 
 	return result;
 }
 
 Vector3 TransformNormal(const Vector3& v, const Matrix4x4& m) {
 	Vector3 result{
-	    v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
-	    v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
-	    v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2],
+		v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
+		v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
+		v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2],
 	};
 	return result;
 }
@@ -91,15 +90,14 @@ Vector3 ExtractTranslation(const Matrix4x4& matrix) {
 	return translation;
 }
 
-Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to)
-{
+Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to) {
 	Vector3 fromNorm = Normalize(from);
 	Vector3 toNorm = Normalize(to);
 
 	// 回転軸を計算
 	Vector3 axis = Cross(fromNorm, toNorm);
-	float sinAngle = std::sqrt(Dot(axis, axis));  // 軸の長さは sin(角度) と等しい
-	float cosAngle = Dot(fromNorm, toNorm);       // 内積は cos(角度) と等しい
+	float sinAngle = std::sqrt(Dot(axis, axis)); // 軸の長さは sin(角度) と等しい
+	float cosAngle = Dot(fromNorm, toNorm); // 内積は cos(角度) と等しい
 
 	// 特殊ケース: ベクトルがほぼ一致する場合（回転不要）
 	if (sinAngle < 1e-6f) {
@@ -109,12 +107,11 @@ Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to)
 	// 特殊ケース: 180度の回転（ベクトルが正反対の場合）
 	if (cosAngle < -1.0f + 1e-6f) {
 		// 例えば (1,0,0) を (0,1,0) にマッピングするような任意の軸が必要
-		axis = std::abs(fromNorm.x) > 0.9f ? Vector3{ 0, 1, 0 } : Vector3{ 1, 0, 0 };
+		axis = std::abs(fromNorm.x) > 0.9f ? Vector3{0, 1, 0} : Vector3{1, 0, 0};
 		axis = Normalize(Cross(fromNorm, axis));
 		sinAngle = 1.0f;
 		cosAngle = -1.0f;
-	}
-	else {
+	} else {
 		// 軸を正規化
 		axis = Normalize(axis);
 	}
@@ -147,8 +144,7 @@ Matrix4x4 DirectionToDirection(const Vector3& from, const Vector3& to)
 	return rotationMatrix;
 }
 
-Vector3 MatrixToEulerYXZ(const Matrix4x4& m)
-{
+Vector3 MatrixToEulerYXZ(const Matrix4x4& m) {
 	Vector3 euler{};
 
 	// YXZの順序（Z+が前提）
@@ -191,10 +187,5 @@ Vector3 CatmullRomSpline(const std::vector<Vector3>& points, float t) {
 	const Vector3& p3 = points[segment + 3];
 
 	// 通常のCatmull-Rom補間
-	return 0.5f * (
-		(2.0f * p1) +
-		(-p0 + p2) * localT +
-		(2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * (localT * localT) +
-		(-p0 + 3.0f * p1 - 3.0f * p2 + p3) * (localT * localT * localT)
-		);
+	return 0.5f * ((2.0f * p1) + (-p0 + p2) * localT + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * (localT * localT) + (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * (localT * localT * localT));
 }

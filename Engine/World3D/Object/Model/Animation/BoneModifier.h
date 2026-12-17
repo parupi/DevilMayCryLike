@@ -6,7 +6,7 @@
 #include "Skeleton.h"
 
 /// <summary>
-/// 補正1つぶん。「どのボーンを・どれだけ・どの空間で回すか」だけを持つ
+/// 補正1つぶん
 /// </summary>
 struct BoneRotationEntry {
 	std::string jointName;
@@ -17,32 +17,19 @@ struct BoneRotationEntry {
 };
 
 /// <summary>
-/// アニメーションが作ったポーズの上から、名前で指定したボーンへ回転を足す。
-///
-/// 使いどころは「1本しかない斬りクリップを、技ごとに違う振りに見せる」こと。
-/// クリップを作り足さずに、腕を上げる・体をひねる・剣先を敵へ向けるといった差を付けられる。
-///
-/// SkinnedInstance が1つ持っていて、AnimationPlayer がポーズを作った後・
-/// 行列パレットへ書き込む前に Apply される。ゲーム側は毎フレーム
-/// Clear() してから必要なぶんだけ Set すればよい（登録は使い捨てで構わない）。
-///
-/// ウェイトは「補正なし → 補正あり」の Slerp で掛ける。
-/// アニメーションの回転との Slerp にすると、触っていない軸まで補正側へ引っぱられる。
+/// アニメーションが作ったポーズの上から、名前で指定したボーンへ回転を足す
 /// </summary>
-class BoneModifier
-{
+class BoneModifier {
 public:
 	/// <summary>
 	/// 補正を登録する。同じボーン名がすでにあれば上書きする
 	/// </summary>
-	void Set(const std::string& jointName, const Quaternion& rotation,
-		float weight = 1.0f, BoneRotationSpace space = BoneRotationSpace::Local);
+	void Set(const std::string& jointName, const Quaternion& rotation, float weight = 1.0f, BoneRotationSpace space = BoneRotationSpace::Local);
 
 	/// <summary>
-	/// オイラー角[度]で登録する。エディタや攻撃データからはこちらを使う
+	/// オイラー角[度]で登録する
 	/// </summary>
-	void SetEuler(const std::string& jointName, const Vector3& degrees,
-		float weight = 1.0f, BoneRotationSpace space = BoneRotationSpace::Local);
+	void SetEuler(const std::string& jointName, const Vector3& degrees, float weight = 1.0f, BoneRotationSpace space = BoneRotationSpace::Local);
 
 	void Remove(const std::string& jointName);
 	void Clear() { entries_.clear(); }
@@ -53,15 +40,13 @@ public:
 	bool IsEnabled() const { return enabled_; }
 
 	/// <summary>
-	/// 全体に掛かる倍率。攻撃の出入りで補正を滑らかに効かせるのに使う
+	/// 全体に掛かる倍率
 	/// </summary>
 	void SetGlobalWeight(float weight) { globalWeight_ = weight; }
 	float GetGlobalWeight() const { return globalWeight_; }
 
 	/// <summary>
-	/// スケルトンへ適用する。ローカル回転しか触らないので、
-	/// 呼んだ側が最後に Skeleton::Update() を回すこと。
-	/// 1つでも適用したら true を返す
+	/// スケルトンへ適用する(呼んだ側が最後に Skeleton::Update() を回すこと)
 	/// </summary>
 	bool Apply(Skeleton& skeleton) const;
 

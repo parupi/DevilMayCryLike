@@ -18,112 +18,102 @@
 
 namespace {
 
-constexpr const char* kGroup = ActionGuideSettings::kGroupName;
+	constexpr const char* kGroup = ActionGuideSettings::kGroupName;
 
-GlobalVariables& Global() { return GlobalVariables::GetInstance(); }
+	GlobalVariables& Global() { return GlobalVariables::GetInstance(); }
 
-// GlobalVariables の値を直接いじる。GameScene が毎フレーム Apply() で読み直すので、その場で画面に効く
-void DragFloatParam(const char* label, const char* key, float speed, float min, float max, const char* format = "%.1f")
-{
-	ImGui::DragFloat(label, &Global().GetValueRef<float>(kGroup, key), speed, min, max, format);
-}
-
-void StringParam(const char* label, const char* key)
-{
-	std::string& value = Global().GetValueRef<std::string>(kGroup, key);
-	char buffer[128] = {};
-	strncpy_s(buffer, value.c_str(), sizeof(buffer) - 1);
-	if (ImGui::InputText(label, buffer, sizeof(buffer))) {
-		value = buffer;
-	}
-}
-
-const char* AvailabilityLabel(ActionAvailability availability)
-{
-	switch (availability) {
-	case ActionAvailability::Executable: return "Executable";
-	case ActionAvailability::Buffered:   return "Buffered";
-	case ActionAvailability::Preview:    return "Preview";
-	default:                             return "Unavailable";
-	}
-}
-
-ImVec4 AvailabilityColor(ActionAvailability availability)
-{
-	switch (availability) {
-	case ActionAvailability::Executable: return { 0.55f, 0.95f, 0.55f, 1.0f };
-	case ActionAvailability::Buffered:   return { 0.95f, 0.85f, 0.45f, 1.0f };
-	case ActionAvailability::Preview:    return { 0.6f, 0.6f, 0.6f, 1.0f };
-	default:                             return { 0.9f, 0.4f, 0.4f, 1.0f };
-	}
-}
-
-// 入力の組み合わせを1行の文字にする（例: "RB + ↑ + Y [長押し]"）
-std::string BindingText(const InputBinding& binding, bool usePad)
-{
-	ActionGuideSettings words;
-	words.Apply();
-	std::string text = InputIconProvider::PrefixText(binding, usePad) + InputIconProvider::Resolve(binding.action, usePad).text;
-	const std::string gesture = InputIconProvider::GestureText(binding, words);
-	if (!gesture.empty()) text += " [" + gesture + "]";
-	return text;
-}
-
-void DrawLiveView()
-{
-	const ActionGuideSystem* system = ActionGuideSystem::GetCurrent();
-	if (!system) {
-		ImGui::TextDisabled("ゲーム中のシーンではないので、ガイドは動いていません");
-		return;
+	// GlobalVariables の値を直接いじる(毎フレーム読み直されるのでその場で効く)
+	void DragFloatParam(const char* label, const char* key, float speed, float min, float max, const char* format = "%.1f") {
+		ImGui::DragFloat(label, &Global().GetValueRef<float>(kGroup, key), speed, min, max, format);
 	}
 
-	const ActionGuideContext& context = system->GetLastContext();
-	ImGui::Text("State : %s   Attack : %s%s", context.state.empty() ? "-" : context.state.c_str(),
-		context.currentAttack.empty() ? "-" : context.currentAttack.c_str(), context.isCharging ? " (溜め中)" : "");
-	ImGui::Text("接地 %s / ロックオン %s / 戦闘中 %s / カウンター受付 %s",
-		context.isGrounded ? "○" : "-", context.isLockOn ? "○" : "-",
-		context.isInBattle ? "○" : "-", context.counterWindowOpen ? "○" : "-");
-
-	const char* hidden = system->GetHiddenReason();
-	if (hidden[0] != '\0') {
-		ImGui::TextColored({ 0.9f, 0.6f, 0.4f, 1.0f }, "非表示 : %s", hidden);
-		return;
-	}
-
-	const bool usePad = InputIconProvider::UsePad();
-	const ActionGuideViewModel& viewModel = system->GetViewModel();
-	if (ImGui::BeginTable("##ActionGuideLive", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
-		ImGui::TableSetupColumn("可否");
-		ImGui::TableSetupColumn("入力");
-		ImGui::TableSetupColumn("名前", ImGuiTableColumnFlags_WidthStretch);
-		ImGui::TableSetupColumn("優先度");
-		ImGui::TableSetupColumn("ID");
-		ImGui::TableHeadersRow();
-		for (const ActionGuideEntry& entry : viewModel.entries) {
-			ImGui::TableNextRow();
-			ImGui::TableNextColumn();
-			ImGui::TextColored(AvailabilityColor(entry.availability), "%s%s",
-				AvailabilityLabel(entry.availability), entry.queued ? " ●" : "");
-			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(BindingText(entry.binding, usePad).c_str());
-			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(entry.displayName.c_str());
-			ImGui::TableNextColumn();
-			ImGui::Text("%d", entry.priority);
-			ImGui::TableNextColumn();
-			ImGui::Text("%u", entry.id);
+	void StringParam(const char* label, const char* key) {
+		std::string& value = Global().GetValueRef<std::string>(kGroup, key);
+		char buffer[128] = {};
+		strncpy_s(buffer, value.c_str(), sizeof(buffer) - 1);
+		if (ImGui::InputText(label, buffer, sizeof(buffer))) {
+			value = buffer;
 		}
-		ImGui::EndTable();
 	}
-	if (viewModel.entries.empty()) {
-		ImGui::TextDisabled("(今出せる行動はありません)");
+
+	const char* AvailabilityLabel(ActionAvailability availability) {
+		switch (availability) {
+		case ActionAvailability::Executable: return "Executable";
+		case ActionAvailability::Buffered: return "Buffered";
+		case ActionAvailability::Preview: return "Preview";
+		default: return "Unavailable";
+		}
 	}
+
+	ImVec4 AvailabilityColor(ActionAvailability availability) {
+		switch (availability) {
+		case ActionAvailability::Executable: return {0.55f, 0.95f, 0.55f, 1.0f};
+		case ActionAvailability::Buffered: return {0.95f, 0.85f, 0.45f, 1.0f};
+		case ActionAvailability::Preview: return {0.6f, 0.6f, 0.6f, 1.0f};
+		default: return {0.9f, 0.4f, 0.4f, 1.0f};
+		}
+	}
+
+	// 入力の組み合わせを1行の文字にする（例: "RB + ↑ + Y [長押し]"）
+	std::string BindingText(const InputBinding& binding, bool usePad) {
+		ActionGuideSettings words;
+		words.Apply();
+		std::string text = InputIconProvider::PrefixText(binding, usePad) + InputIconProvider::Resolve(binding.action, usePad).text;
+		const std::string gesture = InputIconProvider::GestureText(binding, words);
+		if (!gesture.empty()) text += " [" + gesture + "]";
+		return text;
+	}
+
+	void DrawLiveView() {
+		const ActionGuideSystem* system = ActionGuideSystem::GetCurrent();
+		if (!system) {
+			ImGui::TextDisabled("ゲーム中のシーンではないので、ガイドは動いていません");
+			return;
+		}
+
+		const ActionGuideContext& context = system->GetLastContext();
+		ImGui::Text("State : %s   Attack : %s%s", context.state.empty() ? "-" : context.state.c_str(),
+			context.currentAttack.empty() ? "-" : context.currentAttack.c_str(), context.isCharging ? " (溜め中)" : "");
+		ImGui::Text("接地 %s / ロックオン %s / 戦闘中 %s / カウンター受付 %s", context.isGrounded ? "○" : "-", context.isLockOn ? "○" : "-", context.isInBattle ? "○" : "-", context.counterWindowOpen ? "○" : "-");
+
+		const char* hidden = system->GetHiddenReason();
+		if (hidden[0] != '\0') {
+			ImGui::TextColored({0.9f, 0.6f, 0.4f, 1.0f}, "非表示 : %s", hidden);
+			return;
+		}
+
+		const bool usePad = InputIconProvider::UsePad();
+		const ActionGuideViewModel& viewModel = system->GetViewModel();
+		if (ImGui::BeginTable("##ActionGuideLive", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit)) {
+			ImGui::TableSetupColumn("可否");
+			ImGui::TableSetupColumn("入力");
+			ImGui::TableSetupColumn("名前", ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableSetupColumn("優先度");
+			ImGui::TableSetupColumn("ID");
+			ImGui::TableHeadersRow();
+			for (const ActionGuideEntry& entry : viewModel.entries) {
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				ImGui::TextColored(AvailabilityColor(entry.availability), "%s%s", AvailabilityLabel(entry.availability), entry.queued ? " ●" : "");
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(BindingText(entry.binding, usePad).c_str());
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(entry.displayName.c_str());
+				ImGui::TableNextColumn();
+				ImGui::Text("%d", entry.priority);
+				ImGui::TableNextColumn();
+				ImGui::Text("%u", entry.id);
+			}
+			ImGui::EndTable();
+		}
+		if (viewModel.entries.empty()) {
+			ImGui::TextDisabled("(今出せる行動はありません)");
+		}
+	}
+
 }
 
-} // namespace
-
-void AppEditor::DrawActionGuideWindow()
-{
+void AppEditor::DrawActionGuideWindow() {
 	if (!EditorWindow::Begin("Action Guide", EditorWindow::Category::kGame)) {
 		return;
 	}
@@ -134,16 +124,16 @@ void AppEditor::DrawActionGuideWindow()
 		settings.RegisterAndLoad();
 	}
 
-	// ── 今の表示 ──
+	// 今の表示
 	if (ImGui::CollapsingHeader("今の表示（デバッグ）", ImGuiTreeNodeFlags_DefaultOpen)) {
 		DrawLiveView();
 	}
 
-	// ── いつ出すか（OPTION と同じ値） ──
+	// いつ出すか（OPTION と同じ値）
 	{
 		GameSettings& gameSettings = GameSettings::GetInstance();
 		int32_t mode = gameSettings.GetActionGuideMode();
-		const char* modes[] = { "OFF", "戦闘中のみ", "常に" };
+		const char* modes[] = {"OFF", "戦闘中のみ", "常に"};
 		if (ImGui::Combo("表示モード（OPTION と共通）", &mode, modes, IM_ARRAYSIZE(modes))) {
 			gameSettings.SetActionGuideMode(mode);
 			gameSettings.Save();

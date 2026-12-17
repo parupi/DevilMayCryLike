@@ -20,9 +20,7 @@
 #include "GameObject/Light/StagePointLight.h"
 #include "GameObject/Light/StageSpotLight.h"
 
-// ---------------------------------------------------------------------------
 // helpers
-// ---------------------------------------------------------------------------
 
 bool SceneBuilder::IsEvent(const SceneObject& obj) {
 	return obj.className.rfind("Event_", 0) == 0;
@@ -37,9 +35,7 @@ void SceneBuilder::ApplyTransform(WorldTransform* transform, const SceneObject& 
 
 void SceneBuilder::ApplyCollider(Object3d* object, const std::string& name, const ColliderInfo& col) {
 	if (col.shape == ColliderShape::OBB) {
-		// 回転しても正しく機能するようOBBコライダーとして生成する。
-		// スケールは OBBCollider::Update() がオーナーの WorldTransform から自動で掛けるので
-		// ここでは掛けない
+		// OBBコライダーとして生成する(スケールは OBBCollider::Update() が掛けるのでここでは掛けない)
 		auto collider = std::make_unique<OBBCollider>(name);
 		OBBData data;
 		data.offset = col.offset;
@@ -63,9 +59,7 @@ void SceneBuilder::ApplyCollider(Object3d* object, const std::string& name, cons
 	}
 }
 
-// ---------------------------------------------------------------------------
 // public entry point
-// ---------------------------------------------------------------------------
 
 void SceneBuilder::BuildScene(const std::vector<SceneObject>& sceneObjects) {
 	std::vector<SceneObject> pendingEvents;
@@ -81,9 +75,7 @@ void SceneBuilder::BuildScene(const std::vector<SceneObject>& sceneObjects) {
 	}
 }
 
-// ---------------------------------------------------------------------------
 // private builders
-// ---------------------------------------------------------------------------
 
 void SceneBuilder::BuildObject(const SceneObject& sceneObj, std::vector<SceneObject>& outPendingEvents) {
 	if (IsEvent(sceneObj)) {
@@ -142,8 +134,7 @@ void SceneBuilder::BuildObject(const SceneObject& sceneObj, std::vector<SceneObj
 
 	object->Initialize();
 
-	// Ground / Prop は Initialize() の中でレンダラーを作るが、
-	// 素の Object3d は作らない。エディタでモデルを貼ったものはここで復元する
+	// エディタでモデルを貼ったものはここで復元する
 	if (object->GetRenderers().empty() && !object->GetModelName().empty()) {
 		const std::string& modelName = object->GetModelName();
 		ModelManager::GetInstance().LoadModel(modelName);
@@ -174,8 +165,7 @@ void SceneBuilder::BuildEvent(const SceneObject& sceneObj) {
 			auto* spawnEvent = dynamic_cast<EnemySpawnEvent*>(eventObject);
 			if (spawnEvent) {
 				for (const auto& targetName : info.targets) {
-					auto* enemy = dynamic_cast<Enemy*>(
-						Object3dManager::GetInstance().FindObject(targetName));
+					auto* enemy = dynamic_cast<Enemy*>(Object3dManager::GetInstance().FindObject(targetName));
 					if (enemy) {
 						enemy->SetActive(false);
 						spawnEvent->AddEnemy(enemy);
@@ -186,8 +176,7 @@ void SceneBuilder::BuildEvent(const SceneObject& sceneObj) {
 			auto* clearEvent = dynamic_cast<ClearEvent*>(eventObject);
 			if (clearEvent) {
 				for (const auto& targetName : info.targets) {
-					auto* enemy = dynamic_cast<Enemy*>(
-						Object3dManager::GetInstance().FindObject(targetName));
+					auto* enemy = dynamic_cast<Enemy*>(Object3dManager::GetInstance().FindObject(targetName));
 					if (enemy) {
 						clearEvent->AddTargetEnemy(enemy);
 					}
@@ -197,8 +186,7 @@ void SceneBuilder::BuildEvent(const SceneObject& sceneObj) {
 			auto* battleEvent = dynamic_cast<ForceBattleEvent*>(eventObject);
 			if (battleEvent) {
 				for (const auto& targetName : info.targets) {
-					auto* enemy = dynamic_cast<Enemy*>(
-						Object3dManager::GetInstance().FindObject(targetName));
+					auto* enemy = dynamic_cast<Enemy*>(Object3dManager::GetInstance().FindObject(targetName));
 					if (enemy) {
 						enemy->SetActive(false); // 発動まで待機させる
 						battleEvent->AddEnemy(enemy);
@@ -209,8 +197,7 @@ void SceneBuilder::BuildEvent(const SceneObject& sceneObj) {
 			auto* bossEvent = dynamic_cast<BossSpawnEvent*>(eventObject);
 			if (bossEvent && !info.targets.empty()) {
 				const std::string& bossName = info.targets.front();
-				auto* boss = dynamic_cast<Enemy*>(
-					Object3dManager::GetInstance().FindObject(bossName));
+				auto* boss = dynamic_cast<Enemy*>(Object3dManager::GetInstance().FindObject(bossName));
 				if (boss) {
 					boss->SetActive(false); // 発動まで待機させる
 					bossEvent->SetBossName(bossName);

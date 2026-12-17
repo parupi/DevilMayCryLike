@@ -36,8 +36,6 @@ void EditScene::Initialize() {
 
 	// スキニングの動作確認用。Warriorは5メッシュ／14クリップあるので複数メッシュのスキンクラスタも通る
 	ModelManager::GetInstance().LoadSkinnedModel("Warrior");
-	// （PlayerBody / PlayerHead / PlayerLeftArm / PlayerRightArm はモデルごと削除されたので先読みも削除。
-	//   このシーンでは使っておらず、Player は自分で Player::kModelName を読む）
 	ModelManager::GetInstance().LoadModel("weapon");
 	ModelManager::GetInstance().LoadModel("Cube");
 	ModelManager::GetInstance().LoadModel("suzannu");
@@ -95,18 +93,12 @@ void EditScene::Update() {
 	UpdateSkinTest();
 }
 
-// --- スキンモデルの動作確認 ---
-// 同じ Warrior から2体作り、Phase2の分離とPhase3の4機能をまとめて動かす。
-//   A: 走りながら上半身だけ斬る（レイヤー）＋ 手のボーンに剣を追従
-//   B: ルートモーションで前進 ＋ アニメーションイベントで発光
-// Deferredのまま（既定）で置いているので、GBufferと影に出ることも同時に確認できる
+// スキンモデルの動作確認
 void EditScene::InitializeSkinTest() {
 	auto* warrior = dynamic_cast<SkinnedModel*>(ModelManager::GetInstance().FindModel("Warrior"));
 	if (!warrior) return;
 
-	// 転がりの接地タイミングにイベントを置く。
-	// 本来は Resource/Models/Warrior/Warrior.anim.json に書けるが、ここではコードから登録している
-	// .anim.json から既に読めていれば触らない。両方から足すと二重に発火する
+	// 転がりの接地タイミングにイベントを置く(.anim.json から読めていれば触らない。二重に発火するため)
 	AnimationClipSet* clips = warrior->GetClipSetMutable();
 	auto addDefaultEvents = [clips](const char* clipName, float first, float second, const char* tag) {
 		const std::vector<AnimationEvent>* existing = clips->GetEventsMutable(clipName);
@@ -151,17 +143,14 @@ void EditScene::InitializeSkinTest() {
 		player->PlayLayer("Sword_Attack", "Torso", true, 0.2f);
 	}
 
-	// B: ルートモーションを抜き取って、その分だけオブジェクトを前へ動かす。
-	// このモデルの Run/Walk は完全にインプレース（Root にも Hips にも移動キーが無い）ので、
-	// 実際に前進が入っている Roll を使う。抜き取る先も移動を持つ Body になる
+	// ルートモーションを抜き取って前へ動かす
 	if (auto* instance = skinRendererB_->GetSkinnedInstance()) {
 		AnimationPlayer* player = instance->GetPlayer();
 		player->Play("Roll", true, 0.0f);
 		player->SetRootMotionJoint("Body");
 	}
 
-	// A の右手（Weapon.R）に剣を追従させる。
-	// 追従側の親はオブジェクトのトランスフォームではなく「レンダラーのトランスフォーム」であること
+	// 右手に剣を追従させる(親はレンダラーのトランスフォームにすること)
 	RendererManager::GetInstance().AddRenderer(std::make_unique<ModelRenderer>("AttachedSword", "Sword"));
 	BaseRenderer* swordRenderer = RendererManager::GetInstance().FindRender("AttachedSword");
 
@@ -178,8 +167,7 @@ void EditScene::InitializeSkinTest() {
 void EditScene::UpdateSkinTest() {
 	const float deltaTime = TimeManager::GetGameDelta();
 
-	// ボーン追従。シーン更新はオブジェクト更新より前に走るので、ここで入れる行列は
-	// 1フレーム前のポーズになる。実際のゲームでは武器自身の Update（＝親の更新後）で呼ぶこと
+	// ボーン追従(ここで入れる行列は1フレーム前のポーズになる)
 	if (swordAttachment_ && attachedSword_) {
 		swordAttachment_->Apply(attachedSword_->GetWorldTransform());
 	}
@@ -190,7 +178,7 @@ void EditScene::UpdateSkinTest() {
 	if (!instance) return;
 	AnimationPlayer* player = instance->GetPlayer();
 
-	// ルートモーションぶんだけ実際に前進させる。
+	// ルートモーションぶんだけ実際に前進させる
 	// 一定以上進んだら戻して、画面から出ていかないようにしている
 	const Vector3 rootDelta = player->ConsumeRootMotion();
 	Vector3& translation = skinObjectB_->GetWorldTransform()->GetTranslation();
@@ -212,7 +200,5 @@ void EditScene::Draw() {
 
 #ifdef _DEBUG
 void EditScene::DebugUpdate() {
-	// エディタのウィンドウは App/Editor/ 側が Editor::AddWindowDrawer で登録している。
-	// オブジェクトの中身は Hierarchy / Inspector から触れるので、ここでは何もしない
 }
 #endif // DEBUG

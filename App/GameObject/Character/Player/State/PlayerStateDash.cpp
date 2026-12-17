@@ -5,7 +5,7 @@
 #include <cmath>
 
 namespace {
-	// current を target へ、1フレームで maxRadians までの範囲で回す（水平のみ・単位ベクトル前提）
+	// current を target へ maxRadians までの範囲で回す
 	Vector3 RotateTowards(const Vector3& current, const Vector3& target, float maxRadians) {
 		const float dot = std::clamp(current.x * target.x + current.z * target.z, -1.0f, 1.0f);
 		const float angle = std::acos(dot);
@@ -36,7 +36,7 @@ void PlayerStateDash::Enter(Player& player) {
 	velocity = runtime.direction * params.dashSpeed;
 	velocity.y = player.GetOnGround() ? 0.0f : fallSpeed;
 
-	player.GetAcceleration() = { 0.0f, 0.0f, 0.0f };
+	player.GetAcceleration() = {0.0f, 0.0f, 0.0f};
 
 	player.OnDashStart();
 }
@@ -47,15 +47,13 @@ void PlayerStateDash::Update(Player& player, float deltaTime) {
 
 	elapsed_ += deltaTime;
 
-	// 地面から離れたら空中状態へ（段差から飛び出した場合）。
-	// 速度を組み立てる前に抜けておく。Air 側が自分で速度と重力を設定する
+	// 地面から離れたら空中状態へ
 	if (!player.GetOnGround()) {
 		player.ChangeState("Air");
 		return;
 	}
 
-	// スティックが入っていれば進行方向を少しずつそちらへ寄せる。
-	// 回避と違って曲がれるようにしておかないと、ダッシュが移動手段として使えない
+	// スティックの方向へ少しずつ曲げる
 	const Vector3 inputDir = player.GetMoveDirection();
 	if (Length(inputDir) > 0.01f) {
 		noInputTime_ = 0.0f;
@@ -83,12 +81,11 @@ void PlayerStateDash::Exit(Player& player) {
 	Vector3& velocity = player.GetVelocity();
 	velocity.x = 0.0f;
 	velocity.z = 0.0f;
-	player.GetAcceleration() = { 0.0f, 0.0f, 0.0f };
+	player.GetAcceleration() = {0.0f, 0.0f, 0.0f};
 }
 
 void PlayerStateDash::ExecuteCommand(Player& player, const PlayerCommand& command) {
-	// ジャンプでキャンセルできる。
-	// 攻撃と回避は Player::ExecuteCommand が先に拾ってこのステートを畳むので、ここには来ない
+	// ジャンプでキャンセルできる
 	if (command.action == PlayerAction::Jump && CanJump()) {
 		player.ChangeState("Jump");
 		return;

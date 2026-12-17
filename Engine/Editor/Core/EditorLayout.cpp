@@ -7,82 +7,73 @@
 
 namespace {
 
-// 登録順にLayoutメニューへ並ぶ。先頭はエンジン標準（「配置をリセット」の飛び先）
-std::vector<Editor::LayoutPreset> g_presets;
+	// 登録順にLayoutメニューへ並ぶ。先頭はエンジン標準（「配置をリセット」の飛び先）
+	std::vector<Editor::LayoutPreset> g_presets;
 
-// 予約中のプリセット。-1 なら何もしない
-int g_pendingPreset = -1;
+	// 予約中のプリセット。-1 なら何もしない
+	int g_pendingPreset = -1;
 
-// 指定ノードへウィンドウ群をドッキングし、まとめて表示状態にする。
-// DockBuilderDockWindow はまだ存在しないウィンドウにも予約できるので、
-// そのシーンに出てこないウィンドウが混じっていても問題ない
-void DockAll(const std::vector<std::string>& windows, ImGuiID nodeId)
-{
-	for (const std::string& name : windows) {
-		ImGui::DockBuilderDockWindow(name.c_str(), nodeId);
-		EditorWindow::SetVisible(name.c_str(), true);
+	// 指定ノードへウィンドウ群をドッキングする
+	void DockAll(const std::vector<std::string>& windows, ImGuiID nodeId) {
+		for (const std::string& name : windows) {
+			ImGui::DockBuilderDockWindow(name.c_str(), nodeId);
+			EditorWindow::SetVisible(name.c_str(), true);
+		}
 	}
+
 }
 
-} // namespace
-
-void Editor::AddLayoutPreset(LayoutPreset preset)
-{
+void Editor::AddLayoutPreset(LayoutPreset preset) {
 	g_presets.push_back(std::move(preset));
 }
 
-void EditorLayout::RegisterBuiltinPresets()
-{
-	// エンジンだけで完結する配置。
-	// アプリ固有のプリセット（バトル調整・カメラ調整など）は App 側から
-	// Editor::AddLayoutPreset() で足すこと。エンジンはアプリのウィンドウ名を知らない
+void EditorLayout::RegisterBuiltinPresets() {
+	// エンジンだけで完結する配置
 	Editor::AddLayoutPreset({
 		"標準",
-		{ "Game" },
-		{ "Hierarchy" },
-		{ "Inspector", "Light Manager" },
-		{ "Debug Log", "TimeManager", "DeltaTime" },
+		{"Game"},
+		{"Hierarchy"},
+		{"Inspector", "Light Manager"},
+		{"Debug Log", "TimeManager", "DeltaTime"},
 		0.18f, 0.24f, 0.26f,
 		});
 
 	Editor::AddLayoutPreset({
 		"アセット",
-		{ "Game" },
-		{ "Hierarchy" },
-		{ "Inspector" },
-		{ "Asset Browser", "Audio", "Debug Log" },
+		{"Game"},
+		{"Hierarchy"},
+		{"Inspector"},
+		{"Asset Browser", "Audio", "Debug Log"},
 		0.18f, 0.24f, 0.34f,
 		});
 
 	Editor::AddLayoutPreset({
 		"描画・ライト",
-		{ "Game" },
-		{ "Hierarchy" },
-		{ "Render", "Light Manager", "Camera" },
-		{ "Shadow Map (CSM)", "Profiler", "Debug Log" },
+		{"Game"},
+		{"Hierarchy"},
+		{"Render", "Light Manager", "Camera"},
+		{"Shadow Map (CSM)", "Profiler", "Debug Log"},
 		0.16f, 0.26f, 0.30f,
 		});
 
 	Editor::AddLayoutPreset({
 		"VFX作業",
-		{ "Game" },
-		{ "Particle Groups" },
-		{ "Emitters", "VFX" },
-		{ "Particle Node Graph", "Debug Log" },
+		{"Game"},
+		{"Particle Groups"},
+		{"Emitters", "VFX"},
+		{"Particle Node Graph", "Debug Log"},
 		0.18f, 0.26f, 0.38f,
 		});
 }
 
-void EditorLayout::RequestPreset(int index)
-{
+void EditorLayout::RequestPreset(int index) {
 	if (index < 0 || index >= static_cast<int>(g_presets.size())) {
 		return;
 	}
 	g_pendingPreset = index;
 }
 
-void EditorLayout::ApplyPendingPreset(ImGuiID dockspaceId)
-{
+void EditorLayout::ApplyPendingPreset(ImGuiID dockspaceId) {
 	if (g_pendingPreset < 0 || g_pendingPreset >= static_cast<int>(g_presets.size())) {
 		g_pendingPreset = -1;
 		return;
@@ -127,8 +118,7 @@ void EditorLayout::ApplyPendingPreset(ImGuiID dockspaceId)
 	ImGui::DockBuilderFinish(dockspaceId);
 }
 
-void EditorLayout::DrawMenu()
-{
+void EditorLayout::DrawMenu() {
 	if (g_presets.empty()) {
 		ImGui::TextDisabled("(プリセットが登録されていません)");
 		return;

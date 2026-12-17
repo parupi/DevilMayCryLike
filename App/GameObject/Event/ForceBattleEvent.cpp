@@ -2,14 +2,12 @@
 #include "GameObject/Character/Player/Player.h"
 #include <World3D/Collider/OBBCollider.h>
 
-ForceBattleEvent::ForceBattleEvent(std::string objectName)
-	: BaseEvent(objectName, EventType::ForceBattle) {
+ForceBattleEvent::ForceBattleEvent(std::string objectName) : BaseEvent(objectName, EventType::ForceBattle) {
 	Object3d::Initialize();
 }
 
 void ForceBattleEvent::Initialize() {
-	// エリア兼トリガー。押し出し対象(Ground/Enemy)にならない純粋なトリガーにする。
-	// （BaseCollider::category_ は未初期化のため、明示的に None を設定しておく）
+	// エリア兼トリガー(category_ は未初期化なので必ず設定すること)
 	for (BaseCollider* collider : GetColliders()) {
 		collider->category_ = CollisionCategory::None;
 	}
@@ -41,7 +39,7 @@ void ForceBattleEvent::Update(float deltaTime) {
 
 void ForceBattleEvent::OnCollisionEnter(BaseCollider* other) {
 	if (currentFrame_ < skipFrames_) return; // 開始直後の誤発動を防ぐ
-	if (isTriggered_) return;                // 一度きり
+	if (isTriggered_) return; // 一度きり
 
 	if (other->category_ == CollisionCategory::Player) {
 		Execute();
@@ -58,8 +56,7 @@ void ForceBattleEvent::Execute() {
 	MovementBounds bounds{};
 	const bool hasBounds = TryGetAreaBounds(bounds);
 
-	// 敵にはエリアより少し内側を歩かせる。境界ぴったりだと体が壁にめり込んで
-	// 「外に出ている」ように見えてしまうため
+	// 敵にはエリアより少し内側を歩かせる
 	const MovementBounds enemyBounds = bounds.Shrunk(kEnemyBoundsMargin);
 
 	// 関連付けられた敵を出現させ、エリア内に閉じ込める
@@ -97,17 +94,15 @@ bool ForceBattleEvent::TryGetAreaBounds(MovementBounds& outBounds) {
 	const Vector3 c = col->GetCenter();
 	const Vector3 h = col->GetWorldHalfExtents();
 
-	// エリアは床の向きに合わせて鉛直軸まわりに回してあるので、
-	// コライダーのローカル軸をそのまま水平2軸として使う。
-	// （軸0/軸2を水平面に落として正規化する。鉛直軸まわりの回転だけなら向きは変わらない）
+	// コライダーのローカル軸をそのまま水平2軸として使う
 	auto flatten = [](const Vector3& axis, const Vector3& fallback) {
-		Vector3 flat = { axis.x, 0.0f, axis.z };
+		Vector3 flat = {axis.x, 0.0f, axis.z};
 		return (Length(flat) > 1e-4f) ? Normalize(flat) : fallback;
 		};
 
 	outBounds.center = c;
-	outBounds.axisU = flatten(col->GetAxis(0), { 1.0f, 0.0f, 0.0f });
-	outBounds.axisV = flatten(col->GetAxis(2), { 0.0f, 0.0f, 1.0f });
+	outBounds.axisU = flatten(col->GetAxis(0), {1.0f, 0.0f, 0.0f});
+	outBounds.axisV = flatten(col->GetAxis(2), {0.0f, 0.0f, 1.0f});
 	outBounds.halfU = h.x;
 	outBounds.halfV = h.z;
 	outBounds.minY = c.y - h.y;

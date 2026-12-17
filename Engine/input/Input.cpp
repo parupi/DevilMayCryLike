@@ -61,8 +61,7 @@ float Input::ProcessDeadZone(float value) const {
 		return 0.0f; // デッドゾーン内の値は0にする
 	} else {
 		// デッドゾーンを超えたら、リマップ
-		return (value > 0) ? (value - threshold) / (maxValue - threshold)
-			: (value + threshold) / (maxValue - threshold);
+		return (value > 0) ? (value - threshold) / (maxValue - threshold) : (value + threshold) / (maxValue - threshold);
 	}
 }
 
@@ -85,11 +84,7 @@ void Input::Update() {
 	}
 }
 
-// 以下の問い合わせは suppressedForEditor_ が立っている間「何も押されていない」を返す。
-// エディタがデバッグカメラを飛ばしている最中で、同じ WASD がゲームにも届くと困るため。
-// key_ / keyPre_ 自体は Update() で普通に更新され続けるので、解除した瞬間に
-// 押しっぱなしのキーがトリガー扱いで暴発することはない。
-// エディタ自身は Raw が付いたほうを読む（Input.h）。Release では常に false なので素通り。
+// エディタが入力を止めている間は何も押されていないことにする
 
 // キーが押されているかのチェック
 bool Input::PushKey(BYTE keyNumber) const {
@@ -122,7 +117,7 @@ bool Input::IsTriggerMouse(int32_t buttonNumber) const {
 
 // マウス移動量の取得
 Input::MouseMove Input::GetMouseMove() {
-	if (suppressedForEditor_) return MouseMove{ 0, 0, 0 };
+	if (suppressedForEditor_) return MouseMove{0, 0, 0};
 	MouseMove move = {mouse_.lX, mouse_.lY, mouse_.lZ};
 	return move;
 }
@@ -175,18 +170,15 @@ bool Input::PushButton(int buttonNumber) const {
 }
 
 bool Input::TriggerButton(int buttonNumber) const {
-	return !(preGamepadStates.Gamepad.wButtons & buttonNumber) &&
-		(gamepadStates.Gamepad.wButtons & buttonNumber);
+	return !(preGamepadStates.Gamepad.wButtons & buttonNumber) && (gamepadStates.Gamepad.wButtons & buttonNumber);
 }
 
 bool Input::HoldButton(int buttonNumber) const {
-	return (preGamepadStates.Gamepad.wButtons & buttonNumber) &&
-		(gamepadStates.Gamepad.wButtons & buttonNumber);
+	return (preGamepadStates.Gamepad.wButtons & buttonNumber) && (gamepadStates.Gamepad.wButtons & buttonNumber);
 }
 
 bool Input::ReleaseButton(int buttonNumber) const {
-	return (preGamepadStates.Gamepad.wButtons & buttonNumber) &&
-		!(gamepadStates.Gamepad.wButtons & buttonNumber);
+	return (preGamepadStates.Gamepad.wButtons & buttonNumber) && !(gamepadStates.Gamepad.wButtons & buttonNumber);
 }
 
 float Input::GetLeftStickX() const {
@@ -226,11 +218,9 @@ bool Input::PushRightTrigger() const {
 }
 
 bool Input::TriggerLeftTrigger() const {
-	return gamepadStates.Gamepad.bLeftTrigger >= kTriggerPressThreshold &&
-		preGamepadStates.Gamepad.bLeftTrigger < kTriggerPressThreshold;
+	return gamepadStates.Gamepad.bLeftTrigger >= kTriggerPressThreshold && preGamepadStates.Gamepad.bLeftTrigger < kTriggerPressThreshold;
 }
 
 bool Input::TriggerRightTrigger() const {
-	return gamepadStates.Gamepad.bRightTrigger >= kTriggerPressThreshold &&
-		preGamepadStates.Gamepad.bRightTrigger < kTriggerPressThreshold;
+	return gamepadStates.Gamepad.bRightTrigger >= kTriggerPressThreshold && preGamepadStates.Gamepad.bRightTrigger < kTriggerPressThreshold;
 }

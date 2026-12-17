@@ -4,8 +4,7 @@
 #include <Graphics/Rendering/PostEffect/OffScreenManager.h>
 #include <Math/MathUtils.h>
 
-LightingPath::~LightingPath()
-{
+LightingPath::~LightingPath() {
 	dxManager_ = nullptr;
 	gBufferManager_ = nullptr;
 	psoManager_ = nullptr;
@@ -13,8 +12,7 @@ LightingPath::~LightingPath()
 	fullScreenVB_.Reset();
 }
 
-void LightingPath::Initialize(DirectXManager* dx, GBufferManager* gBuffer, PSOManager* psoManager)
-{
+void LightingPath::Initialize(DirectXManager* dx, GBufferManager* gBuffer, PSOManager* psoManager) {
 	dxManager_ = dx;
 	gBufferManager_ = gBuffer;
 	psoManager_ = psoManager;
@@ -23,8 +21,7 @@ void LightingPath::Initialize(DirectXManager* dx, GBufferManager* gBuffer, PSOMa
 	CreateGBufferSRVs();
 }
 
-void LightingPath::CreateFullScreenVB()
-{
+void LightingPath::CreateFullScreenVB() {
 	// フルスクリーンクアッド（左下原点の場合）
 	FullScreenVertex vertices[3] = {
 		{{-1.0f, 1.0f, 0.0f}, {0.0f, 0.0f}}, // 左上
@@ -49,8 +46,7 @@ void LightingPath::CreateFullScreenVB()
 	fullScreenVBV_.StrideInBytes = sizeof(FullScreenVertex);
 }
 
-void LightingPath::Begin(uint32_t rtvIndex)
-{
+void LightingPath::Begin(uint32_t rtvIndex) {
 	auto cmd = dxManager_->GetCommandList();
 	auto* commandContext = dxManager_->GetCommandContext();
 
@@ -61,21 +57,18 @@ void LightingPath::Begin(uint32_t rtvIndex)
 	// 描画ターゲットの設定
 	commandContext->SetRenderTarget(dxManager_->GetRtvManager()->GetCPUDescriptorHandle(rtvIndex));
 
-	// rtvのクリア。全画面を描き直すので色は見えない（背景色は Lighting.PS が RenderEnvironment から塗る）。
-	// **値はリソース作成時の最適化クリア値（RenderPipeline の rtvDesc）と揃えること**。
-	// 食い違うとデバッグレイヤーが警告で止まる
-	float clearColor[4] = { 0.6f, 0.5f, 0.1f, 1.0f };
+	// rtvのクリア(値は rtvDesc の最適化クリア値と揃えること)
+	float clearColor[4] = {0.6f, 0.5f, 0.1f, 1.0f};
 	commandContext->ClearRenderTarget(dxManager_->GetRtvManager()->GetCPUDescriptorHandle(rtvIndex), clearColor);
 
-	ID3D12DescriptorHeap* heaps[] = { dxManager_->GetSrvManager()->GetHeap() };
+	ID3D12DescriptorHeap* heaps[] = {dxManager_->GetSrvManager()->GetHeap()};
 	dxManager_->GetCommandList()->SetDescriptorHeaps(_countof(heaps), heaps);
 
 	// GBufferで作ったSRVをセットする
 	cmd->SetGraphicsRootDescriptorTable(0, gBufferSrvTable_);
 }
 
-void LightingPath::End()
-{
+void LightingPath::End() {
 	auto cmd = dxManager_->GetCommandList();
 
 	// FullScreenQuad 描画
@@ -84,45 +77,24 @@ void LightingPath::End()
 	cmd->DrawInstanced(3, 1, 0, 0);
 }
 
-void LightingPath::CreateGBufferSRVs()
-{
+void LightingPath::CreateGBufferSRVs() {
 	auto* srvManager = dxManager_->GetSrvManager();
 
-	// ---- ① 4つ連続の枠を確保（初期化時に1度だけ） ----
-	gBufferSrvStartIndex_ = srvManager->Allocate();   // t0
-	uint32_t index1 = srvManager->Allocate();         // t1
-	uint32_t index2 = srvManager->Allocate();         // t2
-	uint32_t index3 = srvManager->Allocate();         // t3
+	// ① 4つ連続の枠を確保（初期化時に1度だけ）
+	gBufferSrvStartIndex_ = srvManager->Allocate(); // t0
+	uint32_t index1 = srvManager->Allocate(); // t1
+	uint32_t index2 = srvManager->Allocate(); // t2
+	uint32_t index3 = srvManager->Allocate(); // t3
 
-	// ---- ② SRV生成（キャッシュ） ----
-	srvManager->CreateSRVforTexture2D(
-		gBufferSrvStartIndex_,
-		gBufferManager_->GetResource(GBufferManager::GBufferType::Albedo),
-		DXGI_FORMAT_R8G8B8A8_UNORM,
-		1
-	);
+	// ② SRV生成（キャッシュ）
+	srvManager->CreateSRVforTexture2D(gBufferSrvStartIndex_, gBufferManager_->GetResource(GBufferManager::GBufferType::Albedo), DXGI_FORMAT_R8G8B8A8_UNORM, 1);
 
-	srvManager->CreateSRVforTexture2D(
-		index1,
-		gBufferManager_->GetResource(GBufferManager::GBufferType::Normal),
-		DXGI_FORMAT_R8G8B8A8_UNORM,
-		1
-	);
+	srvManager->CreateSRVforTexture2D(index1, gBufferManager_->GetResource(GBufferManager::GBufferType::Normal), DXGI_FORMAT_R8G8B8A8_UNORM, 1);
 
-	srvManager->CreateSRVforTexture2D(
-		index2,
-		gBufferManager_->GetResource(GBufferManager::GBufferType::WorldPos),
-		DXGI_FORMAT_R32G32B32A32_FLOAT,
-		1
-	);
+	srvManager->CreateSRVforTexture2D(index2, gBufferManager_->GetResource(GBufferManager::GBufferType::WorldPos), DXGI_FORMAT_R32G32B32A32_FLOAT, 1);
 
-	srvManager->CreateSRVforTexture2D(
-		index3,
-		gBufferManager_->GetResource(GBufferManager::GBufferType::Material),
-		DXGI_FORMAT_R8G8_UNORM,
-		1
-	);
+	srvManager->CreateSRVforTexture2D(index3, gBufferManager_->GetResource(GBufferManager::GBufferType::Material), DXGI_FORMAT_R8G8_UNORM, 1);
 
-	// ---- ③ GPUハンドルをキャッシュ ----
+	// ③ GPUハンドルをキャッシュ
 	gBufferSrvTable_ = srvManager->GetGPUDescriptorHandle(gBufferSrvStartIndex_);
 }

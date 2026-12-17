@@ -10,45 +10,38 @@
 #include "Editor/Core/EditorHost.h"
 
 namespace {
-// ImGui用SRVヒープの枚数。
-// 内訳はフォントアトラス（1.92では実行中に作り直されるので複数枚使うことがある）と、
-// ImGui::Image で表示したいユーザーテクスチャ（ゲームビューなど）。
-constexpr uint32_t kSrvHeapSize = 64;
+	// ImGui用SRVヒープの枚数
+	constexpr uint32_t kSrvHeapSize = 64;
 
-// ImGuiのフォントをNoto Sans JPに差し替える。日本語グリフも読み込む。
-// フォントファイルが見つからなければ何もしない（ImGuiの既定フォントが使われる）。
-void LoadNotoSansJP()
-{
-	ImGuiIO& io = ImGui::GetIO();
+	// ImGuiのフォントをNoto Sans JPに差し替える
+	void LoadNotoSansJP() {
+		ImGuiIO& io = ImGui::GetIO();
 
-	// 同梱のNoto Sans JPを優先。ImGui(stb_truetype)ではstaticのRegularが最も安定する。
-	// 見つからなければ可変フォント→システムフォントの順にフォールバックする。
-	const char* candidates[] = {
-		"Resource/Font/Noto_Sans_JP/static/NotoSansJP-Regular.ttf",
-		"Resource/Font/Noto_Sans_JP/NotoSansJP-VariableFont_wght.ttf",
-		"C:/Windows/Fonts/NotoSansJP-VF.ttf",
-	};
+		// 同梱のNoto Sans JPを優先する
+		const char* candidates[] = {
+			"Resource/Font/Noto_Sans_JP/static/NotoSansJP-Regular.ttf",
+			"Resource/Font/Noto_Sans_JP/NotoSansJP-VariableFont_wght.ttf",
+			"C:/Windows/Fonts/NotoSansJP-VF.ttf",
+		};
 
-	for (const char* path : candidates) {
-		if (!std::filesystem::exists(path)) {
-			continue;
+		for (const char* path : candidates) {
+			if (!std::filesystem::exists(path)) {
+				continue;
+			}
+			// 1.92以降はグリフを使う時に動的に焼くので、日本語の範囲指定はもう要らない
+			io.Fonts->AddFontFromFileTTF(path, 18.0f);
+			break;
 		}
-		// 1.92以降はグリフを使う時に動的に焼くので、日本語の範囲指定はもう要らない
-		io.Fonts->AddFontFromFileTTF(path, 18.0f);
-		break;
 	}
 }
-} // namespace
 
 
-ImGuiManager& ImGuiManager::GetInstance()
-{
+ImGuiManager& ImGuiManager::GetInstance() {
 	static ImGuiManager instance;
 	return instance;
 }
 
-void ImGuiManager::Initialize(WindowManager* winManager, DirectXManager* directXManager)
-{
+void ImGuiManager::Initialize(WindowManager* winManager, DirectXManager* directXManager) {
 	winManager_ = winManager;
 	dxManager_ = directXManager;
 
@@ -60,8 +53,8 @@ void ImGuiManager::Initialize(WindowManager* winManager, DirectXManager* directX
 	// ドッキング版。ウィンドウを画面端や他ウィンドウのタブへドッキングできるようにする
 	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 	// マルチビューポート（ImGuiウィンドウをOSウィンドウとして外へ出す）を使いたい場合は
-	// 次の行を有効にする。Draw()側の UpdatePlatformWindows() も合わせて有効化すること。
-	//io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+	// 次の行を有効にする。Draw()側の UpdatePlatformWindows() も合わせて有効化すること
+	// io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
 	// フォントをNoto Sans JPに差し替える（DX12バックエンドがアトラスを作る前に登録する）
 	LoadNotoSansJP();
@@ -109,13 +102,11 @@ void ImGuiManager::Initialize(WindowManager* winManager, DirectXManager* directX
 
 	// エディタ本体の初期化。設定の読み込みとエンジン標準ウィンドウの登録はあちら側の仕事
 	Editor::Initialize();
-	// ゲーム画面のウィンドウ。オフスクリーンを持っているのがここなので、drawerとして預ける。
-	// Editor::Initialize の外からの登録なので、エンジン側だと明示しておく
+	// ゲーム画面のウィンドウ
 	Editor::AddWindowDrawer([this] { gameView_.DrawWindow(); }, EditorWindow::Origin::Engine);
 }
 
-bool ImGuiManager::AllocateSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu)
-{
+bool ImGuiManager::AllocateSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu) {
 	if (srvFreeIndices_.empty()) {
 		return false;
 	}
@@ -129,8 +120,7 @@ bool ImGuiManager::AllocateSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3
 	return true;
 }
 
-void ImGuiManager::FreeSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu)
-{
+void ImGuiManager::FreeSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu) {
 	const SIZE_T cpuBase = srvHeap_->GetCPUDescriptorHandleForHeapStart().ptr;
 	const UINT64 gpuBase = srvHeap_->GetGPUDescriptorHandleForHeapStart().ptr;
 
@@ -142,9 +132,7 @@ void ImGuiManager::FreeSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_
 	srvFreeIndices_.push_back(cpuIndex);
 }
 
-void ImGuiManager::SrvDescriptorAlloc(ImGui_ImplDX12_InitInfo* info,
-	D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu)
-{
+void ImGuiManager::SrvDescriptorAlloc(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu) {
 	auto* self = static_cast<ImGuiManager*>(info->UserData);
 	bool allocated = self->AllocateSrvDescriptor(outCpu, outGpu);
 	// 足りなくなったら kSrvHeapSize を増やす
@@ -152,59 +140,49 @@ void ImGuiManager::SrvDescriptorAlloc(ImGui_ImplDX12_InitInfo* info,
 	(void)allocated;
 }
 
-void ImGuiManager::SrvDescriptorFree(ImGui_ImplDX12_InitInfo* info,
-	D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu)
-{
+void ImGuiManager::SrvDescriptorFree(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu) {
 	static_cast<ImGuiManager*>(info->UserData)->FreeSrvDescriptor(cpu, gpu);
 }
 
-void ImGuiManager::Begin()
-{
+void ImGuiManager::Begin() {
 	ImGui_ImplDX12_NewFrame();
 	ImGui_ImplWin32_NewFrame();
 	ImGui::NewFrame();
 
-	// DockSpace・メニューバー・全ウィンドウはエディタ側が組み立てる。
-	// このクラスはImGuiのDX12バックエンドの面倒だけを見る
+	// DockSpace・メニューバー・全ウィンドウはエディタ側が組み立てる
 	Editor::Draw();
 }
 
-void ImGuiManager::End()
-{
+void ImGuiManager::End() {
 	ImGui::Render();
 }
 
-void ImGuiManager::BeginGameViewRender()
-{
+void ImGuiManager::BeginGameViewRender() {
 	gameView_.Begin();
 }
 
-void ImGuiManager::EndGameViewRender()
-{
+void ImGuiManager::EndGameViewRender() {
 	gameView_.End();
 }
 
-void ImGuiManager::Draw()
-{
+void ImGuiManager::Draw() {
 	ID3D12GraphicsCommandList* commandList = dxManager_->GetCommandList();
 
 	// デスクリプタ―ヒープの配列をセットするコマンド
-	ID3D12DescriptorHeap* ppHeaps[] = { srvHeap_.Get() };
+	ID3D12DescriptorHeap* ppHeaps[] = {srvHeap_.Get()};
 	commandList->SetDescriptorHeaps(_countof(ppHeaps), ppHeaps);
 	// 描画コマンド発行
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
 
 	// マルチビューポートを有効にした場合はここでサブウィンドウを描く
-	//if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+	// if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
 	//	ImGui::UpdatePlatformWindows();
 	//	ImGui::RenderPlatformWindowsDefault();
-	//}
+	// }
 }
 
-void ImGuiManager::Finalize()
-{
-	// 設定の書き出しと登録済みdrawerの破棄。
-	// drawerはthisをキャプチャしているので、ImGuiの破棄より先に手放しておく
+void ImGuiManager::Finalize() {
+	// drawer は this をキャプチャしているので ImGui より先に破棄する
 	Editor::Finalize();
 
 	gameView_.Finalize();

@@ -2,13 +2,9 @@
 #include "PlayerStateBase.h"
 
 /// <summary>
-/// ダッシュステート。
-///
-/// 回避から自動で発展してくる高速移動。回避より速く、スティックで方向を曲げられる。
-/// 入力を離す・時間切れ・ジャンプ・攻撃で終わる。
+/// ダッシュステート
 /// </summary>
-class PlayerStateDash : public PlayerStateBase
-{
+class PlayerStateDash : public PlayerStateBase {
 public:
 	void Enter(Player& player) override;
 	void Update(Player& player, float deltaTime) override;

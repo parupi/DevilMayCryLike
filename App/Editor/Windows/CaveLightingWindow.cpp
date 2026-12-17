@@ -12,42 +12,37 @@
 
 namespace {
 
-// 洞窟の雰囲気の調整値（Resource/GlobalVariables/Environment/Environment_Cave.json）
-constexpr const char* kGroup = "Environment_Cave";
-// 漂う埃のパーティクルグループ（Resource/VFX/CaveDust.vfx.json）
-constexpr const char* kDustGroup = "CaveDustMote";
+	// 洞窟の雰囲気の調整値（Resource/GlobalVariables/Environment/Environment_Cave.json）
+	constexpr const char* kGroup = "Environment_Cave";
+	// 漂う埃のパーティクルグループ（Resource/VFX/CaveDust.vfx.json）
+	constexpr const char* kDustGroup = "CaveDustMote";
 
-GlobalVariables& Global() { return GlobalVariables::GetInstance(); }
+	GlobalVariables& Global() { return GlobalVariables::GetInstance(); }
 
-// GlobalVariables の値を直接いじる。StageEnvironment が毎フレーム読み直すので、その場で画面に効く
-void CheckboxParam(const char* label, const char* group, const char* key)
-{
-	if (Global().HasItem(group, key)) {
-		ImGui::Checkbox(label, &Global().GetValueRef<bool>(group, key));
+	// GlobalVariables の値を直接いじる(毎フレーム読み直されるのでその場で効く)
+	void CheckboxParam(const char* label, const char* group, const char* key) {
+		if (Global().HasItem(group, key)) {
+			ImGui::Checkbox(label, &Global().GetValueRef<bool>(group, key));
+		}
 	}
-}
 
-void DragFloatParam(const char* label, const char* group, const char* key, float speed, float min, float max, const char* format = "%.3f")
-{
-	if (Global().HasItem(group, key)) {
-		ImGui::DragFloat(label, &Global().GetValueRef<float>(group, key), speed, min, max, format);
+	void DragFloatParam(const char* label, const char* group, const char* key, float speed, float min, float max, const char* format = "%.3f") {
+		if (Global().HasItem(group, key)) {
+			ImGui::DragFloat(label, &Global().GetValueRef<float>(group, key), speed, min, max, format);
+		}
 	}
-}
 
-} // namespace
+}
 
 /// <summary>
 /// 洞窟の埃・空間ライティングのデバッグ
-/// デバッグ表示の切り替え、主な機能の有効/無効、埃と光の筋の主な値、各パスの GPU 処理時間。
-/// 細かい値は GlobalVariables（Environment_Cave）と VFX ウィンドウ（CaveDust）にある
 /// </summary>
-void AppEditor::DrawCaveLightingWindow()
-{
+void AppEditor::DrawCaveLightingWindow() {
 	if (!EditorWindow::Begin("Cave Lighting", EditorWindow::Category::kGame)) {
 		return;
 	}
 
-	// ── デバッグ表示 ──
+	// デバッグ表示
 	if (ImGui::CollapsingHeader("デバッグ表示", ImGuiTreeNodeFlags_DefaultOpen)) {
 		RenderEnvironment& env = RenderEnvironment::GetInstance();
 		int view = static_cast<int>(env.GetDebugView());
@@ -67,7 +62,7 @@ void AppEditor::DrawCaveLightingWindow()
 	if (!Global().HasItem(kGroup, "SkyVisible")) {
 		ImGui::TextDisabled("洞窟のステージ（environment が Cave）に入ると調整できます");
 	} else {
-		// ── 機能ごとの有効・無効 ──
+		// 機能ごとの有効・無効
 		if (ImGui::CollapsingHeader("有効・無効", ImGuiTreeNodeFlags_DefaultOpen)) {
 			CheckboxParam("埃", kGroup, "DustEnabled");
 			ImGui::SameLine();
@@ -79,7 +74,7 @@ void AppEditor::DrawCaveLightingWindow()
 			CheckboxParam("水滴", kGroup, "DripEnabled");
 		}
 
-		// ── 埃 ──
+		// 埃
 		if (ImGui::CollapsingHeader("埃", ImGuiTreeNodeFlags_DefaultOpen)) {
 			DragFloatParam("発生頻度（全体の倍率）", kGroup, "ParticleSpawnRate", 0.01f, 0.0f, 5.0f, "%.2f");
 			DragFloatParam("プレイヤーのまわり[粒/秒]", kGroup, "DustPerSecond", 0.5f, 0.0f, 200.0f, "%.1f");
@@ -96,7 +91,7 @@ void AppEditor::DrawCaveLightingWindow()
 			DragFloatParam("壁との交差のフェード", kDustGroup, "SoftDistance", 0.01f, 0.0f, 5.0f, "%.2f");
 		}
 
-		// ── 光の筋 ──
+		// 光の筋
 		if (ImGui::CollapsingHeader("光の筋（天井のスポットライト）", ImGuiTreeNodeFlags_DefaultOpen)) {
 			DragFloatParam("強さ", kGroup, "SpotVolumetricStrength", 0.001f, 0.0f, 1.0f);
 			if (Global().HasItem(kGroup, "SpotVolumetricSteps")) {
@@ -110,7 +105,7 @@ void AppEditor::DrawCaveLightingWindow()
 		}
 	}
 
-	// ── GPU 処理時間 ──
+	// GPU 処理時間
 	if (ImGui::CollapsingHeader("GPU 処理時間", ImGuiTreeNodeFlags_DefaultOpen)) {
 		const GpuProfiler& gpu = GpuProfiler::GetInstance();
 		ImGui::Text("合計 %.2f ms", gpu.TotalMs());

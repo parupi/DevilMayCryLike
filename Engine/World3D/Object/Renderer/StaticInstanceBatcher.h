@@ -10,21 +10,9 @@ class ModelRenderer;
 class Model;
 
 /// <summary>
-/// 動かない同じモデル（ステージの床・壁・岩）を、モデルごとに1回の描画命令へまとめる。
-///
-/// ModelRenderer::SetInstanced(true) にしたものが対象（いまは Ground が立てる）。
-/// GBuffer・影の各パスで、カリングを通ったものを Submit で集め、パスの最後の Flush で
-/// 「インスタンスの行列を StructuredBuffer へ書く → モデルのメッシュごとに DrawIndexedInstanced」する。
-/// 行列は毎フレーム1つのアップロードバッファへ前から詰める（BeginFrame で先頭へ戻す）。
-///
-/// ・カメラの VP はルート定数で渡すので、まとめて描くレンダラーはオブジェクトごとの WVP を更新しない
-///   （ModelRenderer::Update）。
-/// ・ディゾルブ中・発光中のものは見た目がレンダラーごとに違うので、まとめずに今までどおり1個ずつ描く。
-/// ・アップロードバッファは ResourceManager の Ranged。書くのは CPU 側の写しで、書いた範囲だけが
-///   提出の直前（前のフレームの GPU 処理が終わった後）に GPU へ写されるので、CPU と GPU が並行して走っても1枚でよい。
+/// 動かない同じモデルを1回の描画命令へまとめる
 /// </summary>
-class StaticInstanceBatcher
-{
+class StaticInstanceBatcher {
 public:
 	void Initialize(DirectXManager* dxManager, PSOManager* psoManager);
 
@@ -52,7 +40,7 @@ public:
 	uint32_t GetLastShadowDraws() const { return lastShadowDraws_; }
 
 private:
-	// HLSL の InstanceTransform と並びを合わせること（GBufferInstanced.VS / CascadedShadowMapInstanced.VS）
+	// HLSL の InstanceTransform と並びを合わせること
 	struct InstanceTransform {
 		Matrix4x4 world;
 		Matrix4x4 worldInverseTranspose;

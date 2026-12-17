@@ -1,18 +1,6 @@
 #pragma once
 /// <summary>
-/// フレーム内の処理時間を名前ごとに集計する簡易プロファイラ。
-///
-/// 使い方:
-///   void Foo() {
-///       PROF_SCOPE("Foo");            // スコープを抜けるまでの時間を "Foo" に加算する
-///       PROF_COUNT("Fooの件数", n);   // 時間ではない数値も一緒に出せる
-///   }
-/// 同じ名前で複数回計測した場合は1フレーム分が合算される（ループの中に置いてよい）。
-/// 結果は エディタの Profiler ウィンドウ（Engine/Editor/Windows/ProfilerWindow.cpp）に出る。
-/// 集計の確定は MyGameTitle::Update() の先頭が呼ぶ ScopeProfiler::EndFrame() が行う。
-///
-/// ヘッダオンリー（inline変数）なので、計測したいファイルでこれをincludeするだけで足りる。
-/// Release ではマクロが空になり、計測コードごと消える。
+/// フレーム内の処理時間を名前ごとに集計する簡易プロファイラ
 /// </summary>
 #include <chrono>
 #include <string>
@@ -25,9 +13,9 @@ public:
 	struct Entry {
 		std::string name;
 		double thisFrameMs = 0.0; // 今フレームの累計
-		double avgMs = 0.0;       // 指数移動平均
-		double maxMs = 0.0;       // 直近のピーク
-		long long counter = 0;    // 任意のカウンタ（呼び出し回数など）
+		double avgMs = 0.0; // 指数移動平均
+		double maxMs = 0.0; // 直近のピーク
+		long long counter = 0; // 任意のカウンタ（呼び出し回数など）
 	};
 
 	static inline std::vector<Entry> entries_;
@@ -36,7 +24,7 @@ public:
 		for (Entry& e : entries_) {
 			if (e.name == name) return e;
 		}
-		entries_.push_back(Entry{ name });
+		entries_.push_back(Entry{name});
 		return entries_.back();
 	}
 
@@ -60,8 +48,7 @@ public:
 
 class ScopeTimer {
 public:
-	explicit ScopeTimer(const char* name)
-		: name_(name), start_(std::chrono::steady_clock::now()) {
+	explicit ScopeTimer(const char* name) : name_(name), start_(std::chrono::steady_clock::now()) {
 	}
 	~ScopeTimer() {
 		const auto end = std::chrono::steady_clock::now();

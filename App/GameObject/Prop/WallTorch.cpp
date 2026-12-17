@@ -17,26 +17,22 @@
 
 namespace {
 
-/// <summary>
-/// -1〜1 のゆらぎ。周期の違うサインを3本重ねて、繰り返しが読めないようにしている。
-/// ノイズテーブルを持たずに済むので、トーチが何本あっても増える負荷は無視できる
-/// </summary>
-float FlickerNoise(float t) {
-	return std::sin(t * 11.3f) * 0.50f
-		+ std::sin(t * 19.7f + 1.7f) * 0.32f
-		+ std::sin(t * 31.1f + 4.2f) * 0.18f;
+	/// <summary>
+	/// -1〜1 のゆらぎ
+	/// </summary>
+	float FlickerNoise(float t) {
+		return std::sin(t * 11.3f) * 0.50f + std::sin(t * 19.7f + 1.7f) * 0.32f + std::sin(t * 31.1f + 4.2f) * 0.18f;
+	}
+
 }
 
-} // namespace
-
 WallTorch::WallTorch(std::string objectName) : Prop(std::move(objectName)) {
-	// 置いただけで灯るように既定値を入れておく。
-	// ステージデータに "light" があれば SceneBuilder が Initialize() より前に上書きする
+	// 置いただけで灯るように既定値を入れておく
 	SetLight(kDefaultLightColor, kDefaultTipOffset, kDefaultIntensity, kDefaultRadius, kDefaultDecay);
 }
 
 void WallTorch::Initialize() {
-	// モデル未指定ならトーチのモデル。Prop::Initialize() は空だと "Cube" にしてしまうので先に入れる
+	// モデル未指定ならトーチのモデルにする(Prop::Initialize() より先に入れること)
 	if (GetModelName().empty()) {
 		SetModelName(kModelName);
 	}
@@ -56,7 +52,7 @@ void WallTorch::Initialize() {
 	canEmitSmoke_ = groups.contains(kSmokeParticle);
 	canEmitMote_ = groups.contains(kMoteParticle);
 
-	// トーチごとにゆらぎと発生の位相をずらす。
+	// トーチごとにゆらぎと発生の位相をずらす
 	// 揃っていると隣り合ったトーチが同じ瞬間に瞬いて機械仕掛けに見える
 	const float phase = static_cast<float>(std::hash<std::string>{}(name_) % 997) * 0.01f;
 	flickerTime_ = phase;
@@ -92,9 +88,9 @@ void WallTorch::Update(float deltaTime) {
 
 	const Vector3 tip = GetTipWorldPos();
 
-	// ── ライトのゆらぎ ──
+	// ライトのゆらぎ
 	if (DynamicPointLight* light = GetLight()) {
-		// 揺れ幅はステージの雰囲気で調整できる（洞窟なら Environment_Cave.json の TorchFlickerStrength）
+		// 揺れ幅
 		const float flickerScale = StageEnvironment::GetTorchFlickerScale();
 		light->SetIntensity(GetLightIntensity() * (1.0f + FlickerNoise(flickerTime_) * kFlickerAmount * flickerScale));
 		// 光源自体もわずかに揺らす。壁に落ちる影が動いて「燃えている」感じが出る
@@ -105,10 +101,7 @@ void WallTorch::Update(float deltaTime) {
 			FlickerNoise(flickerTime_ * 0.8f + 5.6f) * shake });
 	}
 
-	// ── パチパチという音 ──
-	// 位置つきのループ。SoundManager は鳴らした瞬間の位置でしか計算しないので、
-	// 毎フレーム計算し直さないと、横を通り過ぎても音が動かない。
-	// 離れると音量 0 になるだけでボイスは保持される（近づけばまた聞こえる）
+	// パチパチという音(位置つきなので毎フレーム計算し直す)
 	if (crackleVoice_ < 0) {
 		SEPlayParams crackle;
 		crackle.name = GameSound::kTorchCrackle;
@@ -121,9 +114,7 @@ void WallTorch::Update(float deltaTime) {
 		crackleVoice_ = -1;
 	}
 
-	// ── 炎のパーティクル ──
-	// 遠くのトーチまで毎フレーム粒を撒くと、本数ぶんそのまま負荷になるので切る。
-	// タイマーは進めないので、近づいたときに一気に噴き出すことも無い
+	// 炎のパーティクル(遠くのトーチは撒かない)
 	if (!IsWithinEmitDistance(tip)) {
 		return;
 	}
@@ -137,8 +128,7 @@ void WallTorch::Update(float deltaTime) {
 		particles.PlayVFX(kVfxName, tip);
 	}
 
-	// 火の粉は炎よりずっとまばらなので、エミッターに束ねず自前の間隔で撒く
-	// （EmitterParticle の Count は整数なので「数回に1粒」が表現できない）
+	// 火の粉は自前の間隔で撒く
 	if (canEmitEmber_) {
 		emberTimer_ += dt;
 		while (emberTimer_ >= kEmberInterval) {
@@ -147,7 +137,7 @@ void WallTorch::Update(float deltaTime) {
 		}
 	}
 
-	// 煙と、明かりの中を漂う埃。発生頻度はステージの雰囲気の ParticleSpawnRate で増減する（0 で出さない）
+	// 煙と、明かりの中を漂う埃
 	const float spawnRate = StageEnvironment::GetParticleSpawnRate();
 	if (spawnRate <= 0.0f) {
 		return;
@@ -171,9 +161,7 @@ void WallTorch::Update(float deltaTime) {
 void WallTorch::SetLit(bool lit) {
 	isLit_ = lit;
 
-	// ライトは消さずに無効化するだけにする。
-	// SetLightEnabled(false) だと Prop の hasLight_ が落ちて、
-	// そのまま保存したときに色・半径などの設定ごとステージデータから消えてしまう
+	// ライトは無効化するだけにする(SetLightEnabled(false) だと保存時に設定ごと消える)
 	if (DynamicPointLight* light = GetLight()) {
 		light->SetEnabled(lit);
 		if (!lit) {
@@ -191,8 +179,7 @@ Vector3 WallTorch::GetTipWorldPos() {
 void WallTorch::EnsureFireVFXLoaded() {
 	ParticleManager& particles = ParticleManager::GetInstance();
 
-	// パーティクルグループはシーンをまたいで残るので、未登録のときだけ読む。
-	// 毎回読むと、パーティクルエディタでの調整がトーチを1本置くたびに巻き戻る
+	// パーティクルグループは未登録のときだけ読む
 	if (particles.GetParticleGroups().contains(kFlameParticle)) {
 		return;
 	}

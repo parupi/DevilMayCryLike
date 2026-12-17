@@ -2,11 +2,7 @@
 #include "PlayerStateBase.h"
 
 /// <summary>
-/// 回避ステート。
-///
-/// RightTrigger で入り、決めた方向へ一定速度で滑る。
-/// この間は無敵で、敵の攻撃に当たるとダメージではなくジャスト回避になる。
-/// 回避時間を使い切ったら、止まらずにそのままダッシュへ発展する。
+/// 回避ステート
 /// </summary>
 class PlayerStateDodge : public PlayerStateBase {
 public:

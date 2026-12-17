@@ -7,13 +7,11 @@
 #include <fstream>
 #include <algorithm>
 
-void AnimationClipSet::LoadFromScene(const aiScene* scene)
-{
+void AnimationClipSet::LoadFromScene(const aiScene* scene) {
 	clips_.clear();
 	defaultClipName_.clear();
 
-	// アニメーションを持たないスキンモデルもある。
-	// 以前はここで assert していたが、Release では素通りして nullptr 参照になっていた
+	// アニメーションを持たないスキンモデルもある
 	if (!scene || scene->mNumAnimations == 0) {
 		return;
 	}
@@ -59,8 +57,7 @@ void AnimationClipSet::LoadFromScene(const aiScene* scene)
 	}
 }
 
-void AnimationClipSet::AddEvent(const std::string& clipName, float time, const std::string& tag)
-{
+void AnimationClipSet::AddEvent(const std::string& clipName, float time, const std::string& tag) {
 	auto it = clips_.find(clipName);
 	if (it == clips_.end()) {
 		Logger::Log("[AnimationClipSet] イベントを付けるクリップがありません: " + clipName + "\n");
@@ -68,37 +65,31 @@ void AnimationClipSet::AddEvent(const std::string& clipName, float time, const s
 	}
 
 	AnimationData& clip = it->second;
-	const AnimationEvent event{ time, tag };
+	const AnimationEvent event{time, tag};
 	// time 昇順を保つ。AnimationPlayer は区間走査で発火するので順序が崩れると取りこぼす
-	auto insertAt = std::upper_bound(clip.events.begin(), clip.events.end(), event,
-		[](const AnimationEvent& a, const AnimationEvent& b) { return a.time < b.time; });
+	auto insertAt = std::upper_bound(clip.events.begin(), clip.events.end(), event, [](const AnimationEvent& a, const AnimationEvent& b) { return a.time < b.time; });
 	clip.events.insert(insertAt, event);
 }
 
-void AnimationClipSet::RemoveEvent(const std::string& clipName, size_t index)
-{
+void AnimationClipSet::RemoveEvent(const std::string& clipName, size_t index) {
 	auto it = clips_.find(clipName);
 	if (it == clips_.end()) return;
 	if (index >= it->second.events.size()) return;
 	it->second.events.erase(it->second.events.begin() + index);
 }
 
-void AnimationClipSet::SortEvents(const std::string& clipName)
-{
+void AnimationClipSet::SortEvents(const std::string& clipName) {
 	auto it = clips_.find(clipName);
 	if (it == clips_.end()) return;
-	std::stable_sort(it->second.events.begin(), it->second.events.end(),
-		[](const AnimationEvent& a, const AnimationEvent& b) { return a.time < b.time; });
+	std::stable_sort(it->second.events.begin(), it->second.events.end(), [](const AnimationEvent& a, const AnimationEvent& b) { return a.time < b.time; });
 }
 
-std::vector<AnimationEvent>* AnimationClipSet::GetEventsMutable(const std::string& clipName)
-{
+std::vector<AnimationEvent>* AnimationClipSet::GetEventsMutable(const std::string& clipName) {
 	auto it = clips_.find(clipName);
 	return (it != clips_.end()) ? &it->second.events : nullptr;
 }
 
-bool AnimationClipSet::SaveEvents(const std::string& filename) const
-{
+bool AnimationClipSet::SaveEvents(const std::string& filename) const {
 	nlohmann::json root;
 	nlohmann::json clipsJson = nlohmann::json::object();
 
@@ -112,8 +103,7 @@ bool AnimationClipSet::SaveEvents(const std::string& filename) const
 	}
 	root["clips"] = clipsJson;
 
-	// サブフォルダを含むモデル名（"Enemys/Dragon" など）でも正しい場所を指すよう共通の規約に合わせる。
-	// ここで素朴に filename を2回繋ぐと Resource/Models/Enemys/Dragon/Enemys/Dragon.anim.json になる
+	// サブフォルダを含むモデル名でも正しい場所を指すよう共通の規約に合わせる
 	const std::string path = ModelLoader::MakeAssetBasePath(filename) + ".anim.json";
 	std::ofstream file(path);
 	if (!file.is_open()) {
@@ -125,10 +115,8 @@ bool AnimationClipSet::SaveEvents(const std::string& filename) const
 	return true;
 }
 
-void AnimationClipSet::LoadEvents(const std::string& filename)
-{
-	// サブフォルダを含むモデル名（"Enemys/Dragon" など）でも正しい場所を指すよう共通の規約に合わせる。
-	// ここで素朴に filename を2回繋ぐと Resource/Models/Enemys/Dragon/Enemys/Dragon.anim.json になる
+void AnimationClipSet::LoadEvents(const std::string& filename) {
+	// サブフォルダを含むモデル名でも正しい場所を指すよう共通の規約に合わせる
 	const std::string path = ModelLoader::MakeAssetBasePath(filename) + ".anim.json";
 	std::ifstream file(path);
 	if (!file.is_open()) return; // イベント定義は任意
@@ -152,20 +140,17 @@ void AnimationClipSet::LoadEvents(const std::string& filename)
 	}
 }
 
-const AnimationData* AnimationClipSet::Find(const std::string& name) const
-{
+const AnimationData* AnimationClipSet::Find(const std::string& name) const {
 	auto it = clips_.find(name);
 	return (it != clips_.end()) ? &it->second : nullptr;
 }
 
-const AnimationData* AnimationClipSet::GetDefaultClip() const
-{
+const AnimationData* AnimationClipSet::GetDefaultClip() const {
 	if (clips_.empty()) return nullptr;
 	return &clips_.begin()->second;
 }
 
-std::vector<std::string> AnimationClipSet::GetClipNames() const
-{
+std::vector<std::string> AnimationClipSet::GetClipNames() const {
 	std::vector<std::string> names;
 	names.reserve(clips_.size());
 	for (const auto& [name, _] : clips_) {
@@ -175,24 +160,20 @@ std::vector<std::string> AnimationClipSet::GetClipNames() const
 }
 
 namespace {
-	// キーフレーム列から time を挟む区間を探す。
-	// キーは time 昇順なので二分探索でよい（線形探索だと ジョイント数 × キー数 × 毎フレーム になる）
+	// キーフレーム列から time を挟む区間を二分探索で探す
 	template <typename T>
-	size_t FindSegment(const std::vector<T>& keyframes, float time)
-	{
+	size_t FindSegment(const std::vector<T>& keyframes, float time) {
 		// time より後ろにある最初のキーを探し、その1つ前を区間の始点にする
-		auto it = std::upper_bound(keyframes.begin(), keyframes.end(), time,
-			[](float t, const T& key) { return t < key.time; });
+		auto it = std::upper_bound(keyframes.begin(), keyframes.end(), time, [](float t, const T& key) { return t < key.time; });
 
-		if (it == keyframes.begin()) return 0;                  // 先頭より前
-		if (it == keyframes.end()) return keyframes.size();     // 最後のキーより後ろ
+		if (it == keyframes.begin()) return 0; // 先頭より前
+		if (it == keyframes.end()) return keyframes.size(); // 最後のキーより後ろ
 		return static_cast<size_t>(std::distance(keyframes.begin(), it)) - 1;
 	}
 }
 
-Vector3 SampleCurve(const std::vector<KeyframeVector3>& keyframes, float time)
-{
-	if (keyframes.empty()) return { 0.0f, 0.0f, 0.0f };
+Vector3 SampleCurve(const std::vector<KeyframeVector3>& keyframes, float time) {
+	if (keyframes.empty()) return {0.0f, 0.0f, 0.0f};
 	if (keyframes.size() == 1 || time <= keyframes[0].time) return keyframes[0].value;
 
 	const size_t index = FindSegment(keyframes, time);
@@ -205,8 +186,7 @@ Vector3 SampleCurve(const std::vector<KeyframeVector3>& keyframes, float time)
 	return Lerp(keyframes[index].value, keyframes[index + 1].value, t);
 }
 
-Quaternion SampleCurve(const std::vector<KeyframeQuaternion>& keyframes, float time)
-{
+Quaternion SampleCurve(const std::vector<KeyframeQuaternion>& keyframes, float time) {
 	if (keyframes.empty()) return Identity();
 	if (keyframes.size() == 1 || time <= keyframes[0].time) return keyframes[0].value;
 

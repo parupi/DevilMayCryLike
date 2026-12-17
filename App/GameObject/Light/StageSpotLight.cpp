@@ -6,7 +6,7 @@
 #include <cmath>
 
 namespace {
-constexpr float kDegToRad = 3.14159265f / 180.0f;
+	constexpr float kDegToRad = 3.14159265f / 180.0f;
 }
 
 StageSpotLight::StageSpotLight(std::string objectName) : Object3d(objectName) {
@@ -22,16 +22,16 @@ void StageSpotLight::Initialize() {
 	auto light = std::make_unique<DynamicSpotLight>(name_);
 	light_ = static_cast<DynamicSpotLight*>(LightManager::GetInstance().AddLight(std::move(light)));
 	ApplyLightParams();
-	// 位置と向きは Update() が毎フレーム入れるが、matWorld_ はまだ組まれていないので初回だけ直接置く
+	// 初回だけ位置と向きを直接置く
 	light_->SetPosition(GetWorldTransform()->GetTranslation());
-	light_->SetDirection({ 0.0f, -1.0f, 0.0f });
+	light_->SetDirection({0.0f, -1.0f, 0.0f});
 }
 
 void StageSpotLight::ApplyLightParams() {
 	if (!light_) {
 		return;
 	}
-	light_->SetColor({ params_.color.x, params_.color.y, params_.color.z, 1.0f });
+	light_->SetColor({params_.color.x, params_.color.y, params_.color.z, 1.0f});
 	light_->SetIntensity(params_.intensity);
 	light_->SetDistance(params_.distance);
 	light_->SetDecay(params_.decay);
@@ -46,14 +46,14 @@ void StageSpotLight::ApplyLightParams() {
 Vector3 StageSpotLight::GetWorldDirection() {
 	const Matrix4x4& m = GetWorldTransform()->GetMatWorld();
 	// 行ベクトルの規約なので、ローカルの -Y は2行目を反転したもの
-	Vector3 dir{ -m.m[1][0], -m.m[1][1], -m.m[1][2] };
+	Vector3 dir{-m.m[1][0], -m.m[1][1], -m.m[1][2]};
 	const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-	return len > 1e-5f ? Vector3{ dir.x / len, dir.y / len, dir.z / len } : Vector3{ 0.0f, -1.0f, 0.0f };
+	return len > 1e-5f ? Vector3{dir.x / len, dir.y / len, dir.z / len} : Vector3{0.0f, -1.0f, 0.0f};
 }
 
 Vector3 StageSpotLight::GetWorldPosition() {
 	const Matrix4x4& m = GetWorldTransform()->GetMatWorld();
-	return { m.m[3][0], m.m[3][1], m.m[3][2] };
+	return {m.m[3][0], m.m[3][1], m.m[3][2]};
 }
 
 void StageSpotLight::Update(float deltaTime) {

@@ -9,17 +9,15 @@ using Sweep = SoundDSP::SweepCurve;
 
 namespace {
 
-	/// <summary>同じ名前の WAV 素材が Resource/sound にあるか（SoundManager が見るのと同じ場所）</summary>
-	bool WavAssetExists(const std::string& name)
-	{
+	/// <summary>同じ名前の WAV 素材があるか</summary>
+	bool WavAssetExists(const std::string& name) {
 		std::error_code ec;
 		return std::filesystem::exists(std::filesystem::path("Resource/sound") / (name + ".wav"), ec);
 	}
 
-	// レイヤーを組み立てるときの下ごしらえ。
+	// レイヤーを組み立てるときの下ごしらえ
 	// 既定値からの差分だけ書きたいので、共通の初期化をここでまとめる
-	SELayer MakeLayer(const char* name, Wave wave, float duration, float volume)
-	{
+	SELayer MakeLayer(const char* name, Wave wave, float duration, float volume) {
 		SELayer layer;
 		layer.name = name;
 		layer.wave = wave;
@@ -28,8 +26,7 @@ namespace {
 		return layer;
 	}
 
-	void SetPitchSweep(SELayer& layer, float startHz, float endHz, Sweep curve = Sweep::Exponential, float time = 0.0f)
-	{
+	void SetPitchSweep(SELayer& layer, float startHz, float endHz, Sweep curve = Sweep::Exponential, float time = 0.0f) {
 		layer.pitchSweepEnabled = true;
 		layer.pitchStart = startHz;
 		layer.pitchEnd = endHz;
@@ -37,8 +34,7 @@ namespace {
 		layer.pitchSweepTime = time;
 	}
 
-	void SetEnvelope(SELayer& layer, float attack, float hold, float decay, float sustain, float release, float curve = 2.0f)
-	{
+	void SetEnvelope(SELayer& layer, float attack, float hold, float decay, float sustain, float release, float curve = 2.0f) {
 		layer.envelope.attack = attack;
 		layer.envelope.hold = hold;
 		layer.envelope.decay = decay;
@@ -47,8 +43,7 @@ namespace {
 		layer.envelope.curve = curve;
 	}
 
-	void SetFilter(SELayer& layer, Filter type, float cutoff, float resonance = 0.707f, float cutoffEnd = -1.0f)
-	{
+	void SetFilter(SELayer& layer, Filter type, float cutoff, float resonance = 0.707f, float cutoffEnd = -1.0f) {
 		layer.filterType = type;
 		layer.filterCutoff = cutoff;
 		layer.filterResonance = resonance;
@@ -58,11 +53,10 @@ namespace {
 		}
 	}
 
-	// ───────────────────────────── 個々のプリセット ─────────────────────────────
+	// 個々のプリセット
 
-	/// <summary>回避。Noise → Pitch Down → Volume Envelope → High Pass（設計書 §5-①）</summary>
-	SoundDefinition MakeDodge()
-	{
+	/// <summary>回避</summary>
+	SoundDefinition MakeDodge() {
 		SoundDefinition sound;
 		sound.name = "Dodge";
 		sound.priority = 70;
@@ -82,9 +76,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>ダッシュ。回避より長く、上がってから抜ける風</summary>
-	SoundDefinition MakeDash()
-	{
+	/// <summary>ダッシュ</summary>
+	SoundDefinition MakeDash() {
 		SoundDefinition sound;
 		sound.name = "Dash";
 		sound.priority = 60;
@@ -104,9 +97,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>ジャスト回避の「キィン！」。Sine + Noise → 高音 → 短いEnvelope → Reverb（設計書 §5-②）</summary>
-	SoundDefinition MakeJustDodge()
-	{
+	/// <summary>ジャスト回避の「キィン！」</summary>
+	SoundDefinition MakeJustDodge() {
 		SoundDefinition sound;
 		sound.name = "JustDodge";
 		sound.priority = 90;
@@ -114,7 +106,7 @@ namespace {
 		// FM を掛けた正弦波が金属的な倍音を作る。これが「キィン」の芯
 		SELayer ring = MakeLayer("Ring", Wave::Sine, 0.55f, 0.9f);
 		SetPitchSweep(ring, 2600.0f, 2350.0f);
-		ring.fmRatio = 2.76f;   // 整数倍から外すほど金属寄りになる
+		ring.fmRatio = 2.76f; // 整数倍から外すほど金属寄りになる
 		ring.fmAmount = 0.55f;
 		SetEnvelope(ring, 0.002f, 0.0f, 0.50f, 0.0f, 0.05f, 3.0f);
 		sound.layers.push_back(ring);
@@ -141,9 +133,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>剣の振り。抜けの良い風切り</summary>
-	SoundDefinition MakeSwordSlash()
-	{
+	/// <summary>剣の振り</summary>
+	SoundDefinition MakeSwordSlash() {
 		SoundDefinition sound;
 		sound.name = "SwordSlash";
 		sound.priority = 80;
@@ -163,9 +154,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>斬撃が当たった音。金属の「カキン」＋重み</summary>
-	SoundDefinition MakeSwordHit()
-	{
+	/// <summary>斬撃が当たった音</summary>
+	SoundDefinition MakeSwordHit() {
 		SoundDefinition sound;
 		sound.name = "SwordHit";
 		sound.priority = 80;
@@ -195,9 +185,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>強攻撃の振り。重く長い風切り</summary>
-	SoundDefinition MakeHeavyAttack()
-	{
+	/// <summary>強攻撃の振り</summary>
+	SoundDefinition MakeHeavyAttack() {
 		SoundDefinition sound;
 		sound.name = "HeavyAttack";
 		sound.priority = 85;
@@ -221,9 +210,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>軽い衝撃。Low Frequency → Pitch Down → 短いEnvelope（設計書 Phase 3 の Impact）</summary>
-	SoundDefinition MakeImpact()
-	{
+	/// <summary>軽い衝撃</summary>
+	SoundDefinition MakeImpact() {
 		SoundDefinition sound;
 		sound.name = "Impact";
 		sound.priority = 55;
@@ -242,9 +230,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>強い衝撃の「ドゴン！」。Low Sine + Noise → Pitch Down → Distortion → Short Reverb（設計書 §5-③）</summary>
-	SoundDefinition MakeHeavyImpact()
-	{
+	/// <summary>強い衝撃の「ドゴン！」</summary>
+	SoundDefinition MakeHeavyImpact() {
 		SoundDefinition sound;
 		sound.name = "HeavyImpact";
 		sound.priority = 95;
@@ -280,9 +267,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>金属への打撃。倍音が濁るほど金属らしくなる</summary>
-	SoundDefinition MakeMetalHit()
-	{
+	/// <summary>金属への打撃</summary>
+	SoundDefinition MakeMetalHit() {
 		SoundDefinition sound;
 		sound.name = "MetalHit";
 		sound.priority = 75;
@@ -316,9 +302,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>溜め。Sine → Pitch Rising + Noise → Low Pass（設計書 §5-④）</summary>
-	SoundDefinition MakeCharge()
-	{
+	/// <summary>溜め</summary>
+	SoundDefinition MakeCharge() {
 		SoundDefinition sound;
 		sound.name = "Charge";
 		sound.priority = 65;
@@ -339,9 +324,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>ロックオン。短い2音</summary>
-	SoundDefinition MakeLockOn()
-	{
+	/// <summary>ロックオン</summary>
+	SoundDefinition MakeLockOn() {
 		SoundDefinition sound;
 		sound.name = "LockOn";
 		sound.priority = 60;
@@ -360,9 +344,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>警告。矩形波の断続音</summary>
-	SoundDefinition MakeWarning()
-	{
+	/// <summary>警告</summary>
+	SoundDefinition MakeWarning() {
 		SoundDefinition sound;
 		sound.name = "Warning";
 		sound.priority = 85;
@@ -382,9 +365,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>決定音。Sine → 短いEnvelope → Pitch Rise（設計書 §5-⑤）</summary>
-	SoundDefinition MakeUIConfirm()
-	{
+	/// <summary>決定音</summary>
+	SoundDefinition MakeUIConfirm() {
 		SoundDefinition sound;
 		sound.name = "UIConfirm";
 		sound.priority = 40;
@@ -403,9 +385,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>キャンセル音。決定と逆に下がる</summary>
-	SoundDefinition MakeUICancel()
-	{
+	/// <summary>キャンセル音</summary>
+	SoundDefinition MakeUICancel() {
 		SoundDefinition sound;
 		sound.name = "UICancel";
 		sound.priority = 40;
@@ -418,9 +399,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>魔法。上がる高音にディレイとリバーブ</summary>
-	SoundDefinition MakeMagic()
-	{
+	/// <summary>魔法</summary>
+	SoundDefinition MakeMagic() {
 		SoundDefinition sound;
 		sound.name = "Magic";
 		sound.priority = 70;
@@ -452,9 +432,8 @@ namespace {
 		return sound;
 	}
 
-	/// <summary>爆発。低音の轟き＋広い帯域のノイズ</summary>
-	SoundDefinition MakeExplosion()
-	{
+	/// <summary>爆発</summary>
+	SoundDefinition MakeExplosion() {
 		SoundDefinition sound;
 		sound.name = "Explosion";
 		sound.priority = 95;
@@ -488,7 +467,7 @@ namespace {
 		return sound;
 	}
 
-	// ───────────────────────────── 表 ─────────────────────────────
+	// 表
 
 	struct PresetEntry {
 		const char* name;
@@ -497,22 +476,22 @@ namespace {
 	};
 
 	const PresetEntry kPresets[] = {
-		{ "Dodge",       "回避。ノイズのピッチを落として抜けさせた風切り",         MakeDodge },
-		{ "Dash",        "ダッシュ。回避より長く、上がってから抜ける風",           MakeDash },
-		{ "JustDodge",   "ジャスト回避の「キィン！」。FM の金属音＋短い残響",       MakeJustDodge },
-		{ "SwordSlash",  "剣の振り。帯域を絞った鋭い風切り",                       MakeSwordSlash },
-		{ "SwordHit",    "斬撃ヒット。金属の「カキン」＋低音の重み",               MakeSwordHit },
-		{ "HeavyAttack", "強攻撃の振り。重く長い風切り",                           MakeHeavyAttack },
-		{ "Impact",      "軽い衝撃。低音のピッチダウン",                           MakeImpact },
-		{ "HeavyImpact", "強い衝撃の「ドゴン！」。歪み＋短い残響",                 MakeHeavyImpact },
-		{ "MetalHit",    "金属への打撃。倍音を濁らせた響き",                       MakeMetalHit },
-		{ "Charge",      "溜め。上がっていく正弦波＋ノイズ",                       MakeCharge },
-		{ "LockOn",      "ロックオン。短い2音",                                    MakeLockOn },
-		{ "Warning",     "警告。矩形波の断続音",                                   MakeWarning },
-		{ "UIConfirm",   "決定音。短く上がる電子音",                               MakeUIConfirm },
-		{ "UICancel",    "キャンセル音。決定と逆に下がる",                         MakeUICancel },
-		{ "Magic",       "魔法。上がる高音にディレイとリバーブ",                   MakeMagic },
-		{ "Explosion",   "爆発。低音の轟き＋広い帯域のノイズ",                     MakeExplosion },
+		{"Dodge", "回避。ノイズのピッチを落として抜けさせた風切り", MakeDodge},
+		{"Dash", "ダッシュ。回避より長く、上がってから抜ける風", MakeDash},
+		{"JustDodge", "ジャスト回避の「キィン！」。FM の金属音＋短い残響", MakeJustDodge},
+		{"SwordSlash", "剣の振り。帯域を絞った鋭い風切り", MakeSwordSlash},
+		{"SwordHit", "斬撃ヒット。金属の「カキン」＋低音の重み", MakeSwordHit},
+		{"HeavyAttack", "強攻撃の振り。重く長い風切り", MakeHeavyAttack},
+		{"Impact", "軽い衝撃。低音のピッチダウン", MakeImpact},
+		{"HeavyImpact", "強い衝撃の「ドゴン！」。歪み＋短い残響", MakeHeavyImpact},
+		{"MetalHit", "金属への打撃。倍音を濁らせた響き", MakeMetalHit},
+		{"Charge", "溜め。上がっていく正弦波＋ノイズ", MakeCharge},
+		{"LockOn", "ロックオン。短い2音", MakeLockOn},
+		{"Warning", "警告。矩形波の断続音", MakeWarning},
+		{"UIConfirm", "決定音。短く上がる電子音", MakeUIConfirm},
+		{"UICancel", "キャンセル音。決定と逆に下がる", MakeUICancel},
+		{"Magic", "魔法。上がる高音にディレイとリバーブ", MakeMagic},
+		{"Explosion", "爆発。低音の轟き＋広い帯域のノイズ", MakeExplosion},
 	};
 
 	// App から登録されたゲーム固有のプリセット。組み込みの後ろに並ぶ
@@ -525,12 +504,11 @@ namespace {
 
 	constexpr int kBuiltinCount = static_cast<int>(std::size(kPresets));
 
-} // namespace
+}
 
 namespace SoundPresets {
 
-	void RegisterExternal(std::string name, std::string description, CreateFunc create)
-	{
+	void RegisterExternal(std::string name, std::string description, CreateFunc create) {
 		if (name.empty() || !create) { return; }
 
 		// 同じ名前は差し替える。二重登録で一覧が増え続けるのを防ぐ
@@ -541,36 +519,32 @@ namespace SoundPresets {
 				return;
 			}
 		}
-		g_external.push_back({ std::move(name), std::move(description), std::move(create) });
+		g_external.push_back({std::move(name), std::move(description), std::move(create)});
 	}
 
 	void ClearExternal() { g_external.clear(); }
 
 	int Count() { return kBuiltinCount + static_cast<int>(g_external.size()); }
 
-	const char* GetName(int index)
-	{
+	const char* GetName(int index) {
 		if (index < 0 || index >= Count()) { return ""; }
 		if (index < kBuiltinCount) { return kPresets[index].name; }
 		return g_external[index - kBuiltinCount].name.c_str();
 	}
 
-	const char* GetDescription(int index)
-	{
+	const char* GetDescription(int index) {
 		if (index < 0 || index >= Count()) { return ""; }
 		if (index < kBuiltinCount) { return kPresets[index].description; }
 		return g_external[index - kBuiltinCount].description.c_str();
 	}
 
-	SoundDefinition Create(int index)
-	{
+	SoundDefinition Create(int index) {
 		if (index < 0 || index >= Count()) { return CreateEmpty("NewSound"); }
 		if (index < kBuiltinCount) { return kPresets[index].create(); }
 		return g_external[index - kBuiltinCount].create();
 	}
 
-	bool CreateByName(const std::string& name, SoundDefinition& outDefinition)
-	{
+	bool CreateByName(const std::string& name, SoundDefinition& outDefinition) {
 		for (const PresetEntry& preset : kPresets) {
 			if (name == preset.name) {
 				outDefinition = preset.create();
@@ -586,8 +560,7 @@ namespace SoundPresets {
 		return false;
 	}
 
-	SoundDefinition CreateEmpty(const std::string& name)
-	{
+	SoundDefinition CreateEmpty(const std::string& name) {
 		SoundDefinition sound;
 		sound.name = name;
 
@@ -599,8 +572,7 @@ namespace SoundPresets {
 		return sound;
 	}
 
-	int ExportAll(bool overwrite)
-	{
+	int ExportAll(bool overwrite) {
 		int written = 0;
 
 		// 書き出してよいか。組み込みも登録ぶんも判定は同じ
@@ -608,10 +580,7 @@ namespace SoundPresets {
 			// 触った後のファイルを黙って潰さない。上書きは明示的に選んでもらう
 			if (!overwrite && SoundFile::Exists(name)) { return false; }
 
-			// 同じ名前の WAV 素材があるものは書き出さない。
-			// SoundManager は .sound を優先するので、ここで作ると
-			// SwordSlash のように既にゲームで鳴っている音が黙って差し替わってしまう。
-			// 差し替えたいときは「プリセットから作る」で開いて、自分で保存すればよい
+			// 同じ名前の WAV 素材があるものは書き出さない(ゲームの音が差し替わるため)
 			return !WavAssetExists(name);
 		};
 
@@ -626,4 +595,4 @@ namespace SoundPresets {
 		return written;
 	}
 
-} // namespace SoundPresets
+}

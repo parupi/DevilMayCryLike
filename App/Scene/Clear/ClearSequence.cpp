@@ -6,34 +6,32 @@
 
 namespace {
 
-GlobalVariables& Global() { return GlobalVariables::GetInstance(); }
+	GlobalVariables& Global() { return GlobalVariables::GetInstance(); }
 
-// 調整値の登録と読み出しを1か所に並べる（キーの書き間違いで片方だけ変わらないように）
-template<typename Func>
-void ForEachParam(ClearSequence::Params& p, Func&& func)
-{
-	func("LightBoostStart", p.lightBoostStart);
-	func("LightBoostEnd", p.lightBoostEnd);
-	func("LightBoostScale", p.lightBoostScale);
-	func("StageClearStart", p.stageClearStart);
-	func("StageClearDuration", p.stageClearDuration);
-	func("ScoreStart", p.scoreStart);
-	func("ScoreDuration", p.scoreDuration);
-	func("RankStart", p.rankStart);
-	func("RankDuration", p.rankDuration);
-	func("RankEffectStart", p.rankEffectStart);
-	func("MenuStart", p.menuStart);
-	func("MenuDuration", p.menuDuration);
-	func("CameraPosition", p.cameraPosition);
-	func("CameraTarget", p.cameraTarget);
-	func("CameraZoom", p.cameraZoom);
-	func("RankZoomPunch", p.rankZoomPunch);
+	// 調整値の登録と読み出しを1か所に並べる（キーの書き間違いで片方だけ変わらないように）
+	template<typename Func>
+	void ForEachParam(ClearSequence::Params& p, Func&& func) {
+		func("LightBoostStart", p.lightBoostStart);
+		func("LightBoostEnd", p.lightBoostEnd);
+		func("LightBoostScale", p.lightBoostScale);
+		func("StageClearStart", p.stageClearStart);
+		func("StageClearDuration", p.stageClearDuration);
+		func("ScoreStart", p.scoreStart);
+		func("ScoreDuration", p.scoreDuration);
+		func("RankStart", p.rankStart);
+		func("RankDuration", p.rankDuration);
+		func("RankEffectStart", p.rankEffectStart);
+		func("MenuStart", p.menuStart);
+		func("MenuDuration", p.menuDuration);
+		func("CameraPosition", p.cameraPosition);
+		func("CameraTarget", p.cameraTarget);
+		func("CameraZoom", p.cameraZoom);
+		func("RankZoomPunch", p.rankZoomPunch);
+	}
+
 }
 
-} // namespace
-
-void ClearSequence::Initialize()
-{
+void ClearSequence::Initialize() {
 	GlobalVariables& gv = Global();
 	gv.CreateGroup(kGroup);
 	gv.LoadFile(kDirectory, kGroup);
@@ -44,8 +42,7 @@ void ClearSequence::Initialize()
 	Restart();
 }
 
-void ClearSequence::ReadParams()
-{
+void ClearSequence::ReadParams() {
 	ForEachParam(params_, [](const char* key, auto& value) {
 		using T = std::decay_t<decltype(value)>;
 		if (Global().HasItem(kGroup, key)) {
@@ -54,22 +51,19 @@ void ClearSequence::ReadParams()
 	});
 }
 
-void ClearSequence::Update(float deltaTime)
-{
+void ClearSequence::Update(float deltaTime) {
 	ReadParams();
 	prevTime_ = time_;
 	time_ += deltaTime;
 }
 
-void ClearSequence::Restart()
-{
+void ClearSequence::Restart() {
 	time_ = 0.0f;
 	prevTime_ = -1.0f;
 	skipped_ = false;
 }
 
-void ClearSequence::SkipToMenu()
-{
+void ClearSequence::SkipToMenu() {
 	if (IsMenuReady()) {
 		return;
 	}
@@ -79,8 +73,7 @@ void ClearSequence::SkipToMenu()
 	skipped_ = true;
 }
 
-float ClearSequence::Progress(float start, float duration) const
-{
+float ClearSequence::Progress(float start, float duration) const {
 	if (duration <= 0.0f) {
 		return time_ >= start ? 1.0f : 0.0f;
 	}
@@ -88,8 +81,7 @@ float ClearSequence::Progress(float start, float duration) const
 }
 
 #ifdef _DEBUG
-void ClearSequence::Save() const
-{
+void ClearSequence::Save() const {
 	Global().SaveFile(kDirectory, kGroup);
 }
 #endif

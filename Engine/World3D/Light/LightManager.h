@@ -14,8 +14,7 @@
 #include <vector>
 #include "Graphics/Rendering/Shadow/CascadedShadowMap.h"
 
-class LightManager
-{
+class LightManager {
 private:
 	LightManager() = default;
 	LightManager(const LightManager&) = delete;
@@ -34,7 +33,7 @@ public:
 	void DeleteAllLight();
 
 	void BindLightsToShader();
-	// ライトの一覧（StructuredBuffer）と数（CBV）。ライティング以外（パーティクルなど）が自分の番号に積むのに使う
+	// ライトの一覧と数
 	D3D12_GPU_DESCRIPTOR_HANDLE GetLightBufferSrv() const;
 	D3D12_GPU_VIRTUAL_ADDRESS GetLightCountAddress() const;
 	// 全ライトの情報を取得

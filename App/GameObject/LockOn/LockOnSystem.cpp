@@ -11,10 +11,7 @@
 #include <vector>
 
 LockOnSystem::~LockOnSystem() {
-	// 残っているターゲットに「もうこのシステムは無い」と伝えてから死ぬ。
-	// これをしないと、後から破棄される敵の ~Enemy が解放済みの this へ
-	// UnregisterTarget() を呼びに来る（解放済みメモリの std::vector を読むので、
-	// targets_ の要素数が数千に化けたり落ちたりする）
+	// 残っているターゲットにシステムが無くなることを伝える(しないと解放済みの this を触られて落ちる)
 	for (auto* target : targets_) {
 		if (target) {
 			target->DetachSystem();
@@ -29,8 +26,8 @@ void LockOnSystem::Initialize(LockOnInput* input, Player* player) {
 	player_ = player;
 
 	reticle_ = SpriteManager::GetInstance().CreateSprite(SpriteLayer::Game, "reticle", "reticle.png");
-	reticle_->SetSize({ 32.0f, 32.0f });
-	reticle_->SetAnchorPoint({ 0.5f, 0.5f });
+	reticle_->SetSize({32.0f, 32.0f});
+	reticle_->SetAnchorPoint({0.5f, 0.5f});
 
 	// HPリング用のテクスチャをプロシージャル生成する（白いドーナツ型・縁は1pxで滑らか）
 	constexpr uint32_t kRingTexSize = 64;
@@ -55,16 +52,15 @@ void LockOnSystem::Initialize(LockOnInput* input, Player* player) {
 
 	// レティクルより一回り大きいリングとして表示する
 	hpRing_ = SpriteManager::GetInstance().CreateSprite(SpriteLayer::Game, "lockOnHpRing", "__LOCKON_HP_RING__.png");
-	hpRing_->SetSize({ 48.0f, 48.0f });
-	hpRing_->SetAnchorPoint({ 0.5f, 0.5f });
-	hpRing_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+	hpRing_->SetSize({48.0f, 48.0f});
+	hpRing_->SetAnchorPoint({0.5f, 0.5f});
+	hpRing_->SetColor({1.0f, 1.0f, 1.0f, 0.0f});
 }
 
 void LockOnSystem::Update() {
 	// ロックオンが成立した瞬間を検知するため、更新前の状態を保持しておく
 	bool hadTarget = currentTarget_ != nullptr;
-	// 音を鳴らし分けるために「どの相手だったか」も覚えておく。
-	// 生死は見ないので**この値を参照しないこと**（消えた敵を指している可能性がある）
+	// どの相手だったかを覚えておく(消えた敵を指している可能性があるので参照しないこと)
 	const LockOnTarget* previousTarget = currentTarget_;
 
 	FindBestTarget();
@@ -74,8 +70,7 @@ void LockOnSystem::Update() {
 			// ロックオン先が無ければさがす
 			currentTarget_ = FindBestTarget();
 		}
-	}
-	else {
+	} else {
 		// 入力が無ければロックオンを解除する
 		currentTarget_ = nullptr;
 	}
@@ -90,7 +85,7 @@ void LockOnSystem::Update() {
 		player_->GetTutorialService()->StepTutorial(TutorialState::LockOn);
 	}
 
-	// 成立・解除・切り替えで音を分ける。
+	// 成立・解除・切り替えで音を分ける
 	// 切り替えは「掴んだままなのに相手が変わった」なので、前後のポインタを比べる
 	SoundManager& sound = SoundManager::GetInstance();
 	if (!hadTarget && currentTarget_) {
@@ -104,17 +99,17 @@ void LockOnSystem::Update() {
 	if (IsLockOn()) {
 		// ノックバック無効（スーパーアーマー）中の敵はレティクルを紫にして知らせる
 		if (currentTarget_->IsKnockbackImmune()) {
-			reticle_->SetColor({ 0.75f, 0.4f, 1.0f, 1.0f });
-			hpRing_->SetColor({ 0.75f, 0.4f, 1.0f, 1.0f });
+			reticle_->SetColor({0.75f, 0.4f, 1.0f, 1.0f});
+			hpRing_->SetColor({0.75f, 0.4f, 1.0f, 1.0f});
 		} else {
-			reticle_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-			hpRing_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+			reticle_->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
+			hpRing_->SetColor({1.0f, 1.0f, 1.0f, 1.0f});
 		}
 		// 敵の残りHP割合に応じて、リングが上から時計回りに欠けていく（DMC風のHP表示）
 		hpRing_->SetRadialFill(currentTarget_->GetHpRatio());
 	} else {
-		reticle_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
-		hpRing_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+		reticle_->SetColor({1.0f, 1.0f, 1.0f, 0.0f});
+		hpRing_->SetColor({1.0f, 1.0f, 1.0f, 0.0f});
 	}
 
 	if (IsLockOn()) {
@@ -182,7 +177,7 @@ float LockOnSystem::CalculateScore(LockOnTarget* target) {
 
 	Vector3 targetPos = target->GetWorldPosition();
 
-	// ===== 視野内チェック（前方かつ画面内、水平・垂直とも判定する） =====
+	// 視野内チェック（前方かつ画面内、水平・垂直とも判定する）
 	Vector3 ndcPos;
 	if (!camera->IsInView(targetPos, &ndcPos)) {
 		return FLT_MAX;
@@ -190,9 +185,9 @@ float LockOnSystem::CalculateScore(LockOnTarget* target) {
 
 	float distance = Length(targetPos - camera->GetTranslate());
 
-	// ===== 画面中心からのズレ（NDC原点からの距離。0〜1程度） =====
+	// 画面中心からのズレ（NDC原点からの距離。0〜1程度）
 	float screenDist = Length(Vector3(ndcPos.x, ndcPos.y, 0.0f));
 
-	// ===== スコア =====
+	// スコア
 	return distance * 0.3f + screenDist * 0.7f;
 }

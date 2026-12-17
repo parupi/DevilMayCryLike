@@ -3,8 +3,7 @@
 
 class SceneManager;
 
-class BaseScene
-{
+class BaseScene {
 public:
 	// デストラクタ
 	virtual ~BaseScene() = default;
@@ -17,9 +16,7 @@ public:
 	// 描画
 	virtual void Draw() = 0;
 	/// <summary>
-	/// オブジェクト（Object3dManager）の更新の後に呼ばれる。
-	/// Update はオブジェクトより先に走るので、その時点では前フレームの状態しか見えない。
-	/// 「今フレームの入力でプレイヤーがどうなったか」を UI に出したいときはこちらを使う
+	/// オブジェクトの更新の後に呼ばれる
 	/// </summary>
 	virtual void LateUpdate() {}
 

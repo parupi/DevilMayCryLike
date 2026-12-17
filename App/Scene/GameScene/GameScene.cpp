@@ -42,14 +42,12 @@
 #include <Utility/DeltaTime.h>
 
 void GameScene::Initialize() {
-	// 戦闘中に差し替えるぶんも含めて先に読み込んでおく。
-	// BGM は1曲で数十MBあり、戦闘が始まってから読むと確実に引っかかる
+	// 戦闘中に差し替えるBGMも先に読み込んでおく
 	SoundManager::GetInstance().Preload("GamePlayBGM");
 	SoundManager::GetInstance().Preload("BattleBGM");
 	SoundManager::GetInstance().PlayBGM("GamePlayBGM", 1.5f);
 
-	// 戦闘中に鳴る SE は先に合成しておく（.sound は初回再生時に焼くので、
-	// そのまま戦闘に入ると最初の1発だけ引っかかる）
+	// 戦闘中に鳴る SE は先に合成しておく
 	for (const char* name : {
 		GameSound::kPlayerFootstep, GameSound::kPlayerJump, GameSound::kPlayerLand,
 		GameSound::kPlayerDamage, GameSound::kPlayerDamageHeavy, GameSound::kPlayerLowHealth,
@@ -98,11 +96,7 @@ void GameScene::Initialize() {
 	std::unique_ptr<ClearCamera> clearCamera = std::make_unique<ClearCamera>("ClearCamera");
 	cameraManager_->AddCamera(std::move(clearCamera));
 
-	// 既定のカメラをここで立てておく。
-	// AddCamera はアクティブにしないので、これが無いと GetCurrentCamera() が null のまま
-	// Object3d::Update() まで流れてアクセス違反になる。
-	// 本編は直後の StageStart が "StartCamera" へ差し替えるので見た目は変わらないが、
-	// 開始演出を挟まない経路（トレーニング）はこれが唯一の設定になる
+	// 既定のカメラを立てる(無いとアクセス違反になる)
 	cameraManager_->SetActiveCamera("GameCamera");
 
 	ParticleManager::GetInstance().CreateParticleGroup("test", "circle.png");
@@ -111,15 +105,14 @@ void GameScene::Initialize() {
 	ParticleManager::GetInstance().CreateParticleGroup("hitSmoke", "hitSmoke.png");
 	ParticleManager::GetInstance().CreateParticleGroup("GameCircle", "circle.png");
 	ParticleManager::GetInstance().CreateParticleGroup("GameSmoke", "smoke.png");
-	// 旧ヒットエフェクト。ゲーム側からは "HitImpact" に置き換えたので現在は誰も発生させないが、
-	// 調整済みのデータが残っているのでエディタから見えるように登録だけ残してある
+	// 旧ヒットエフェクト(エディタから見えるように登録だけ残す)
 	ParticleManager::GetInstance().CreateParticleGroup("EnemyDamageEffect", "white.png");
 	ParticleManager::GetInstance().CreateParticleGroup("PlayerSlashEffect", "circle.png");
 	ParticleManager::GetInstance().CreateParticleGroup("EnemyChargeRing", "white.png", PrimitiveType::Ring);
 	// 敵の出現演出（収束する黒い粒子）・死亡演出（拡散する黒い粒子）
 	ParticleManager::GetInstance().CreateParticleGroup("EnemySpawnParticle", "smoke.png");
 	ParticleManager::GetInstance().CreateParticleGroup("EnemyDeathParticle", "smoke.png");
-	// 死亡演出でディゾルブの前に立ち上る黒いもや（拡散する粒子よりゆっくり・大きい）。
+	// 死亡演出でディゾルブの前に立ち上る黒いもや（拡散する粒子よりゆっくり・大きい）
 	// 敵とプレイヤーで共有する
 	ParticleManager::GetInstance().CreateParticleGroup("DeathSmoke", "smoke.png");
 	// ボスのスーパーアーマー中（ノックバック無効）に体から立ち上る紫のオーラ
@@ -129,19 +122,13 @@ void GameScene::Initialize() {
 	// 強制戦闘エリアの境界を示す格子状の光の壁
 	ParticleManager::GetInstance().CreateParticleGroup("BattleAreaWall", "circle.png");
 
-	// ── 攻撃ヒット時の複合VFX ──
-	// 火花（ヒット方向へコーン状に飛ぶ）とインパクトリング（ヒット法線を向いて広がる）を
-	// Resource/VFX/HitImpact.vfx.json が1ファイルで定義している。
-	// テクスチャも形状もカーブもファイル側にあるので、VFXを差し替えてもここは変わらない。
-	// 再生は HitEffectSystem::Play() 経由の PlayVFX 1回のみ
+	// 攻撃ヒット時の複合VFX
 	if (!ParticleManager::GetInstance().LoadVFX("HitImpact")) {
 		// 読めなかった場合はヒット時に何も出なくなる。原因は Debug Log に出る
 		assert(false && "Resource/VFX/HitImpact.vfx.json の読み込みに失敗しました");
 	}
 
-	// ── 回避・ダッシュのVFX ──
-	// 回避開始の足元の砂埃と、ジャスト回避成功時の衝撃波（リング＋火花）。
-	// 再生は Player::OnDodgeStart / JustDodgeEffect::Play からの PlayVFX
+	// 回避・ダッシュのVFX
 	if (!ParticleManager::GetInstance().LoadVFX("DodgeDust")) {
 		assert(false && "Resource/VFX/DodgeDust.vfx.json の読み込みに失敗しました");
 	}
@@ -152,33 +139,24 @@ void GameScene::Initialize() {
 	// スカイボックスを生成
 	SkySystem::GetInstance().CreateSkyBox("moonless_golf_4k.dds");
 
-	// ステージの情報を読み込んで生成。
-	// 本編で読むステージはエディタで切り替えられる（Release では既定のまま）が、
-	// トレーニングは専用ステージで固定される
+	// ステージの情報を読み込んで生成
 	const std::string stagePath = GameSession::GetStagePath();
-	// ステージの雰囲気（洞窟なら空を消して暗くし、色調整を掛ける）。名前はステージデータの "environment"。
-	// 組み立てより先に呼ぶ: 色調整のパスを、ボスのブレスなど組み立て中に足される演出より前に並べるため
+	// ステージの雰囲気(色調整のパスを先に並べるため、組み立てより先に呼ぶこと)
 	const std::string environmentName = SceneLoader::LoadEnvironmentName(stagePath);
 	StageDocument::SetEnvironment(environmentName);
 	StageEnvironment::Apply(environmentName);
 
 	SceneBuilder::BuildScene(SceneLoader::Load(stagePath));
-	// エディタの保存先を、いま読んだステージに揃える。
-	// 本編はチュートリアル → ボス戦とステージが切り替わるので、揃えずにおくと
-	// エディタで保存したときに別のステージへ上書きしてしまう
+	// エディタの保存先をいま読んだステージに揃える
 	StageDocument::SetPath(stagePath);
 
 	lightManager_->AddLight(std::make_unique<DirectionalLight>("GameDirectionalLight"));
 
 	lockOnSystem_ = std::make_unique<LockOnSystem>();
 
-	// エディタでステージを作れるようになったぶん、Player を置き忘れたステージも起こりうる。
-	// そのまま進むとヌル参照で落ちて原因が分からないので、ここではっきり止める
+	// Player が置かれていなければ止める
 	player_ = dynamic_cast<Player*>(Object3dManager::GetInstance().FindObject("Player"));
-	ASSERT_MSG(player_ != nullptr,
-		("ステージに Player クラスのオブジェクトがありません。\n  ステージ: "
-			+ stagePath
-			+ "\n  Hierarchy の「+作成」でクラス Player を置いて保存してください。").c_str());
+	ASSERT_MSG(player_ != nullptr, ("ステージに Player クラスのオブジェクトがありません。\n  ステージ: " + stagePath + "\n  Hierarchy の「+作成」でクラス Player を置いて保存してください。").c_str());
 
 	player_->SetInput(inputContext_->GetPlayerInput());
 	caveDust_ = std::make_unique<CaveDustEmitter>();
@@ -199,16 +177,12 @@ void GameScene::Initialize() {
 	// 攻撃ヒット時の演出をまとめるクラス。カメラとプレイヤーの生成後に接続する
 	HitEffectSystem::GetInstance().Initialize(gameCamera_, player_);
 
-	//gameUI_ = std::make_unique<GameUI>();
-	//gameUI_->Initialize();
 
-	// ボスのHPバー（画面上部中央）。ボスが現れるまでは何も出さない。
-	// ポーズの暗幕より先に作って、暗幕がこの上に来るようにする（同じレイヤーは生成順に描かれる）
+	// ボスのHPバー(ポーズの暗幕より先に作ること)
 	bossHealthBar_ = std::make_unique<BossHealthBar>();
 	bossHealthBar_->Initialize();
 
-	// チュートリアルのスキップ（START 長押し）。チュートリアルの部屋でだけ作る。
-	// ゲージはポーズの暗幕より先に作って、暗幕がこの上に来るようにする
+	// チュートリアルのスキップ(ポーズの暗幕より先に作ること)
 	if (GameSession::IsTutorialStage()) {
 		tutorialSkip_ = std::make_unique<TutorialSkipInput>();
 		tutorialSkipGauge_ = std::make_unique<TutorialSkipGauge>();
@@ -238,9 +212,7 @@ void GameScene::Initialize() {
 		trainingHud_ = std::make_unique<TrainingHUD>();
 		trainingHud_->Initialize();
 
-		// 設定メニューは状態表示より後に作る。
-		// 同じレイヤーでは後から作ったものが手前に出るので、こうしないと
-		// メニューの暗幕の上に状態表示が乗ってしまう
+		// 設定メニューは状態表示より後に作る(後から作ったものが手前に出るため)
 		trainingMenu_ = std::make_unique<TrainingMenu>();
 		trainingMenu_->Initialize();
 	}
@@ -249,10 +221,7 @@ void GameScene::Initialize() {
 	gameOverUI_ = std::make_unique<GameOverUI>();
 	gameOverUI_->Initialize();
 
-	// チュートリアルを流すかどうかの判断はここ1か所にまとめる。
-	// 流すのは本編のチュートリアルの部屋だけ（ボス戦・トレーニングでは流さない）で、OPTION の設定にも従う。
-	// 流さない場合は TutorialSystem が表示物を1つも作らない（＝画面に何も出ない）。
-	// チュートリアルの部屋で流さなかった場合は最初から完了扱いになり、すぐボス戦へ進む（GameSceneStatePlay）
+	// チュートリアルを流すかどうかの判断はここ1か所にまとめる
 	const bool tutorialEnabled = GameSession::IsTutorialStage() && GameSettings::GetInstance().IsTutorialEnabled();
 	tutorial_ = std::make_unique<TutorialSystem>();
 	tutorial_->Initialize(tutorialEnabled);
@@ -303,28 +272,23 @@ void GameScene::Update() {
 		Vector3 cameraPosition = player_->GetWorldTransform()->GetTranslation();
 		if (gameCamera_) {
 			const Matrix4x4& cameraWorld = gameCamera_->GetWorldMatrix();
-			cameraPosition = { cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+			cameraPosition = {cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2]};
 		}
 		caveDust_->Update(TimeManager::GetVFXDelta(), player_->GetWorldTransform()->GetTranslation(), cameraPosition);
 	}
 	if (caveDrip_ && player_) {
 		caveDrip_->Update(TimeManager::GetVFXDelta(), player_->GetWorldTransform()->GetTranslation());
 	}
-	//lightManager_->Update();
-	//gameUI_->Update();
+	// lightManager_->Update();
+	// gameUI_->Update();
 
-	// トレーニングの相手の生成・出し直し。
-	// Object3dManager::Update() の中ではオブジェクト配列を回している最中で追加できないが、
-	// シーンの更新はその手前で走るのでここなら安全。
-	// キー操作を受けるのは操作中（Play）だけ。ポーズやゲームオーバーの選択中に
-	// トレーニングのキーまで効くと事故になる
+	// トレーニングの相手の生成・出し直し
 	if (training_) {
 		const bool inPlay = (currentState_ == states_["Play"].get());
 		training_->Update(inPlay);
 	}
 
-	// スタイルスコアの暗黙戦闘判定用に、最寄りの生存敵との水平距離を供給する。
-	// scoreManager->Update() は下の currentState_->Update() の中で走るため、その前に渡す。
+	// 最寄りの生存敵との距離を渡す(scoreManager->Update() より前に渡すこと)
 	if (player_) {
 		if (auto* score = player_->GetScoreManager()) {
 			const Vector3 playerPos = player_->GetWorldTransform()->GetTranslation();
@@ -367,14 +331,11 @@ void GameScene::Update() {
 		bossHealthBar_->Update(player_ && !player_->IsDying());
 	}
 
-	// スキップの長押しゲージ。押す処理は GameSceneStatePlay が回すので、ここは見た目だけ。
-	// チュートリアルが終わるまでは押していなくても案内として出しておく。
-	// ポーズ・ゲームオーバー中は消す
+	// スキップの長押しゲージ
 	if (tutorialSkipGauge_ && tutorialSkip_) {
 		const bool inPlay = (currentState_ == states_["Play"].get());
 		const bool tutorialActive = !tutorial_->IsAllFinished();
-		tutorialSkipGauge_->Update(tutorialSkip_->GetProgress(), tutorialSkip_->IsGaugeVisible(),
-			tutorialActive, inPlay, DeltaTime::GetDeltaTime());
+		tutorialSkipGauge_->Update(tutorialSkip_->GetProgress(), tutorialSkip_->IsGaugeVisible(), tutorialActive, inPlay, DeltaTime::GetDeltaTime());
 	}
 
 	// トレーニングの状態表示。ポーズ・ゲームオーバー・設定メニュー中は邪魔になるので引っ込める
@@ -386,8 +347,7 @@ void GameScene::Update() {
 		}
 	}
 
-	// 設定メニュー。閉じるアニメを進めるため、開いていないフレームでも呼ぶ。
-	// 相手の出し直しもここから走るが、Object3dManager::Update() の手前なので追加して構わない
+	// 設定メニュー(閉じるアニメを進めるため、開いていないフレームでも呼ぶ)
 	if (trainingMenu_) {
 		trainingMenu_->Update(training_.get());
 	}
@@ -400,9 +360,7 @@ void GameScene::Update() {
 
 	Object3dManager::GetInstance().SetDeltaTime(sceneDeltaTime_);
 
-	// 攻撃予兆の寿命を進める。**敵の更新（Object3dManager::Update）より前**に呼ぶこと。
-	// 「前フレームに出し直されなかったマーカー＝判定が出た」と判断しているので、
-	// 敵より後に呼ぶと出したそばから畳まれてしまう
+	// 攻撃予兆の寿命を進める(敵の更新より前に呼ぶこと)
 	AttackTelegraph::GetInstance().Update(sceneDeltaTime_);
 }
 
@@ -444,9 +402,6 @@ void GameScene::Draw() {
 
 #ifdef _DEBUG
 void GameScene::DebugUpdate() {
-	// エディタのウィンドウは App/Editor/ 側が Editor::AddWindowDrawer で登録し、
-	// 対象は Object3dManager / CameraManager から自分で引く。
-	// シーンがウィンドウを手で呼び出す必要はもう無い
 }
 #endif // _DEBUG
 

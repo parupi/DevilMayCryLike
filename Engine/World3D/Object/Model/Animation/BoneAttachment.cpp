@@ -6,8 +6,7 @@
 #include <Utility/Logger.h>
 #include <cmath>
 
-void BoneAttachment::Initialize(BaseRenderer* skinnedRenderer, const std::string& jointName)
-{
+void BoneAttachment::Initialize(BaseRenderer* skinnedRenderer, const std::string& jointName) {
 	jointName_ = jointName;
 	renderer_ = skinnedRenderer;
 	instance_ = skinnedRenderer ? skinnedRenderer->GetSkinnedInstance() : nullptr;
@@ -21,13 +20,11 @@ void BoneAttachment::Initialize(BaseRenderer* skinnedRenderer, const std::string
 	}
 }
 
-bool BoneAttachment::IsValid() const
-{
+bool BoneAttachment::IsValid() const {
 	return instance_ && instance_->GetSkeleton()->FindJoint(jointName_) != nullptr;
 }
 
-void BoneAttachment::Apply(WorldTransform* target) const
-{
+void BoneAttachment::Apply(WorldTransform* target) const {
 	if (!target) return;
 
 	if (!instance_) {
@@ -45,25 +42,20 @@ void BoneAttachment::Apply(WorldTransform* target) const
 	target->SetAttachMatrix(joint->skeletonSpaceMatrix);
 }
 
-bool BoneAttachment::GetModelSpaceMatrix(Matrix4x4& out) const
-{
+bool BoneAttachment::GetModelSpaceMatrix(Matrix4x4& out) const {
 	if (!renderer_) return false;
 
 	WorldTransform* rendererTransform = renderer_->GetWorldTransform();
 	if (!rendererTransform) return false;
 
-	const Matrix4x4 rendererLocal = MakeAffineMatrix(
-		rendererTransform->GetScale(),
-		rendererTransform->GetRotation(),
-		rendererTransform->GetTranslation());
+	const Matrix4x4 rendererLocal = MakeAffineMatrix(rendererTransform->GetScale(), rendererTransform->GetRotation(), rendererTransform->GetTranslation());
 
 	// 縮尺も戻したいので、こちらは正規化しない
 	out = Inverse(rendererLocal);
 	return true;
 }
 
-bool BoneAttachment::GetSocketMatrix(Matrix4x4& out) const
-{
+bool BoneAttachment::GetSocketMatrix(Matrix4x4& out) const {
 	if (!instance_ || !renderer_) return false;
 
 	const Joint* joint = instance_->GetSkeleton()->FindJoint(jointName_);
@@ -72,22 +64,14 @@ bool BoneAttachment::GetSocketMatrix(Matrix4x4& out) const
 	WorldTransform* rendererTransform = renderer_->GetWorldTransform();
 	if (!rendererTransform) return false;
 
-	// レンダラーの「ローカル」行列を自分で組む。
-	// GetMatWorld() は親（キャラ本体）まで掛かっているので、ここで使うと二重に掛かる
-	const Matrix4x4 rendererLocal = MakeAffineMatrix(
-		rendererTransform->GetScale(),
-		rendererTransform->GetRotation(),
-		rendererTransform->GetTranslation());
+	// レンダラーのローカル行列を自分で組む(GetMatWorld() だと二重に掛かる)
+	const Matrix4x4 rendererLocal = MakeAffineMatrix(rendererTransform->GetScale(), rendererTransform->GetRotation(), rendererTransform->GetTranslation());
 
 	Matrix4x4 socket = joint->skeletonSpaceMatrix * rendererLocal;
 
-	// 基底を正規化してモデルの縮尺を落とす。
-	// 残すと、追従させたものまでモデルの縮尺（プレイヤーなら0.38倍）で縮む
+	// 基底を正規化してモデルの縮尺を落とす
 	for (int row = 0; row < 3; ++row) {
-		const float length = std::sqrt(
-			socket.m[row][0] * socket.m[row][0] +
-			socket.m[row][1] * socket.m[row][1] +
-			socket.m[row][2] * socket.m[row][2]);
+		const float length = std::sqrt(socket.m[row][0] * socket.m[row][0] + socket.m[row][1] * socket.m[row][1] + socket.m[row][2] * socket.m[row][2]);
 		if (length < 0.0001f) return false;
 		const float inv = 1.0f / length;
 		socket.m[row][0] *= inv;

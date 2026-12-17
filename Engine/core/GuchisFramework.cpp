@@ -47,11 +47,9 @@ void GuchisFramework::Update() {
 	DeltaTime::Update();
 	// 振動は実時間で進める（ヒットストップ・スロー・エディタの一時停止で伸びないように）
 	GamepadRumble::GetInstance().Update(DeltaTime::GetUnscaledDeltaTime());
-	// BGMのフェードを進める。シーン更新より前でも後でも構わないが、
-	// DeltaTime::Update() の後であること
+	// BGMのフェードを進める(DeltaTime::Update() の後)
 	SoundManager::GetInstance().Update();
-	// 実時間を取り込み、タイムスケール要求を受け付ける状態に戻す。
-	// シーン更新（＝ヒットストップの要求元）より必ず前に呼ぶこと。
+	// シーン更新より前に呼ぶこと
 	TimeManager::Update();
 	SceneManager::GetInstance().Update();
 }

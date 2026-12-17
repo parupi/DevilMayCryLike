@@ -8,8 +8,7 @@
 
 class AnimationClipSet;
 
-class ModelLoader
-{
+class ModelLoader {
 public: // メンバ関数
 	void Initialize(DirectXManager* dxManager, SrvManager* srvManager);
 
@@ -17,9 +16,7 @@ public: // メンバ関数
 	static ModelData LoadModelFile(const std::string& filename);
 
 	/// <summary>
-	/// スキンモデルを読む。outClips を渡すと、同じ aiScene からアニメーションクリップも一緒に取る。
-	/// gltf を2回開かないためにこの形にしてある（以前はモデルとアニメで別々に読んでいて、
-	/// ロード時間が丸ごと2倍かかっていた）
+	/// スキンモデルを読む
 	/// </summary>
 	static SkinnedModelData LoadSkinnedModel(const std::string& filename, AnimationClipSet* outClips = nullptr);
 
@@ -28,12 +25,7 @@ public: // メンバ関数
 	static Node ReadNode(aiNode* node);
 
 	/// <summary>
-	/// モデル名から拡張子抜きのパスを作る。規約は Resource/Models/&lt;モデル名&gt;/&lt;ファイル名&gt; で、
-	/// ファイル名はモデル名の最後の要素。
-	///   "Sword"           → Resource/Models/Sword/Sword
-	///   "Enemys/Skeleton" → Resource/Models/Enemys/Skeleton/Skeleton
-	/// 種類ごとにフォルダを切って整理できるよう、区切りを含む名前も受け付ける。
-	/// .anim.json など付随ファイルのパスもこれを使って作ること
+	/// モデル名から拡張子抜きのパスを作る(付随ファイルのパスもこれで作ること)
 	/// </summary>
 	static std::string MakeAssetBasePath(const std::string& modelName);
 private:

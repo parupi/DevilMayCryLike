@@ -3,16 +3,14 @@
 #include "Graphics/Resource/GifLoader.h"
 
 /// <summary>
-/// GIF アニメーションをスプライトとして表示するクラス。
-/// 内部で Sprite を保持し、フレームの UV を時間ベースで切り替える。
-/// 位置・サイズ・色などは GetSprite() 経由で設定する。
+/// GIF アニメーションのスプライト
 /// </summary>
 class AnimatedSprite {
 public:
 	AnimatedSprite(Sprite* sprite, const GifInfo& gifInfo);
 	~AnimatedSprite() = default;
 
-	// 毎フレーム呼ぶ。フレームを進めてから内部の Sprite::Update() を呼ぶ。
+	// 毎フレーム呼ぶ。フレームを進めてから内部の Sprite::Update() を呼ぶ
 	void Update();
 
 	// 位置・色などは Sprite に直接アクセスして設定する
@@ -29,9 +27,9 @@ private:
 	void ApplyFrameUV();
 
 	Sprite* sprite_ = nullptr;
-	int frameCount_   = 0;
-	int frameWidth_   = 0;
-	int frameHeight_  = 0;
+	int frameCount_ = 0;
+	int frameWidth_ = 0;
+	int frameHeight_ = 0;
 	int atlasColumns_ = 1; // GifInfo::atlasColumns と対応
 	std::vector<float> frameDurations_;
 

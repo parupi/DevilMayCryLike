@@ -4,7 +4,7 @@
 #include <Math/MathUtils.h>
 #include <World3D/Primitive/PrimitiveLineDrawer.h>
 #ifdef _DEBUG
-// デバッグ描画のON/OFFゲートだけ。ライトのUIは Engine/Editor/Windows/LightWindow.cpp にある
+// デバッグ描画のON/OFF
 #include "Editor/Core/EditorDebugDraw.h"
 #endif
 
@@ -54,7 +54,7 @@ void LightManager::Update() {
 		gpuLightCache_.push_back(light->GetLightData());
 	}
 
-	// --- GPU バッファ更新（永続 Map なので memcpy だけ） ---
+	// GPU バッファ更新（永続 Map なので memcpy だけ）
 	assert(gpuLightCache_.size() <= MaxLights);
 
 	memcpy(mappedLightPtr_, gpuLightCache_.data(), sizeof(LightData) * gpuLightCache_.size());
@@ -62,7 +62,6 @@ void LightManager::Update() {
 	*mappedCountPtr_ = static_cast<UINT>(gpuLightCache_.size());
 
 	csm->Update();
-	// ライトとCSMのUIは Engine/Editor/Windows/ 側（LightWindow / RenderWindow）が描く
 }
 
 BaseLight* LightManager::AddLight(std::unique_ptr<BaseLight> light) {
@@ -115,20 +114,20 @@ void LightManager::DrawDebug() {
 void LightManager::CreateLightBuffers() {
 	auto* rm = dxManager_->GetResourceManager();
 
-	// --- 1. Light StructuredBuffer (UPLOAD) ---
+	// 1. Light StructuredBuffer (UPLOAD)
 	lightBufferHandle_ = rm->CreateUploadBuffer(sizeof(LightData) * MaxLights, L"LightData");
 
 	// 永続 Map
 	mappedLightPtr_ = reinterpret_cast<LightData*>(rm->Map(lightBufferHandle_));
 
-	// --- 2. LightCount ConstantBuffer (UPLOAD) ---
+	// 2. LightCount ConstantBuffer (UPLOAD)
 	UINT cbSize = (sizeof(UINT) + 255) & ~255;
 
 	lightCountHandle_ = rm->CreateUploadBuffer(cbSize, L"LightCount");
 
 	mappedCountPtr_ = reinterpret_cast<UINT*>(rm->Map(lightCountHandle_));
 
-	// --- 3. SRV 作成 ---
+	// 3. SRV 作成
 	auto* srv = dxManager_->GetSrvManager();
 	srvIndex_ = srv->Allocate();
 

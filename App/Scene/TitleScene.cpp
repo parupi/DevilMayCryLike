@@ -28,21 +28,18 @@
 #include "Stage/StageEnvironment.h"
 
 namespace {
-// タイトルの常時ビネット。四隅でも6割ほどの明るさに留まる「軽い」かかり方にしてある
-// （中心からの距離 0.4 から暗くなり始め、0.8 で最大。画面の角は距離0.71）
-constexpr const char* kTitleVignetteName = "TitleVignette";
-constexpr float kTitleVignetteRadius = 0.4f;
-constexpr float kTitleVignetteSoftness = -0.4f;
-constexpr float kTitleVignetteIntensity = 0.45f;
-// タイトルの回廊。tools/cave_props/build_corridor_stages.py で作る
-constexpr const char* kStagePath = "Resource/Stage/Title.json";
+	// タイトルの常時ビネット
+	constexpr const char* kTitleVignetteName = "TitleVignette";
+	constexpr float kTitleVignetteRadius = 0.4f;
+	constexpr float kTitleVignetteSoftness = -0.4f;
+	constexpr float kTitleVignetteIntensity = 0.45f;
+	// タイトルの回廊。tools/cave_props/build_corridor_stages.py で作る
+	constexpr const char* kStagePath = "Resource/Stage/Title.json";
 }
 
 
 void TitleScene::Initialize() {
-	// 必ず LoadSkinnedModel で読むこと。
-	// ModelManager::FindModel は静的モデルを先に探すので、ここで LoadModel してしまうと
-	// 同じ名前で静的モデルが登録され、ゲーム中のプレイヤーが黙ってアニメーションしなくなる
+	// 必ず LoadSkinnedModel で読むこと(LoadModel だとプレイヤーがアニメーションしなくなる)
 	ModelManager::GetInstance().LoadSkinnedModel(Player::kModelName);
 	ModelManager::GetInstance().LoadModel("Sword");
 	ModelManager::GetInstance().LoadModel("Cube");
@@ -71,8 +68,6 @@ void TitleScene::Initialize() {
 	camera_->Initialize();
 	camera_->Enter();
 
-	// 空気のもやもやは、洞窟の雰囲気（霧の層・地面の霧）と埃（CaveDustEmitter）が受け持つ。
-	// 以前の TitleSphere / TitleSmoke / TitleSmoke2 は洞窟の霧と重なって画面全体が茶色く霞むので使わない
 
 	// スカイボックスを生成
 	SkySystem::GetInstance().CreateSkyBox("qwantani_moon_noon_puresky_4k.dds");
@@ -84,9 +79,7 @@ void TitleScene::Initialize() {
 	// 明滅の中心にする明るさを、jsonで設定された値から拾っておく
 	basePointLightIntensity_ = GlobalVariables::GetInstance().GetValueRef<float>(kPointLightName, "Intensity");
 
-	// ゲームと同じ洞窟の雰囲気にする（空を消し、暗さ・霧・光の筋・色調整）。
-	// 雰囲気の名前はステージデータの "environment"（タイトルは奥を闇に消す "Title"）。
-	// 色調整のパスを組み立て中に足される演出より前に並べるため、組み立てより先に呼ぶ
+	// ゲームと同じ洞窟の雰囲気にする(組み立てより先に呼ぶこと)
 	StageEnvironment::Apply(SceneLoader::LoadEnvironmentName(kStagePath));
 
 	SceneBuilder::BuildScene(SceneLoader::Load(kStagePath));
@@ -100,20 +93,16 @@ void TitleScene::Initialize() {
 	// 埃。天井の光（ステージの SpotLight）を見て、その光の中にも撒くので、ステージを組み立てた後に作る
 	caveDust_ = std::make_unique<CaveDustEmitter>();
 
-	// 新しいトランジションの追加。
-	// 生成してから登録を弾かれると、コンストラクタで作った常駐スプライトだけが
-	// SpriteManager に残ってしまうので、登録済みかを先に確かめる
+	// 新しいトランジションの追加(登録済みかを先に確かめること)
 	if (!TransitionManager::GetInstance().HasTransition("Fade")) {
 		TransitionManager::GetInstance().AddTransition(std::make_unique<FadeTransition>("Fade"));
 	}
 	TransitionManager::GetInstance().SetTransition("Fade");
 
-	// 起動直後はシーン遷移を経由しないので、ここで暗転明けを始める。
-	// 他シーンから来た場合は遷移側が動いているため、この呼び出しは無視される
+	// 起動直後はシーン遷移を経由しないので、ここで暗転明けを始める
 	SceneTransitionController::GetInstance().BeginFadeIn();
 
-	// 画面の四隅を軽く暗くして、中央のロゴとメニューへ目を寄せる。
-	// ポストエフェクトはシーンをまたいで残るので、2回目以降は作らずに既存のものを使う
+	// 画面の四隅を軽く暗くする(2回目以降は既存のものを使う)
 	OffScreenManager& offScreen = OffScreenManager::GetInstance();
 	if (!offScreen.FindEffect(kTitleVignetteName)) {
 		auto vignette = std::make_unique<VignetteEffect>(kTitleVignetteName);
@@ -138,9 +127,7 @@ void TitleScene::Finalize() {
 		vignette->SetActive(false);
 	}
 
-	// 明滅させていたぶんを戻しておく。
-	// ライトの明るさは json 側の値をそのまま書き換えて動かしているので、
-	// 途中の値のまま抜けるとエディタで保存したときにその値が焼き付いてしまう
+	// 明滅させていたぶんを戻す(途中の値のまま抜けると保存時に焼き付く)
 	if (basePointLightIntensity_ > 0.0f) {
 		GlobalVariables::GetInstance().GetValueRef<float>(kPointLightName, "Intensity") = basePointLightIntensity_;
 	}
@@ -155,13 +142,12 @@ void TitleScene::Finalize() {
 }
 
 void TitleScene::Update() {
-	// ステージのオブジェクト（松明など）へ渡す経過時間。設定するのは各シーンの役目で、
-	// これが無いと 0 のまま（以前の値のまま）になり、松明が炎を出さず揺らぎも止まる
+	// ステージのオブジェクトへ経過時間を渡す(無いと松明が燃えない)
 	Object3dManager::GetInstance().SetDeltaTime(TimeManager::GetGameDelta());
 	StageEnvironment::Update();
 	if (caveDust_ && camera_) {
 		const Matrix4x4& cameraWorld = camera_->GetWorldMatrix();
-		const Vector3 cameraPosition{ cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+		const Vector3 cameraPosition{cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2]};
 		caveDust_->Update(TimeManager::GetVFXDelta(), titleUI_->GetPlayerBasePosition(), cameraPosition);
 	}
 
@@ -190,9 +176,7 @@ void TitleScene::DebugUpdate() {
 void TitleScene::UpdateLightPulse() {
 	lightPulseTimer_ += DeltaTime::GetDeltaTime();
 
-	// プレイヤーを照らす青いライトを息づかせる。
-	// PointLight::Update() は毎フレーム GlobalVariables から値を読み直すので、
-	// ライトの実体ではなくこちらの値を動かさないと反映されない
+	// プレイヤーを照らすライトを明滅させる
 	const float pulse = 1.0f + std::sin(lightPulseTimer_ * 1.60f) * 0.10f + std::sin(lightPulseTimer_ * 4.30f) * 0.03f;
 
 	GlobalVariables::GetInstance().GetValueRef<float>(kPointLightName, "Intensity") = basePointLightIntensity_ * pulse;
@@ -208,12 +192,9 @@ void TitleScene::ChangePhase() {
 		return;
 	}
 
-	// パッドとキーボードのどちらでも進めるようにする。
-	// 押しっぱなし判定だと、前のシーンで押していたボタンをそのまま拾って
-	// タイトルに来た瞬間に開始してしまうので、必ず押した瞬間だけを見る
+	// 押した瞬間だけを見る(前のシーンで押していたボタンを拾わないように)
 	const Input& input = Input::GetInstance();
-	const bool decided = (input.IsConnected() && input.TriggerButton(PadNumber::ButtonA))
-		|| input.TriggerKey(DIK_SPACE);
+	const bool decided = (input.IsConnected() && input.TriggerButton(PadNumber::ButtonA)) || input.TriggerKey(DIK_SPACE);
 
 	if (!decided) return;
 
@@ -232,15 +213,13 @@ void TitleScene::ChangePhase() {
 void TitleScene::ApplyMenuResult() {
 	switch (titleMenu_->GetResult()) {
 	case TitleMenu::Result::StartGame:
-		// どちらのモードで始めるかは GameScene が GameSession から読む。
-		// GAMEPLAY への切り替えは、飛び込む演出の途中で TitleCamera が要求する
+		// どちらのモードで始めるかは GameScene が GameSession から読む
 		GameSession::BeginStory();
 		camera_->Exit();
 		titleMenu_->Close();
 		break;
 	case TitleMenu::Result::StartTraining:
-		// 行き先のシーンは本編と同じ GAMEPLAY。中身の違いは GameScene が分岐する。
-		// 相手の指定は無し（一覧の先頭で始まり、部屋の中の設定メニューで切り替える）
+		// 行き先のシーンは本編と同じ GAMEPLAY
 		GameSession::BeginTraining();
 		camera_->Exit();
 		titleMenu_->Close();

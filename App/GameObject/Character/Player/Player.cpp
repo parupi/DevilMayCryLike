@@ -44,11 +44,7 @@
 Player::Player(std::string objectName) : Object3d(objectName) {
 	Object3d::Initialize();
 
-	// ModelRenderer は FindModel するだけで読み込みはしないので、使うモデルはここで読んでおく。
-	// TitleScene の先読みに頼っていると、そちらを整理したときに静かに壊れる
-	// Alien.gltf はリグ付き（45ジョイント・15クリップ）なのでスキンモデルとして読む。
-	// ModelRenderer は SkinnedModel を渡されると自動で SkinnedInstance を作るので、
-	// 生成のしかたは静的モデルのときと変わらない
+	// スキンモデルとして読んでおく
 	ModelManager::GetInstance().LoadSkinnedModel(kModelName);
 	ModelManager::GetInstance().LoadModel("Sword");
 
@@ -56,7 +52,6 @@ Player::Player(std::string objectName) : Object3d(objectName) {
 	RendererManager::GetInstance().AddRenderer(std::make_unique<ModelRenderer>(kRendererName, kModelName));
 
 	AddRenderer(RendererManager::GetInstance().FindRender(kRendererName));
-	// Alien.obj は素の高さが約2.9m。オブジェクト原点はコライダー(半径0.5)の中心なので、
 	// 縮めたうえで足元がコライダーの底に来るように下げる
 	GetRenderer(kRendererName)->GetWorldTransform()->GetScale() = {kModelScale, kModelScale, kModelScale};
 	GetRenderer(kRendererName)->GetWorldTransform()->GetTranslation().y += kModelOffsetY;
@@ -99,7 +94,7 @@ void Player::Initialize() {
 	weapon_->GetWorldTransform()->SetParent(GetWorldTransform());
 	// プレイヤークラスのポインタを武器クラスに渡す
 	weapon_->SetPlayer(this);
-	// コンボの合間は剣を手のボーンへ持たせる（普段は背中、振っている間は攻撃の制御点。ResolveWeaponHold）
+	// コンボの合間は剣を手のボーンへ持たせる
 	weapon_->InitializeGrip(GetRenderer(kRendererName));
 	// 逆に、振っている間は腕の方を剣へ向ける（剣は制御点のまま動かさない）
 	armIk_.Initialize(GetRenderer(kRendererName));
@@ -131,9 +126,7 @@ void Player::Initialize() {
 	hitFlash_->AddRenderer(GetRenderer(kRendererName));
 	hitFlash_->AddRenderer(weapon_->GetRenderer("PlayerWeapon"));
 
-	// ── 死亡演出 ──
-	// 画面効果（グレースケール＋暗転ビネット）。ポストエフェクトはシーンをまたいで
-	// 生き続けるので、Initialize() の中で必ず切った状態へ戻している
+	// 死亡演出(ポストエフェクトはシーンをまたぐので切った状態へ戻す)
 	deathScreen_ = std::make_unique<DeathScreenEffect>();
 	deathScreen_->Initialize();
 
@@ -142,13 +135,12 @@ void Player::Initialize() {
 	deathDissolve_->AddRenderer(GetRenderer(kRendererName));
 	deathDissolve_->AddRenderer(weapon_->GetRenderer("PlayerWeapon"));
 	deathDissolve_->SetEdgeColor({0.45f, 0.75f, 1.0f, 6.0f});
-	// レンダラーが作り直されていない経路（エディタからのシーン再読込など）でも
-	// 溶けたままにならないよう、ここで上書きを解除しておく
+	// ディゾルブの上書きを解除しておく
 	deathDissolve_->Reset();
 
 	hudAlpha_ = 1.0f;
 
-	// ── 回避・ダッシュ ──
+	// 回避・ダッシュ
 	dodgeParams_.RegisterAndLoad();
 	dodgeRuntime_ = PlayerDodgeRuntime{};
 	dodgeInvincibleTimer_ = 0.0f;
@@ -170,25 +162,19 @@ void Player::Initialize() {
 	attackEffect_->Initialize(this);
 }
 
-// ステートと戦闘状態から再生するクリップを決めて流す。
-// 各ステートの Enter に Play を撒くと「攻撃が終わったら元のクリップに戻す」が漏れやすいので、
-// 毎フレームここで決め直す方式にしている。
-// AnimationPlayer::Play は同じクリップなら何もしないので、毎フレーム呼んで問題ない。
+// 再生するクリップを毎フレーム決め直す
 void Player::UpdateAnimation() {
 	AnimationPlayer* anim = GetAnimationPlayer();
 	if (!anim) return;
 
-	// ── 攻撃中は斬りモーションを最優先 ──
-	// コンボで攻撃が切り替わったら頭から出し直す（同じ技を連打しても振り直したいので名前で見る）
+	// 攻撃中は斬りモーションを最優先
 	if (combat_ && combat_->IsAttacking()) {
 		const PlayerStateAttack* attack = combat_->GetCurrentAttack();
 		const std::string& attackName = combat_->GetCurrentAttackName();
 		const bool isNewSwing = (attackName != lastAttackName_);
 		lastAttackName_ = attackName;
 
-		// 攻撃エディタの値をそのまま見る（毎フレーム読み直されるので、調整しながら確認できる）。
-		// Player::GetAttackData() は溜め・最終段の倍率を載せた「当たり判定用」の写しで、
-		// 更新はヒットの区切りだけなので、モーションの設定にはこちらを使う
+		// 攻撃エディタの値をそのまま見る
 		const AttackData& motion = attack ? attack->GetBaseAttackData() : GetAttackData();
 
 		// 攻撃ごとのクリップ。空なら共通の斬りクリップ
@@ -205,11 +191,8 @@ void Player::UpdateAnimation() {
 			return;
 		}
 
-		// 体の「振り切る瞬間」が武器の振り抜きと重なるように再生速度を決める。
-		// 武器は preDelay で構えに移動し、attackDuration の間に CatmullRom で振り抜くので、
-		// 斬る瞬間は preDelay + attackDuration/2 あたり。
-		// GetDuration() は再生中クリップの長さなので、必ず Play の後に取ること
-		// （先に取ると切り替え前＝待機モーション4.17秒の長さで割ることになり、初回だけ数倍速で飛ぶ）
+		// 体の振り切る瞬間が武器の振り抜きと重なるように再生速度を決める
+		// GetDuration() は必ず Play の後に取ること
 		const AttackData data = GetAttackData();
 		const float weaponImpact = data.preDelay + data.attackDuration * 0.5f;
 		// 振り切る位置はクリップごとに違うので、攻撃側で上書きできるようにしてある
@@ -226,7 +209,7 @@ void Player::UpdateAnimation() {
 	// 攻撃が終わったら補正を外す。残すと待機モーションが歪んだままになる
 	UpdateAttackPose(nullptr, AttackData{});
 
-	// ── 通常時はステート名で決める ──
+	// 通常時はステート名で決める
 	const PlayerStateBase* state = stateMachine_ ? stateMachine_->GetCurrentState() : nullptr;
 	const std::string name = state ? state->GetDebugName() : "Idle";
 
@@ -272,8 +255,7 @@ BoneModifier* Player::GetBoneModifier() {
 }
 
 namespace {
-	// 攻撃の進み具合から補正の強さを出す。
-	// 出た瞬間・終わった瞬間にポーズが切り替わると固く見えるので、両端を滑らかに落とす
+	// 攻撃の進み具合から補正の強さを出す
 	float AttackPoseEnvelope(float progress, float fadeIn, float fadeOut) {
 		// smoothstep。端の速度が 0 になるので、直線で繋ぐより折れ目が出ない
 		auto smooth = [](float t) {
@@ -307,22 +289,18 @@ void Player::UpdateAttackPose(const PlayerStateAttack* attack, const AttackData&
 	modifier->SetGlobalWeight(envelope);
 	for (const AttackBonePose& pose : motion.bonePoses) {
 		if (pose.boneName.empty()) continue;
-		modifier->SetEuler(pose.boneName, pose.euler, pose.weight,
-			static_cast<BoneRotationSpace>(std::clamp(pose.space, 0, 2)));
+		modifier->SetEuler(pose.boneName, pose.euler, pose.weight, static_cast<BoneRotationSpace>(std::clamp(pose.space, 0, 2)));
 	}
 }
 
 bool Player::IsSwinging() const {
 	if (!combat_) return false;
-	// 硬直・派生待ちの間は制御点が剣を動かさないので、剣は手へ戻してよい。
-	// ここを「攻撃中かどうか」にすると、派生待ち（技によっては0.35秒ある）の間
-	// 剣が振り抜いた位置で止まったまま浮く
+	// 硬直・派生待ちの間は剣を手へ戻す
 	if (const PlayerStateAttack* attack = combat_->GetCurrentAttack()) {
 		return attack->IsSwingPhase();
 	}
 #ifdef _DEBUG
-	// エディタの攻撃プレビューも制御点で剣を動かすので、手に持たせたままだと取り合いになる
-	// （プレビューは Debug ビルドにしか無い）
+	// エディタの攻撃プレビュー中は手に持たせない
 	const AttackPlayer* attackPlayer = combat_->GetAttackPlayer();
 	return attackPlayer && attackPlayer->IsPlaying();
 #else
@@ -335,8 +313,7 @@ PlayerWeapon::HoldMode Player::ResolveWeaponHold() const {
 	if (IsSwinging()) return HoldMode::Swing;
 	if (!combat_) return HoldMode::Back;
 
-	// 硬直・派生待ちの間は手に持つ。ただし納刀モーションは振り終えた時点で剣が背中にあるので、
-	// ここで手に戻すと背負った剣をまた握り直してしまう
+	// 納刀モーションを振り終えたら手に戻さない
 	if (const PlayerStateAttack* attack = combat_->GetCurrentAttack()) {
 		return combat_->IsSheatheAttack(*attack) ? HoldMode::Back : HoldMode::Hand;
 	}
@@ -356,9 +333,7 @@ bool Player::IsDying() const {
 void Player::UpdateMovementSound() {
 	SoundManager& sound = SoundManager::GetInstance();
 
-	// ── 足音 ──
-	// 走っている間だけ。回避・ダッシュは専用の音があるので二重に鳴らさない。
-	// 攻撃中も足は動くが、振りの音と重なって濁るだけなので止める
+	// 足音
 	const PlayerStateBase* state = stateMachine_ ? stateMachine_->GetCurrentState() : nullptr;
 	const std::string stateName = state ? state->GetDebugName() : "";
 	const bool walking = (stateName == "Move") && !combat_->IsAttacking();
@@ -376,8 +351,7 @@ void Player::UpdateMovementSound() {
 		footstep_.Reset();
 	}
 
-	// ── HPが少ないときの心音 ──
-	// 瀕死（HPバーが赤く脈打つのと同じ境目）かつ生きている間だけ鳴らし続ける。ループなので必ず止めること
+	// HPが少ないときの心音(ループなので必ず止めること)
 	const bool lowHealth = (hp_ > 0) && (static_cast<float>(hp_) <= static_cast<float>(maxHp_) * PlayerHealthBar::kLowHealthRatio) && !IsDying() && !isDeathFinished_;
 	if (lowHealth && lowHealthVoice_ < 0) {
 		SEPlayParams params;
@@ -392,15 +366,13 @@ void Player::UpdateMovementSound() {
 }
 
 void Player::Update(float deltaTime) {
-	// 入力とロックオンはシーン側が接続する。エディタで生成した直後など未接続の間は
-	// トランスフォームの更新だけして動かさない（次のシーン読み込みで有効になる）
+	// 入力とロックオンが未接続の間は動かさない
 	if (!input_ || !lockOn_) {
 		Object3d::Update(deltaTime);
 		return;
 	}
 
-	// 死亡演出中はシーン側が世界の時間を落として敵を止める（GameSceneStatePlay）。
-	// プレイヤー自身はその影響を受けずに倒れ切りたいので、ここだけ実時間で進める
+	// 死亡演出中は実時間で進める
 	if (IsDying()) {
 		deltaTime = DeltaTime::GetDeltaTime();
 	}
@@ -408,9 +380,7 @@ void Player::Update(float deltaTime) {
 	// 回避・ダッシュの調整値はエディタから触れるよう毎フレーム読み直す
 	dodgeParams_.Apply();
 
-	// ジャスト回避のスローモーションは実時間で数える。
-	// スケール済みの時間で数えると、遅くした分だけ演出が伸びて自分の首を絞める。
-	// ただしポーズ中（シーンの時間が 0）は止める。止めないとポーズを閉じた時にはスローが終わっている
+	// ジャスト回避のスローモーションは実時間で数える(ポーズ中は止める)
 	const float realDelta = (deltaTime > 0.0f) ? DeltaTime::GetDeltaTime() : 0.0f;
 	if (justDodgeSlowTimer_ > 0.0f) {
 		justDodgeSlowTimer_ -= realDelta;
@@ -454,9 +424,7 @@ void Player::Update(float deltaTime) {
 
 	weapon_->Update(dt);
 
-	// 回避・ダッシュの残像。点を積むのは移動中だけだが、
-	// 積んだ点が消えるまでは止まった後も更新し続ける必要がある。
-	// 発生条件をステートから引くことで、被弾や死亡で回避が中断されても消し忘れない
+	// 回避・ダッシュの残像
 	dodgeTrailActive_ = IsDodging() || IsDashing();
 	if (dodgeTrailActive_) {
 		const Vector3 pos = GetWorldTransform()->GetTranslation();
@@ -477,13 +445,10 @@ void Player::Update(float deltaTime) {
 		ExecuteCommand(cmd);
 	}
 
-	// 確定したステート・戦闘状態でクリップを決める。
-	// ポーズの更新は Object3d::Update の中（レンダラー更新）で走るので、その手前で呼ぶ
+	// クリップを決める(Object3d::Update の手前で呼ぶこと)
 	UpdateAnimation();
 
-	// 振っている間は腕を剣の柄へ向ける。
-	// 剣はすでに combat_->Update() で今フレームの制御点へ動いているので、その姿勢から目標を作る。
-	// ポーズを作るのは下の Object3d::Update（レンダラー更新）なので、必ずその手前で注文しておくこと
+	// 振っている間は腕を剣の柄へ向ける(Object3d::Update の手前で呼ぶこと)
 	{
 		Vector3 holdPosition{};
 		Quaternion holdRotation{};
@@ -504,8 +469,7 @@ void Player::Update(float deltaTime) {
 
 	Object3d::Update(dt);
 
-	// 強制戦闘エリアなどで移動範囲が設定されている場合は水平方向を範囲内にクランプする
-	// （範囲は床の向きに合わせて回転していることがあるので、軸に沿って押し戻す）
+	// 移動範囲が設定されていれば範囲内にクランプする
 	if (hasMovementBounds_) {
 		Vector3& pos = GetWorldTransform()->GetTranslation();
 		Vector3 inwardNormal{};
@@ -519,9 +483,7 @@ void Player::Update(float deltaTime) {
 	// キャラクター追従ライトの更新（ヒットストップ中はフラッシュの減衰も止まる）
 	characterLight_->Update(GetWorldTransform()->GetTranslation(), dt);
 
-	// 剣の置き場所を決める。振っている間は攻撃の制御点へ譲り、コンボの合間は手、普段は背中。
-	// ボーンのポーズはすぐ上の Object3d::Update（レンダラー更新）で今フレームぶんに更新済みなので、
-	// ここで姿勢を決めてから下の UpdateTransformOnly で行列を作り直す
+	// 剣の置き場所を決める
 	{
 		// 背負う姿勢は納刀モーションの最後の制御点（攻撃エディタで直せばそのまま反映される）
 		Vector3 backPosition{};
@@ -534,22 +496,18 @@ void Player::Update(float deltaTime) {
 	}
 
 #ifdef _DEBUG
-	// 腕IKの目標とチェーン（Player ウィンドウで表示を切り替える）。
-	// ポーズが確定した後に描くので、線は今フレームの腕に重なる
+	// 腕IKのデバッグ表示
 	armIk_.DrawDebug(GetWorldTransform());
 #endif // _DEBUG
 
-	// 剣の攻撃演出。刃先の位置から軌跡を作るので、武器の行列をこのフレームの値へ揃えてから呼ぶ
-	// （武器の Update はプレイヤーが動く前に走るため、そのままだと1フレーム遅れた位置になる）。
-	// 刀身の光を書くので、被弾フラッシュ（下）より前に呼ぶ
+	// 剣の攻撃演出(被弾フラッシュより前に呼ぶ)
 	weapon_->UpdateTransformOnly();
 	attackEffect_->Update(dt);
 
 	// 被弾フラッシュ。dt（ヒットストップ適用後）で進めるので、時間が止まっている間は白いまま保持される
 	hitFlash_->Update(dt);
 
-	// 接地フラグを毎フレーム切っておく。
-	// 切る前に、このフレームの入力を処理したときの値を写しておく（更新後に問い合わせる側のため）
+	// 接地フラグを毎フレーム切っておく(切る前に値を写しておく)
 	groundedForActions_ = onGround_;
 	onGround_ = false;
 
@@ -584,9 +542,7 @@ void Player::ExecuteCommand(const PlayerCommand& command) {
 	auto* cur = stateMachine_->GetCurrentState();
 	if (cur && std::string(cur->GetDebugName()) == "Death") return;
 
-	// 回避だけは攻撃中でもここで直接処理する。
-	// 各ステートの ExecuteCommand へ配ると、攻撃中はステートに届かない（下の分岐で止まる）ため、
-	// 「攻撃を回避でキャンセルする」というDMC系の基本動作が成立しない
+	// 回避だけは攻撃中でもここで処理する
 	if (command.action == PlayerAction::Dodge) {
 		if (CanStartDodge()) {
 			combat_->InterruptCombat();
@@ -599,9 +555,7 @@ void Player::ExecuteCommand(const PlayerCommand& command) {
 		return;
 	}
 
-	// 回避・ダッシュ中に攻撃へ移る場合は、先に移動ステートを畳んでおく。
-	// 攻撃中はステートの更新が止まるので、放置すると攻撃後に古いタイマーのまま再開してしまう。
-	// 水平速度もここで落とす（移動しない攻撃だと、回避の勢いのまま滑りながら斬ってしまう）
+	// 回避・ダッシュ中に攻撃へ移るなら先に移動ステートを畳む
 	if (command.action == PlayerAction::Attack && (IsDodging() || IsDashing())) {
 		velocity_.x = 0.0f;
 		velocity_.z = 0.0f;
@@ -632,8 +586,7 @@ float Player::GetWorldTimeScale() const {
 
 bool Player::CanStartDodge(bool /*onGround*/) const {
 	if (dodgeCooldownTimer_ > 0.0f) return false;
-	// 空中でも回避できる。中身は地上と同じで、重力で落ちながら滑る（PlayerStateDodge）。
-	// 浮いたまま滑らないので、連打しても滞空は伸びない
+	// 空中でも回避できる
 
 	const PlayerStateBase* current = stateMachine_ ? stateMachine_->GetCurrentState() : nullptr;
 	if (!current) return false;
@@ -676,8 +629,7 @@ void Player::OnDodgeStart() {
 	dodgeCooldownTimer_ = params.dodgeDuration + params.cooldown;
 	dodgeAnimRestart_ = true;
 
-	// 残像は短く控えめに。ダッシュに入ったところで濃く長くする。
-	// トレイルは加算合成なので、明るい床の上でも色が乗るように青を濃いめにしている
+	// 残像
 	dodgeTrail_->Clear();
 	dodgeTrail_->SetLifetime(params.trailLifetime);
 	dodgeTrail_->SetTintColor({0.30f, 0.65f, 1.0f, 0.85f});
@@ -690,8 +642,7 @@ void Player::OnDodgeStart() {
 
 	SoundManager::GetInstance().PlaySE(GameSound::kDodge, 0.6f);
 
-	// 追従ライトのフラッシュはここでは焚かない。
-	// 回避は頻繁に使うので、毎回床が真っ白に照らされると画面がうるさくなる
+	// 回避では追従ライトのフラッシュを焚かない
 }
 
 void Player::OnDashStart() {
@@ -703,8 +654,7 @@ void Player::OnDashStart() {
 
 	SoundManager::GetInstance().PlaySE(GameSound::kDash, 0.7f);
 
-	// ダッシュ開始の瞬間だけ画角を広げる。
-	// 速度に応じた常時のFOV変化はカメラ側が別に持っているので、ここは立ち上がりの「蹴り」だけ
+	// ダッシュ開始の瞬間だけ画角を広げる
 	if (auto* camera = dynamic_cast<GameCamera*>(CameraManager::GetInstance().GetActiveCamera())) {
 		camera->AddFovPunch(params.dashFovPunch);
 	}
@@ -765,10 +715,7 @@ void Player::Move(Vector3 moveDir, float) {
 	// y軸の速度はそのままにしておく
 	float velocityY = velocity_.y;
 
-	// ロックオン中は後ろへ下がるときだけ遅くする。
-	// 切り上げ（ロックオン中に 後ろ + 攻撃）を狙ってスティックを倒すと、
-	// 同じ速さで離れていって敵が射程から外れていたため。
-	// 後ろ判定は FindRootAttack と同じくスティックの生の Y で取る（ロックオン中はカメラが敵を向いている）
+	// ロックオン中は後ろへ下がるときだけ遅くする
 	float speed = moveSpeed_;
 	if (lockOn_->IsLockOn()) {
 		const Vector2& stick = input_->GetContext().move;
@@ -815,8 +762,7 @@ void Player::LockOn() {
 		if (!target) return;
 		// ターゲットへのベクトルを計算
 		Vector3 toTarget = target->GetWorldPosition() - GetWorldTransform()->GetTranslation();
-		// 向くのは水平方向（Y軸まわり）だけ。
-		// 高さの差をそのまま使うと、打ち上げた敵や段差の上の敵を見上げて体ごと前後に傾いてしまう
+		// 向くのは水平方向だけ
 		toTarget.y = 0.0f;
 		const float length = Length(toTarget);
 		// 真上・真下にいるときは向きが決まらない（正規化で0除算になる）ので、今の向きを保つ
@@ -837,8 +783,6 @@ void Player::TakeDamage(const DamageInfo& info) {
 	if (cur && std::string(cur->GetDebugName()) == "Death") return;
 
 	// 優先順位は ジャスト回避 ＞ 通常無敵 ＞ 被弾
-	// 回避中なら通常の無敵処理より先にジャスト回避を成立させる。
-	// 実際の演出と無敵の延長は、次の更新で Dodge ステートが JustDodge へ移ってから行う
 	if (IsDodging() && !dodgeRuntime_.justDodgeUsed) {
 		dodgeRuntime_.justDodgePending = true;
 		dodgeRuntime_.justDodgeInfo = info;
@@ -854,8 +798,6 @@ void Player::TakeDamage(const DamageInfo& info) {
 	hp_ -= static_cast<int32_t>(info.damage);
 
 	// 軽被弾／強被弾の切り分け
-	// 弱い攻撃で毎回1.2秒も無敵と拘束を掛けると、当たり続けても反撃できない一方で
-	// 無敵が長すぎて緊張感が無くなる。ノックバックの強さで2段階に分ける
 	heavyHit_ = (info.knockback.power >= kHeavyHitPowerThreshold) || (info.knockback.type != ReactionType::HitStun && info.knockback.verticalPower > 0.0f);
 	invincibleTimer_ = heavyHit_ ? kHeavyHitInvincibleTime : kLightHitInvincibleTime;
 
@@ -880,8 +822,7 @@ void Player::TakeDamage(const DamageInfo& info) {
 	combat_->InterruptCombat();
 
 	if (hp_ <= 0.0f) {
-		// とどめの一撃。フィニッシュらしく重めに止めてから死亡演出へ入る
-		// （吹き飛びの初速・カメラ・画面効果は PlayerStateDeath::Enter が受け持つ）
+		// とどめの一撃
 		hitStop_->Start(kDeathHitStopTime, kDeathHitStopIntensity, HitStopStrength::Heavy);
 		// 被弾の赤いビネットは死亡の暗転とぶつかるので止める
 		hitVignette_->Stop();
@@ -891,9 +832,7 @@ void Player::TakeDamage(const DamageInfo& info) {
 		ChangeState("Death");
 	} else {
 		// ヒットストップ中は Player::Update の dt が縮むので、実際に飛ぶのは停止が明けてから
-		hitStop_->Start(heavyHit_ ? kHeavyHitStopTime : kLightHitStopTime,
-			kHitStopIntensity,
-			heavyHit_ ? HitStopStrength::Medium : HitStopStrength::Light);
+		hitStop_->Start(heavyHit_ ? kHeavyHitStopTime : kLightHitStopTime, kHitStopIntensity, heavyHit_ ? HitStopStrength::Medium : HitStopStrength::Light);
 
 		// ノックバックの速度は Knockback ステートではなく共通の部品が持つ
 		knockback_.SetGrounded(onGround_);
@@ -912,13 +851,11 @@ void Player::OnCollisionEnter(BaseCollider* other) {
 	if (other->category_ == CollisionCategory::EnemyWeapon) {
 		if (!other->owner_) return;
 
-		// 攻撃してきた側の**ワールド**座標。GetTranslation() はローカル座標なので、
-		// 敵の子になっている武器・判定では「攻撃者から離れる方向」にならない
+		// 攻撃してきた側のワールド座標
 		const Vector3 attackerPos = other->owner_->GetWorldTransform()->GetWorldPos();
 		const Vector3 playerPos = GetWorldTransform()->GetTranslation();
 
-		// ダメージは当たった判定の側が持っている。
-		// ボーン追従の判定（ボスの噛みつき・叩きつけ等）は攻撃ごと、雑魚の剣は剣ごと
+		// ダメージは当たった判定の側が持っている
 		DamageInfo raw;
 		if (auto* hitbox = dynamic_cast<EnemyHitbox*>(other->owner_)) {
 			raw = hitbox->GetDamageInfo();
@@ -934,8 +871,7 @@ void Player::OnCollisionEnter(BaseCollider* other) {
 		}
 		raw.hitPosition = playerPos;
 
-		// 方向と耐性の解決は敵を殴るときと同じ CombatHit に通す
-		// 以前は敵側だけが3Dのまま正規化していて、高低差があると挙動が食い違っていた
+		// 方向と耐性の解決は敵を殴るときと同じ処理に通す
 		CombatHit::Attacker attacker;
 		attacker.position = attackerPos;
 		// 敵の前方向はローカル -Z（Enemy::GetForward と同じ規約）
@@ -983,14 +919,11 @@ void Player::ResolveGroundCollision(BaseCollider* other) {
 	}
 }
 
-// 敵とのめり込みは水平方向だけで解消する。
-// キャラ同士の箱は上下の重なりが最小になりやすく、最小重なり軸(MTV)をそのまま使うと
-// 乗られた側が真下（＝床の中）へ押し込まれ、そのまま床を貫通して落ちてしまう
+// 敵とのめり込みは水平方向だけで解消する(MTV のままだと床を貫通する)
 void Player::ResolveCharacterCollision(BaseCollider* other) {
 	BaseCollider* playerCollider = GetCollider("Player");
 
-	PenetrationResult result = CollisionManager::GetInstance().CalculatePenetration(
-		playerCollider, other, CollisionManager::PenetrationAxis::HorizontalOnly);
+	PenetrationResult result = CollisionManager::GetInstance().CalculatePenetration(playerCollider, other, CollisionManager::PenetrationAxis::HorizontalOnly);
 	if (!result.hit) return;
 
 	GetWorldTransform()->GetTranslation() += result.normal * result.depth;

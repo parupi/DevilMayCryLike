@@ -4,30 +4,23 @@
 #include <array>
 #include <DirectXTex/d3dx12.h>
 
-Microsoft::WRL::ComPtr<ID3D12RootSignature> DeferredPipeline::CreateRootSignature(DirectXManager* dxManager)
-{
+Microsoft::WRL::ComPtr<ID3D12RootSignature> DeferredPipeline::CreateRootSignature(DirectXManager* dxManager) {
 	return CreateRootSignatureImpl(dxManager, false);
 }
 
-Microsoft::WRL::ComPtr<ID3D12RootSignature> DeferredPipeline::CreateInstancedRootSignature(DirectXManager* dxManager)
-{
+Microsoft::WRL::ComPtr<ID3D12RootSignature> DeferredPipeline::CreateInstancedRootSignature(DirectXManager* dxManager) {
 	return CreateRootSignatureImpl(dxManager, true);
 }
 
-Microsoft::WRL::ComPtr<ID3D12PipelineState> DeferredPipeline::CreatePSO(
-	DirectXManager* dxManager, ID3D12RootSignature* rootSignature)
-{
+Microsoft::WRL::ComPtr<ID3D12PipelineState> DeferredPipeline::CreatePSO(DirectXManager* dxManager, ID3D12RootSignature* rootSignature) {
 	return CreatePSOImpl(dxManager, rootSignature, L"./resource/shaders/GBuffer.VS.hlsl");
 }
 
-Microsoft::WRL::ComPtr<ID3D12PipelineState> DeferredPipeline::CreateInstancedPSO(
-	DirectXManager* dxManager, ID3D12RootSignature* rootSignature)
-{
+Microsoft::WRL::ComPtr<ID3D12PipelineState> DeferredPipeline::CreateInstancedPSO(DirectXManager* dxManager, ID3D12RootSignature* rootSignature) {
 	return CreatePSOImpl(dxManager, rootSignature, L"./resource/shaders/GBufferInstanced.VS.hlsl");
 }
 
-Microsoft::WRL::ComPtr<ID3D12RootSignature> DeferredPipeline::CreateRootSignatureImpl(DirectXManager* dxManager, bool instanced)
-{
+Microsoft::WRL::ComPtr<ID3D12RootSignature> DeferredPipeline::CreateRootSignatureImpl(DirectXManager* dxManager, bool instanced) {
 	D3D12_STATIC_SAMPLER_DESC staticSamplers[1] = {};
 	staticSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
 	staticSamplers[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
@@ -59,31 +52,25 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> DeferredPipeline::CreateRootSignatur
 	}
 	rootParams[2].InitAsDescriptorTable(1, &descriptorRange[0]); // t0
 	rootParams[3].InitAsDescriptorTable(1, &descriptorRangeNoise[0]); // t1
-	// b2: レンダラー単位のDissolve上書き + エミッシブティント（float4 x3 = 12DWORD のルート定数）
-	// 共有マテリアルのCBではフレーム内の per-draw 差し替えができないため、ルート定数で渡す
+	// b2: レンダラー単位のDissolve上書き + エミッシブティント
 	rootParams[4].InitAsConstants(12, 2); // b2
 	// t2: インスタンスごとの行列（StructuredBuffer）。グループごとに先頭アドレスをずらして渡す
 	rootParams[5].InitAsShaderResourceView(2, 0, D3D12_SHADER_VISIBILITY_VERTEX);
 	const UINT paramCount = instanced ? 6u : 5u;
 
 	CD3DX12_ROOT_SIGNATURE_DESC rsDesc;
-	rsDesc.Init(paramCount, rootParams,
-		_countof(staticSamplers), staticSamplers,
-		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+	rsDesc.Init(paramCount, rootParams, _countof(staticSamplers), staticSamplers, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
 	ID3DBlob* signatureBlob = nullptr;
 	ID3DBlob* errorBlob = nullptr;
 	D3D12SerializeRootSignature(&rsDesc, D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
 
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
-	dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(),
-		signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
+	dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
 	return rootSignature;
 }
 
-Microsoft::WRL::ComPtr<ID3D12PipelineState> DeferredPipeline::CreatePSOImpl(
-	DirectXManager* dxManager, ID3D12RootSignature* rootSignature, const wchar_t* vertexShaderPath)
-{
+Microsoft::WRL::ComPtr<ID3D12PipelineState> DeferredPipeline::CreatePSOImpl(DirectXManager* dxManager, ID3D12RootSignature* rootSignature, const wchar_t* vertexShaderPath) {
 	Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxManager->CompileShader(vertexShaderPath, L"vs_6_0");
 	assert(vertexShaderBlob != nullptr);
 	Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxManager->CompileShader(L"./resource/shaders/GBuffer.PS.hlsl", L"ps_6_0");
@@ -123,8 +110,8 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> DeferredPipeline::CreatePSOImpl(
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
 	psoDesc.pRootSignature = rootSignature;
 	psoDesc.InputLayout = inputLayoutDesc;
-	psoDesc.VS = { vertexShaderBlob->GetBufferPointer(), vertexShaderBlob->GetBufferSize() };
-	psoDesc.PS = { pixelShaderBlob->GetBufferPointer(), pixelShaderBlob->GetBufferSize() };
+	psoDesc.VS = {vertexShaderBlob->GetBufferPointer(), vertexShaderBlob->GetBufferSize()};
+	psoDesc.PS = {pixelShaderBlob->GetBufferPointer(), pixelShaderBlob->GetBufferSize()};
 	psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
 	psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
 	psoDesc.DepthStencilState = depthStencilDesc;

@@ -4,18 +4,16 @@
 class EnemyMeleeAttackComponent;
 
 /// <summary>
-/// 突進攻撃ステート。距離を詰めながら攻撃する。
-/// MeleeAttackComponent の rushSpeed で突進を実行する。
+/// 突進攻撃ステート
 /// </summary>
-class GruntStateRushAttack : public EnemyStateBase
-{
+class GruntStateRushAttack : public EnemyStateBase {
 public:
-    explicit GruntStateRushAttack(EnemyMeleeAttackComponent* attack);
+	explicit GruntStateRushAttack(EnemyMeleeAttackComponent* attack);
 
-    void Enter(Enemy& enemy) override;
-    void Update(Enemy& enemy, float deltaTime) override;
-    void Exit(Enemy& enemy) override;
+	void Enter(Enemy& enemy) override;
+	void Update(Enemy& enemy, float deltaTime) override;
+	void Exit(Enemy& enemy) override;
 
 private:
-    EnemyMeleeAttackComponent* attack_;
+	EnemyMeleeAttackComponent* attack_;
 };

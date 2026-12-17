@@ -1,19 +1,15 @@
 #include "GameSoundBuilders.h"
 
-// 雑魚敵（骸骨）とボス（ドラゴン）の SE。Sound.txt の「3.」「4.」に対応する。
-//
-// ドラゴンは体が大きいので、プレイヤーの音より1オクターブ近く低いところに芯を置き、
-// 立ち上がりを鈍くしてある。小さい音をそのまま低くしただけでは「重い」とは聞こえない。
+// 雑魚敵とボスの SE
 
 using namespace GameSoundBuild;
 
 namespace GameSoundDefs {
 
-	// ───────────────────────────── 雑魚敵（骸骨） ─────────────────────────────
+	// 雑魚敵（骸骨）
 
-	/// <summary>出現。黒い粒子が集まって形になる演出に合わせた、吸い込まれるような音</summary>
-	SoundDefinition SkeletonSpawn()
-	{
+	/// <summary>出現</summary>
+	SoundDefinition SkeletonSpawn() {
 		SoundDefinition sound = Sound("SkeletonSpawn", 55);
 
 		// 粒子が集まってくる間。低いところから上がってくる
@@ -41,9 +37,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>骸骨の足音。プレイヤーより軽く、骨が当たる音が混ざる</summary>
-	SoundDefinition SkeletonFootstep()
-	{
+	/// <summary>骸骨の足音</summary>
+	SoundDefinition SkeletonFootstep() {
 		SoundDefinition sound = Sound("SkeletonFootstep", 20);
 
 		SELayer step = Layer("Step", Wave::WhiteNoise, 0.09f, 0.7f);
@@ -62,9 +57,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>攻撃の構え。チャージリングが縮むのに合わせて上がっていく</summary>
-	SoundDefinition SkeletonCharge()
-	{
+	/// <summary>攻撃の構え</summary>
+	SoundDefinition SkeletonCharge() {
 		SoundDefinition sound = Sound("SkeletonCharge", 65);
 
 		SELayer rise = Layer("Rise", Wave::Sine, 0.55f, 0.6f);
@@ -82,9 +76,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>骸骨の剣の振り。プレイヤーより細く軽い</summary>
-	SoundDefinition SkeletonSwing()
-	{
+	/// <summary>骸骨の剣の振り</summary>
+	SoundDefinition SkeletonSwing() {
 		SoundDefinition sound = Sound("SkeletonSwing", 70);
 
 		SELayer swing = Layer("Swing", Wave::WhiteNoise, 0.20f, 0.85f);
@@ -102,9 +95,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>突進のダッシュ。踏み込みと風</summary>
-	SoundDefinition SkeletonRush()
-	{
+	/// <summary>突進のダッシュ</summary>
+	SoundDefinition SkeletonRush() {
 		SoundDefinition sound = Sound("SkeletonRush", 72);
 
 		SELayer dash = Layer("Dash", Wave::WhiteNoise, 0.34f, 0.85f);
@@ -121,9 +113,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>被弾・のけぞり。骨が軋む</summary>
-	SoundDefinition SkeletonHit()
-	{
+	/// <summary>被弾・のけぞり</summary>
+	SoundDefinition SkeletonHit() {
 		SoundDefinition sound = Sound("SkeletonHit", 50);
 
 		SELayer crack = Layer("Crack", Wave::WhiteNoise, 0.12f, 0.85f);
@@ -148,8 +139,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>死亡。骨が崩れ落ちる</summary>
-	SoundDefinition SkeletonDeath()
-	{
+	SoundDefinition SkeletonDeath() {
 		SoundDefinition sound = Sound("SkeletonDeath", 60);
 
 		// 崩れる骨。長めのノイズをバンドパスで「カラカラ」に寄せる
@@ -177,11 +167,10 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ───────────────────────────── ボス（ドラゴン） ─────────────────────────────
+	// ボス（ドラゴン）
 
-	/// <summary>登場の地響き。低いところだけで鳴らして「大きいものが来る」を出す</summary>
-	SoundDefinition DragonAppear()
-	{
+	/// <summary>登場の地響き</summary>
+	SoundDefinition DragonAppear() {
 		SoundDefinition sound = Sound("DragonAppear", 100);
 
 		// 地鳴り。立ち上がりを鈍くするのが重要（速いと爆発に聞こえる）
@@ -210,11 +199,9 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>
-	/// 咆哮。生き物の声は合成では作れないので、
-	/// 「低い唸りに濁った倍音を乗せて歪ませる」で代わりにしている
+	/// 咆哮
 	/// </summary>
-	SoundDefinition DragonRoar()
-	{
+	SoundDefinition DragonRoar() {
 		SoundDefinition sound = Sound("DragonRoar", 100);
 
 		// 声帯の代わり。鋸歯状波を低いところで鳴らし、FM で濁らせる
@@ -250,9 +237,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>羽ばたき。1回ぶん。待機中に繰り返し鳴らす</summary>
-	SoundDefinition DragonWingbeat()
-	{
+	/// <summary>羽ばたき</summary>
+	SoundDefinition DragonWingbeat() {
 		SoundDefinition sound = Sound("DragonWingbeat", 45);
 
 		// 膜が空気を打つ音。ピッチを下げながら太くする
@@ -270,9 +256,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>着地。巨体が地面を踏む</summary>
-	SoundDefinition DragonLand()
-	{
+	/// <summary>着地</summary>
+	SoundDefinition DragonLand() {
 		SoundDefinition sound = Sound("DragonLand", 90);
 
 		SELayer impact = Layer("Impact", Wave::Sine, 0.85f, 1.0f);
@@ -291,9 +276,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>噛みつき。顎が閉じてガチンと鳴る</summary>
-	SoundDefinition DragonBite()
-	{
+	/// <summary>噛みつき</summary>
+	SoundDefinition DragonBite() {
 		SoundDefinition sound = Sound("DragonBite", 95);
 
 		// 顎を振る風
@@ -321,9 +305,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>叩きつけの溜め。振り上げている間の地鳴り</summary>
-	SoundDefinition DragonSlamCharge()
-	{
+	/// <summary>叩きつけの溜め</summary>
+	SoundDefinition DragonSlamCharge() {
 		SoundDefinition sound = Sound("DragonSlamCharge", 85);
 
 		// 上がっていく地鳴り。ピッチを上げると「これから来る」感じになる
@@ -344,9 +327,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>叩きつけの衝撃。このゲームで一番重い音</summary>
-	SoundDefinition DragonSlamImpact()
-	{
+	/// <summary>叩きつけの衝撃</summary>
+	SoundDefinition DragonSlamImpact() {
 		SoundDefinition sound = Sound("DragonSlamImpact", 100);
 
 		SELayer boom = Layer("Boom", Wave::Sine, 1.1f, 1.0f);
@@ -372,9 +354,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>突進の踏み込み。地面を蹴った一発</summary>
-	SoundDefinition DragonRushStep()
-	{
+	/// <summary>突進の踏み込み</summary>
+	SoundDefinition DragonRushStep() {
 		SoundDefinition sound = Sound("DragonRushStep", 90);
 
 		SELayer stomp = Layer("Stomp", Wave::Sine, 0.45f, 1.0f);
@@ -392,9 +373,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>突進中のループ。走りながら風を切っている状態</summary>
-	SoundDefinition DragonRushLoop()
-	{
+	/// <summary>突進中のループ</summary>
+	SoundDefinition DragonRushLoop() {
 		SoundDefinition sound = Sound("DragonRushLoop", 80);
 
 		// ループの継ぎ目で段差が出ないよう、頭と尻をどちらも 0 にする
@@ -413,8 +393,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>突進が止まったときの衝撃</summary>
-	SoundDefinition DragonRushStop()
-	{
+	SoundDefinition DragonRushStop() {
 		SoundDefinition sound = Sound("DragonRushStop", 92);
 
 		SELayer skid = Layer("Skid", Wave::PinkNoise, 0.45f, 0.85f);
@@ -433,11 +412,10 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	// ── ブレス（溜め → 着火 → 炎のループ → 余韻）──
+	// ブレス（溜め → 着火 → 炎のループ → 余韻）
 
-	/// <summary>ブレスの溜め。息を吸い込んで喉が熱くなっていく</summary>
-	SoundDefinition DragonBreathCharge()
-	{
+	/// <summary>ブレスの溜め</summary>
+	SoundDefinition DragonBreathCharge() {
 		SoundDefinition sound = Sound("DragonBreathCharge", 95);
 
 		// 吸い込み。ピッチを上げていくと「溜まっている」ことが伝わる
@@ -459,9 +437,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>着火。ボッと火が点く一瞬</summary>
-	SoundDefinition DragonBreathIgnite()
-	{
+	/// <summary>着火</summary>
+	SoundDefinition DragonBreathIgnite() {
 		SoundDefinition sound = Sound("DragonBreathIgnite", 98);
 
 		// 点火の破裂。低いところへ一気に落とす
@@ -480,9 +457,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>吐き続けている間の炎。ループ</summary>
-	SoundDefinition DragonBreathLoop()
-	{
+	/// <summary>吐き続けている間の炎</summary>
+	SoundDefinition DragonBreathLoop() {
 		SoundDefinition sound = Sound("DragonBreathLoop", 95);
 
 		// 炎は「低いノイズ＋ざらついた中域」。帯域を分けて2枚重ねる
@@ -508,9 +484,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ブレスが消える余韻。火が細くなって残り火がパチパチ言う</summary>
-	SoundDefinition DragonBreathEnd()
-	{
+	/// <summary>ブレスが消える余韻</summary>
+	SoundDefinition DragonBreathEnd() {
 		SoundDefinition sound = Sound("DragonBreathEnd", 85);
 
 		SELayer fade = Layer("Fade", Wave::PinkNoise, 0.9f, 0.8f);
@@ -532,9 +507,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>フェーズ移行の咆哮。通常の咆哮より高く長く、気配を変える</summary>
-	SoundDefinition DragonPhaseRoar()
-	{
+	/// <summary>フェーズ移行の咆哮</summary>
+	SoundDefinition DragonPhaseRoar() {
 		SoundDefinition sound = Sound("DragonPhaseRoar", 100);
 
 		SELayer growl = Layer("Growl", Wave::Saw, 2.3f, 1.0f);
@@ -567,9 +541,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>ブレイク（崩れ）。膝を突いて倒れ込む</summary>
-	SoundDefinition DragonBreak()
-	{
+	/// <summary>ブレイク（崩れ）</summary>
+	SoundDefinition DragonBreak() {
 		SoundDefinition sound = Sound("DragonBreak", 95);
 
 		// 力が抜けて落ちていく唸り
@@ -599,9 +572,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>被弾。鱗を斬られた鈍い手応え</summary>
-	SoundDefinition DragonHit()
-	{
+	/// <summary>被弾</summary>
+	SoundDefinition DragonHit() {
 		SoundDefinition sound = Sound("DragonHit", 55);
 
 		SELayer thud = Layer("Thud", Wave::Sine, 0.26f, 0.9f);
@@ -625,9 +597,8 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-	/// <summary>紫の火花で弾いた。攻撃が通っていないことを伝える鋭い金属音</summary>
-	SoundDefinition DragonArmorSpark()
-	{
+	/// <summary>紫の火花で弾いた</summary>
+	SoundDefinition DragonArmorSpark() {
 		SoundDefinition sound = Sound("DragonArmorSpark", 72);
 
 		SELayer clang = Layer("Clang", Wave::Sine, 0.35f, 0.8f);
@@ -653,8 +624,7 @@ namespace GameSoundDefs {
 	}
 
 	/// <summary>死亡。断末魔から崩れ落ちるまで</summary>
-	SoundDefinition DragonDeath()
-	{
+	SoundDefinition DragonDeath() {
 		SoundDefinition sound = Sound("DragonDeath", 100);
 
 		// 断末魔。咆哮より下がっていく形にする
@@ -690,4 +660,4 @@ namespace GameSoundDefs {
 		return sound;
 	}
 
-} // namespace GameSoundDefs
+}

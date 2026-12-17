@@ -6,9 +6,8 @@
 #include <sstream>
 #include <Windows.h> // OutputDebugString に必要
 
-CommandContext::~CommandContext()
-{
-	// --- GPUの完了を確実に待つ処理 ---
+CommandContext::~CommandContext() {
+	// GPUの完了を確実に待つ処理
 	if (commandQueue_ && fence_) {
 		fenceValue_++;
 		//
@@ -25,7 +24,7 @@ CommandContext::~CommandContext()
 		}
 	}
 
-	// --- フェンスイベント解放 ---
+	// フェンスイベント解放
 	if (fenceEvent_) {
 		CloseHandle(fenceEvent_);
 		fenceEvent_ = nullptr;
@@ -42,8 +41,7 @@ CommandContext::~CommandContext()
 	fence_.Reset();
 }
 
-bool CommandContext::Initialize(ID3D12Device* device)
-{
+bool CommandContext::Initialize(ID3D12Device* device) {
 	// デバイスがnullだったら生成失敗
 	if (device == nullptr) return false;
 	// 保持しておく
@@ -77,25 +75,21 @@ bool CommandContext::Initialize(ID3D12Device* device)
 	return true;
 }
 
-void CommandContext::WaitForFenceValue(uint64_t value)
-{
+void CommandContext::WaitForFenceValue(uint64_t value) {
 	if (value == 0 || fence_->GetCompletedValue() >= value) return;
 	Logger::CheckHR(fence_->SetEventOnCompletion(value, fenceEvent_), "Failed to set fence event on completion");
 	WaitForSingleObject(fenceEvent_, INFINITE);
 }
 
-void CommandContext::WaitForLastSubmit()
-{
+void CommandContext::WaitForLastSubmit() {
 	WaitForFenceValue(fenceValue_);
 }
 
-void CommandContext::Begin()
-{
+void CommandContext::Begin() {
 	// 次のアロケータへ切り替える。今提出したほうは GPU がまだ読んでいるかもしれないので触らない
 	allocatorIndex_ = (allocatorIndex_ + 1) % kAllocatorCount;
 
-	// このアロケータで積んだコマンドを GPU が読み終えていればリセットしてよい。
-	// 提出（Flush）のたびに前の提出の完了を待っているので、ふつうはもう終わっている
+	// GPU が読み終えていればリセットしてよい
 	WaitForFenceValue(allocatorFenceValues_[allocatorIndex_]);
 
 	ID3D12CommandAllocator* allocator = commandAllocators_[allocatorIndex_].Get();
@@ -103,11 +97,8 @@ void CommandContext::Begin()
 	Logger::CheckHR(commandList_->Reset(allocator, nullptr), "Failed to reset command list.");
 }
 
-void CommandContext::ExecuteClosedList()
-{
-	// GPU に同時に積むのは1フレームまで。前に提出したものが終わるまで待ってから、
-	// CPU 側の写しを GPU のバッファへ移し（提出前コールバック）、それから実行する。
-	// 待つのがここ（＝次のフレームの更新とコマンド積みの後）なので、その間 GPU は前のフレームを描いていられる
+void CommandContext::ExecuteClosedList() {
+	// 前に提出したものが終わるまで待ってから実行する
 	{
 		PROF_SCOPE("Gfx:前フレームのGPU待ち");
 		WaitForLastSubmit();
@@ -117,7 +108,7 @@ void CommandContext::ExecuteClosedList()
 		preExecute_();
 	}
 
-	ID3D12CommandList* lists[] = { commandList_.Get() };
+	ID3D12CommandList* lists[] = {commandList_.Get()};
 	commandQueue_->ExecuteCommandLists(1, lists);
 
 	fenceValue_++;
@@ -125,14 +116,12 @@ void CommandContext::ExecuteClosedList()
 	allocatorFenceValues_[allocatorIndex_] = fenceValue_;
 }
 
-void CommandContext::Flush()
-{
+void CommandContext::Flush() {
 	Logger::CheckHR(commandList_->Close(), "Failed to close command list");
 	ExecuteClosedList();
 }
 
-void CommandContext::FlushAndWait()
-{
+void CommandContext::FlushAndWait() {
 	Logger::CheckHR(commandList_->Close(), "Failed to close command list");
 	ExecuteClosedList();
 
@@ -143,31 +132,27 @@ void CommandContext::FlushAndWait()
 	Logger::CheckHR(commandList_->Reset(allocator, nullptr), "Failed to reset command list");
 }
 
-void CommandContext::TransitionResource(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after)
-{
-    D3D12_RESOURCE_BARRIER barrier{};
-    barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-    barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-    barrier.Transition.pResource = resource;
-    barrier.Transition.StateBefore = before;
-    barrier.Transition.StateAfter = after;
-    barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+void CommandContext::TransitionResource(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
+	D3D12_RESOURCE_BARRIER barrier{};
+	barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+	barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+	barrier.Transition.pResource = resource;
+	barrier.Transition.StateBefore = before;
+	barrier.Transition.StateAfter = after;
+	barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
 
-    commandList_->ResourceBarrier(1, &barrier);
+	commandList_->ResourceBarrier(1, &barrier);
 }
 
-void CommandContext::SetRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv, D3D12_CPU_DESCRIPTOR_HANDLE dsv)
-{
+void CommandContext::SetRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv, D3D12_CPU_DESCRIPTOR_HANDLE dsv) {
 	commandList_->OMSetRenderTargets(1, &rtv, false, &dsv);
 }
 
-void CommandContext::SetRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv)
-{
+void CommandContext::SetRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv) {
 	commandList_->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
 }
 
-void CommandContext::SetRenderTargets(const D3D12_CPU_DESCRIPTOR_HANDLE* rtvHandles, UINT rtvCount, const D3D12_CPU_DESCRIPTOR_HANDLE* dsvHandle)
-{
+void CommandContext::SetRenderTargets(const D3D12_CPU_DESCRIPTOR_HANDLE* rtvHandles, UINT rtvCount, const D3D12_CPU_DESCRIPTOR_HANDLE* dsvHandle) {
 	if (dsvHandle) {
 		commandList_->OMSetRenderTargets(rtvCount, rtvHandles, FALSE, dsvHandle);
 	} else {
@@ -175,24 +160,20 @@ void CommandContext::SetRenderTargets(const D3D12_CPU_DESCRIPTOR_HANDLE* rtvHand
 	}
 }
 
-void CommandContext::ClearRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv, const FLOAT clearColor[4])
-{
+void CommandContext::ClearRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv, const FLOAT clearColor[4]) {
 	commandList_->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
 }
 
-void CommandContext::ClearDepth(D3D12_CPU_DESCRIPTOR_HANDLE dsv)
-{
+void CommandContext::ClearDepth(D3D12_CPU_DESCRIPTOR_HANDLE dsv) {
 	commandList_->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 }
 
-void CommandContext::SetViewportAndScissor(const D3D12_VIEWPORT& viewport, const D3D12_RECT& scissorRect)
-{
+void CommandContext::SetViewportAndScissor(const D3D12_VIEWPORT& viewport, const D3D12_RECT& scissorRect) {
 	commandList_->RSSetViewports(1, &viewport);
 	commandList_->RSSetScissorRects(1, &scissorRect);
 }
 
-void CommandContext::CreateFence()
-{
+void CommandContext::CreateFence() {
 	Logger::CheckHR(device_->CreateFence(fenceValue_, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_)), "");
 
 	// FenceのSignalを持つためのイベントを作成する

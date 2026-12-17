@@ -13,23 +13,16 @@ class ModelRenderer;
 class SkinnedInstance;
 
 /// <summary>
-/// スキンモデルの「アセット」。ModelManager がファイル名ごとに1つだけ持ち、全インスタンスで共有される。
-///
-/// ここに入れてよいのは不変データだけ（メッシュ・マテリアル・バインドポーズ・クリップ・
-/// スキニングの入力リソース）。再生時刻やポーズ、変形後の頂点はここに置かないこと。
-/// 置くと「同じモデルを使うキャラが全員同じポーズになる」状態に逆戻りする。
-/// 可変側は SkinnedInstance が持ち、ModelRenderer が1体につき1つ生成する。
+/// スキンモデルのアセット(不変データだけを置くこと)
 /// </summary>
-class SkinnedModel : public BaseModel
-{
+class SkinnedModel : public BaseModel {
 public: // メンバ関数
 	// 初期化
 	void Initialize(ModelLoader* modelLoader, const std::string& fileName);
 
 	// マテリアルの更新のみ。ポーズの更新は SkinnedInstance::Update が行う
-	void Update(const Vector3& objectScale = { 1.0f, 1.0f, 1.0f }) override;
+	void Update(const Vector3& objectScale = {1.0f, 1.0f, 1.0f}) override;
 
-	// BaseModel の引数なし描画はインスタンスを特定できないので使わない。
 	// ModelRenderer からは必ず〜With(instance) を呼ぶこと
 	void Draw() override {}
 	void DrawGBuffer() override {}
@@ -48,8 +41,7 @@ public: // メンバ関数
 #endif // _DEBUG
 
 private:
-	// メッシュごとに散らばっている逆バインドポーズ行列を、スケルトン全体の1本の配列にまとめる。
-	// 同じジョイントの逆バインドポーズはどのメッシュでも同じ値なので、パレットはモデルに1つで足りる
+	// 逆バインドポーズ行列を1本の配列にまとめる
 	void BuildInverseBindPoseMatrices();
 
 private:

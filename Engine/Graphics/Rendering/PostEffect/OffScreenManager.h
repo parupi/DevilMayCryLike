@@ -5,8 +5,7 @@
 #include "Graphics/Device/DirectXManager.h"
 #include "BaseOffScreen.h"
 #include "PostEffectPath.h"
-class OffScreenManager
-{
+class OffScreenManager {
 private:
 	OffScreenManager() = default;
 	OffScreenManager(const OffScreenManager&) = delete;
@@ -28,11 +27,10 @@ public:
 	BaseOffScreen* FindEffect(const std::string& name);
 	// 全エフェクトを取得（最後の枠のエフェクトは含まない。並び替えの対象ではないため）
 	std::vector<BaseOffScreen*> GetEffects();
-	// チェーンが全部終わった後に必ず1回だけ走らせるエフェクト（アンチエイリアス用）。
-	// AddEffect は後ろに付け足すので、App 側が後から足す演出に追い越されないようにここへ置く
+	// チェーンが全部終わった後に1回だけ走らせるエフェクト
 	void SetFinalEffect(std::unique_ptr<BaseOffScreen> effect);
 	BaseOffScreen* GetFinalEffect() { return finalEffect_.get(); }
-	// 適用順を1つ入れ替える（direction: -1で前へ、+1で後ろへ）。
+	// 適用順を1つ入れ替える（direction: -1で前へ、+1で後ろへ）
 	// 端に達している場合は何もしない
 	void MoveEffect(size_t index, int direction);
 	// 描画前処理
@@ -71,8 +69,8 @@ private:
 	// Ping/Pong buffers
 	static constexpr UINT kPingPongCount = 2;
 	Microsoft::WRL::ComPtr<ID3D12Resource> pingPongBuffers_[kPingPongCount];
-	uint32_t rtvIndices_[2] = { UINT32_MAX, UINT32_MAX }; // index in rtvManager
-	uint32_t srvIndices_[2] = { UINT32_MAX, UINT32_MAX }; // index in srvManager
+	uint32_t rtvIndices_[2] = {UINT32_MAX, UINT32_MAX}; // index in rtvManager
+	uint32_t srvIndices_[2] = {UINT32_MAX, UINT32_MAX}; // index in srvManager
 
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles_[kPingPongCount]{};
 	D3D12_GPU_DESCRIPTOR_HANDLE srvHandles_[kPingPongCount]{};

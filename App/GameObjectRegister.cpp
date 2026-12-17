@@ -27,7 +27,7 @@ void RegisterAllGameObjects() {
 	Object3dFactory::Register("PointLight", [](const std::string& n) { return std::make_unique<StagePointLight>(n); });
 	Object3dFactory::Register("SpotLight", [](const std::string& n) { return std::make_unique<StageSpotLight>(n); });
 
-	// イベントも BaseEvent : Object3d なので同じファクトリに乗せる。
+	// イベントも BaseEvent : Object3d なので同じファクトリに乗せる
 	// EventManager への登録は BaseEvent のコンストラクタが自分で行う
 	Object3dFactory::Register("Event_EnemySpawn", [](const std::string& n) { return std::make_unique<EnemySpawnEvent>(n); });
 	Object3dFactory::Register("Event_ForceBattle", [](const std::string& n) { return std::make_unique<ForceBattleEvent>(n); });

@@ -2,13 +2,9 @@
 #include "Scene/GameScene/State/GameSceneStateBase.h"
 
 /// <summary>
-/// 死亡後の状態。やり直すかタイトルへ戻るかを選ばせる。
-///
-/// 以前は PlayerStateDeath が直接 GAMEPLAY を読み直していたので、
-/// 死ぬと問答無用でステージ頭から再開されていた
+/// 死亡後の状態
 /// </summary>
-class GameSceneStateGameOver : public GameSceneStateBase
-{
+class GameSceneStateGameOver : public GameSceneStateBase {
 public:
 	GameSceneStateGameOver() = default;
 	~GameSceneStateGameOver() = default;
@@ -18,6 +14,6 @@ public:
 	void Exit(GameScene& scene) override;
 
 private:
-	/// <summary>シーンの切り替えを要求済みか。暗転中に二重で要求しないための見張り</summary>
+	/// <summary>シーンの切り替えを要求済みか</summary>
 	bool requested_ = false;
 };

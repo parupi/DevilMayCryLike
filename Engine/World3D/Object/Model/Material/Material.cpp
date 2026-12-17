@@ -18,8 +18,7 @@ void Material::Initialize(DirectXManager* directXManager, SrvManager* srvManager
 }
 
 void Material::Update(const Vector3& objectScale) {
-	// UV行列の材料はほとんど変化しない。毎フレーム3回の行列合成をやり直さないよう、
-	// 入力が前回と同じならそのまま返す（マテリアル数はオブジェクト数より多いので効く）
+	// 入力が前回と同じならそのまま返す
 	UVSource source{};
 	source.uv = uvData_;
 	source.objectScale = objectScale;
@@ -130,6 +129,6 @@ void Material::CreateGBufferMaterialResource() {
 	gBufferMaterialParam_->roughness = 1.0f;
 	gBufferMaterialParam_->dissolveThreshold = -1.0f;
 	gBufferMaterialParam_->dissolveEdgeWidth = 0.05f;
-	gBufferMaterialParam_->dissolveEdgeColor = { 1.0f, 0.3f, 0.0f, 8.0f };
+	gBufferMaterialParam_->dissolveEdgeColor = {1.0f, 0.3f, 0.0f, 8.0f};
 	gBufferMaterialParam_->materialColor = materialData_.baseColor;
 }
