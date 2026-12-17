@@ -4,8 +4,7 @@
 #include <cassert>
 #include <array>
 
-Microsoft::WRL::ComPtr<ID3D12RootSignature> ParticlePipeline::CreateRootSignature(DirectXManager* dxManager)
-{
+Microsoft::WRL::ComPtr<ID3D12RootSignature> ParticlePipeline::CreateRootSignature(DirectXManager* dxManager) {
 	D3D12_DESCRIPTOR_RANGE descriptorRangeForInstancing[1] = {};
 	descriptorRangeForInstancing[0].BaseShaderRegister = 0;
 	descriptorRangeForInstancing[0].NumDescriptors = 1;
@@ -64,7 +63,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> ParticlePipeline::CreateRootSignatur
 	rootParameters[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 	rootParameters[5].DescriptorTable.pDescriptorRanges = descriptorRangeForScene;
 	rootParameters[5].DescriptorTable.NumDescriptorRanges = _countof(descriptorRangeForScene);
-	// 6: 光源の一覧 t3 (VS) / 7: 光源の数 b2 (VS)。ParticleManager::Draw が LightManager から積む
+	// 6: 光源の一覧 t3 (VS) / 7: 光源の数 b2 (VS)
 	rootParameters[6].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
 	rootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 	rootParameters[6].DescriptorTable.pDescriptorRanges = descriptorRangeForLights;
@@ -105,15 +104,12 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> ParticlePipeline::CreateRootSignatur
 	}
 
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
-	hr = dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(),
-		signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
+	hr = dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature));
 	assert(SUCCEEDED(hr));
 	return rootSignature;
 }
 
-Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticlePipeline::CreatePSO(
-	DirectXManager* dxManager, ID3D12RootSignature* rootSignature, BlendMode blendMode)
-{
+Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticlePipeline::CreatePSO(DirectXManager* dxManager, ID3D12RootSignature* rootSignature, BlendMode blendMode) {
 	std::array<D3D12_INPUT_ELEMENT_DESC, 3> inputElementDescs{};
 	inputElementDescs[0].SemanticName = "POSITION";
 	inputElementDescs[0].SemanticIndex = 0;
@@ -185,8 +181,8 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticlePipeline::CreatePSO(
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
 	psoDesc.pRootSignature = rootSignature;
 	psoDesc.InputLayout = inputLayoutDesc;
-	psoDesc.VS = { vertexShaderBlob->GetBufferPointer(), vertexShaderBlob->GetBufferSize() };
-	psoDesc.PS = { pixelShaderBlob->GetBufferPointer(), pixelShaderBlob->GetBufferSize() };
+	psoDesc.VS = {vertexShaderBlob->GetBufferPointer(), vertexShaderBlob->GetBufferSize()};
+	psoDesc.PS = {pixelShaderBlob->GetBufferPointer(), pixelShaderBlob->GetBufferSize()};
 	psoDesc.BlendState = blendDesc;
 	psoDesc.RasterizerState = rasterizerDesc;
 	psoDesc.DepthStencilState = depthStencilDesc;
@@ -200,6 +196,6 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticlePipeline::CreatePSO(
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;
 	HRESULT hr = dxManager->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso));
 	assert(SUCCEEDED(hr));
-	(void)hr; // Release では assert が消えるため明示的に未使用にする
+	(void)hr; // Release では assert が消えるため
 	return pso;
 }

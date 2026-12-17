@@ -4,18 +4,16 @@
 class EnemyMeleeAttackComponent;
 
 /// <summary>
-/// 通常攻撃ステート。その場で武器を振る。
-/// MeleeAttackComponent に実行を委譲する。
+/// 通常攻撃ステート
 /// </summary>
-class GruntStateAttackNormal : public EnemyStateBase
-{
+class GruntStateAttackNormal : public EnemyStateBase {
 public:
-    explicit GruntStateAttackNormal(EnemyMeleeAttackComponent* attack);
+	explicit GruntStateAttackNormal(EnemyMeleeAttackComponent* attack);
 
-    void Enter(Enemy& enemy) override;
-    void Update(Enemy& enemy, float deltaTime) override;
-    void Exit(Enemy& enemy) override;
+	void Enter(Enemy& enemy) override;
+	void Update(Enemy& enemy, float deltaTime) override;
+	void Exit(Enemy& enemy) override;
 
 private:
-    EnemyMeleeAttackComponent* attack_;
+	EnemyMeleeAttackComponent* attack_;
 };

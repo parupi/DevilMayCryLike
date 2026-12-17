@@ -8,10 +8,6 @@ struct ActionGuideSettings;
 
 /// <summary>
 /// ガイドの表示定義
-///
-/// 攻撃以外（ジャンプ・回避・ロックオン）は固定の ID を持ち、名前は ActionGuideSettings。
-/// 攻撃は攻撃データの名前から ID を割り当て、表示名は攻撃データの GuideName（攻撃エディタで編集）を読む。
-/// ActionGuideID と攻撃名は別物として扱い、混同しない
 /// </summary>
 class ActionGuideCatalog {
 public:
@@ -22,16 +18,16 @@ public:
 	/// <summary>攻撃の ID はここから順に振る</summary>
 	static constexpr ActionGuideID kAttackIdBase = 1000;
 
-	/// <summary>攻撃名に対応する ID。初めて見た攻撃には新しい ID を振る</summary>
+	/// <summary>攻撃名に対応する ID を取得</summary>
 	ActionGuideID GetAttackId(const std::string& attackName);
 
-	/// <summary>表示名。攻撃は GuideName（空なら攻撃名）、それ以外は設定の名前</summary>
+	/// <summary>表示名を取得</summary>
 	std::string GetDisplayName(ActionGuideID id, const ActionGuideSettings& settings) const;
 
-	/// <summary>攻撃をガイドに出してよいか（攻撃データの GuideVisible）。攻撃以外は常に true</summary>
+	/// <summary>攻撃をガイドに出してよいか</summary>
 	bool IsVisibleInGuide(ActionGuideID id) const;
 
-	/// <summary>攻撃の ID から攻撃名を引く。攻撃でなければ空</summary>
+	/// <summary>攻撃の ID から攻撃名を取得</summary>
 	const std::string& GetAttackName(ActionGuideID id) const;
 
 private:

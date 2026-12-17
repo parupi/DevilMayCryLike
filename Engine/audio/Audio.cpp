@@ -45,8 +45,7 @@ void Audio::SetBGMVolume(int resourceNum, float volume) {
 
 void Audio::SetPitch(int resourceNum, float ratio) {
 	if (!IsValidVoice(resourceNum)) { return; }
-	// XAUDIO2_MAX_FREQ_RATIO を超えると SetFrequencyRatio が失敗する。
-	// 既定の上限は 2.0 なので、生成時の指定なしでも通る範囲に収める
+	// XAUDIO2_MAX_FREQ_RATIO を超えないようにする
 	pSourceVoices_[resourceNum]->SetFrequencyRatio(std::clamp(ratio, 0.25f, 2.0f));
 }
 
@@ -64,11 +63,11 @@ void Audio::SetPan(int resourceNum, float pan) {
 
 	// 行列は [出力ch数 × 入力ch数]。入力chごとに左右への配分を並べる
 	if (sourceChannels == 1) {
-		float matrix[2] = { left, right };
+		float matrix[2] = {left, right};
 		pSourceVoices_[resourceNum]->SetOutputMatrix(nullptr, 1, 2, matrix);
 	} else if (sourceChannels == 2) {
 		// ステレオ音源はもとの左右を保ったまま、片側を絞る形にする
-		float matrix[4] = { left, 0.0f, 0.0f, right };
+		float matrix[4] = {left, 0.0f, 0.0f, right};
 		pSourceVoices_[resourceNum]->SetOutputMatrix(nullptr, 2, 2, matrix);
 	}
 }
@@ -80,12 +79,10 @@ bool Audio::IsPlaying(int resourceNum) const {
 	return state.BuffersQueued > 0;
 }
 
-void Audio::RegisterGeneratedSound(const std::string& name, const std::vector<BYTE>& pcm,
-	int channels, int sampleRate) {
+void Audio::RegisterGeneratedSound(const std::string& name, const std::vector<BYTE>& pcm, int channels, int sampleRate) {
 	if (name.empty() || pcm.empty() || channels <= 0 || sampleRate <= 0) { return; }
 
-	// 作り直す前に、古いバッファを指しているボイスを止める。
-	// ここを飛ばすと XAudio2 が解放済みのメモリを読みに行く
+	// 古いバッファを指しているボイスを止める(止めないと解放済みのメモリを読む)
 	StopVoicesUsing(name);
 
 	WAVEFORMATEX wfex{};
@@ -111,8 +108,7 @@ void Audio::StopVoicesUsing(const std::string& name) {
 		if (pSourceVoices_[i] == nullptr || voiceSoundNames_[i] != name) { continue; }
 		pSourceVoices_[i]->Stop();
 		pSourceVoices_[i]->FlushSourceBuffers();
-		// ボイス自体は残しておく（次の SoundPlayWave で作り直される）が、
-		// 参照していた名前は消して二重に止めないようにする
+		// 参照していた名前は消しておく
 		voiceSoundNames_[i].clear();
 	}
 }
@@ -216,8 +212,7 @@ void Audio::SoundUnload(const char* filename) {
 int Audio::SoundPlayWave(const char* filename, const bool isLoop) {
 	HRESULT result;
 
-	// 読み込んでいない音を operator[] で引くと空の波形フォーマットが出来てしまい、
-	// そのまま CreateSourceVoice に渡して落ちる。見つからなければ鳴らさずに抜ける
+	// 見つからなければ鳴らさずに抜ける
 	auto itSound = soundDataMap.find(filename);
 	if (itSound == soundDataMap.end()) { return -1; }
 	SoundData& soundData = itSound->second;
@@ -231,9 +226,8 @@ int Audio::SoundPlayWave(const char* filename, const bool isLoop) {
 	// 使用できるリソースがない場合は-1を返す
 	if (sourceNum == -1) { return -1; }
 
-	// 再生停止中、もしくは残りの再生数が最小のリソースを使用。
-	// 下で作り直すので、古いボイスはここで破棄しておく
-	// （破棄せずに上書きすると再生のたびに IXAudio2SourceVoice が漏れる）
+	// 再生停止中、もしくは残りの再生数が最小のリソースを使用
+	// 古いボイスは破棄しておく(上書きするとボイスが漏れる)
 	if (pSourceVoices_[sourceNum] != nullptr) {
 		pSourceVoices_[sourceNum]->Stop();
 		pSourceVoices_[sourceNum]->FlushSourceBuffers();
@@ -241,8 +235,7 @@ int Audio::SoundPlayWave(const char* filename, const bool isLoop) {
 		pSourceVoices_[sourceNum] = nullptr;
 	}
 
-	// 波形フォーマットをもとにSourceVoiceの生成。
-	// 毎回作り直しているので、前の再生で設定したピッチや定位はここで初期値へ戻る
+	// 波形フォーマットをもとにSourceVoiceの生成
 	result = xAudio2->CreateSourceVoice(&pSourceVoices_[sourceNum], &soundData.wfex);
 	assert(SUCCEEDED(result));
 

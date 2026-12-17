@@ -10,15 +10,14 @@
 #include <filesystem>
 
 namespace {
-	// 音量設定の保存先（Resource/GlobalVariables/Sound/SoundVolume.json）
+	// 音量設定の保存先
 	const char* kVolumeDirectory = "Sound";
 	const char* kVolumeGroup = "SoundVolume";
 	const char* kKeyMaster = "MasterVolume";
 	const char* kKeyBGM = "BGMVolume";
 	const char* kKeySE = "SEVolume";
 
-	// Audio::SoundLoadWave が内部で組み立てるパスと同じもの。
-	// 開けなかった場合に向こうは assert で落ちるので、こちらで先に有無を見る
+	// 開けないと Audio 側が assert で落ちるので先に有無を見る
 	std::filesystem::path MakeSoundPath(const std::string& name) {
 		return std::filesystem::path("Resource/sound") / (name + ".wav");
 	}
@@ -41,8 +40,7 @@ void SoundManager::Initialize() {
 	global->AddItem(kVolumeGroup, kKeySE, seVolume_);
 	PullVolumes();
 
-	// 攻撃SEは戦闘中に何度も鳴るので最初に載せておく。
-	// BGM は1曲で数十MBあるため、必要になるシーンの初期化で Preload する
+	// 攻撃SEは最初に載せておく
 	Preload("SwordSlash");
 	Preload("SwordHit");
 }
@@ -78,8 +76,7 @@ void SoundManager::Finalize() {
 		Audio::GetInstance().StopBGM(voice.handle);
 	}
 	seVoices_.clear();
-	// 焼いた波形の登録も忘れる。Audio::Finalize がバッファごと捨てるので、
-	// ここを残すと「登録済みのつもりで鳴らない」状態になる
+	// 焼いた波形の登録も忘れる
 	SoundAssets::InvalidateAll();
 
 	paused_ = false;
@@ -91,8 +88,7 @@ void SoundManager::Preload(const std::string& name) {
 	Audio& audio = Audio::GetInstance();
 	if (audio.HasSound(name)) { return; }
 
-	// SEエディタで作った .sound を先に見る。
-	// 同名の .wav があっても、わざわざ作ったほうを鳴らしたいはずなのでこちらが勝つ
+	// .sound を先に見る
 	if (SoundAssets::Exists(name)) {
 		if (SoundAssets::Preload(name)) { return; }
 		Logger::Log("[SoundManager] .sound の合成に失敗しました: " + name + "\n");
@@ -110,8 +106,7 @@ void SoundManager::Preload(const std::string& name) {
 void SoundManager::PlayBGM(const std::string& name, float fadeTime) {
 	if (name.empty()) { return; }
 
-	// 曲を指定して鳴らす＝止めておく理由はもう無い。
-	// （メニューから直接タイトルへ戻った場合など、ポーズしたまま次のシーンへ抜ける経路がある）
+	// 曲を指定したらポーズを解く
 	ResumeBGM();
 
 	// 同じ曲なら鳴らし直さない。ステートの Update から毎フレーム呼ばれても平気なようにしておく
@@ -193,12 +188,11 @@ int SoundManager::PlaySE(const SEPlayParams& params) {
 	if (params.pitch != 1.0f) { audio.SetPitch(handle, params.pitch); }
 	if (params.pan != 0.0f) { audio.SetPan(handle, params.pan); }
 
-	seVoices_.push_back(SEVoice{ handle, params.name, priority, params.loop });
+	seVoices_.push_back(SEVoice{handle, params.name, priority, params.loop});
 	return handle;
 }
 
-bool SoundManager::Compute3D(const Vector3& worldPosition, const Vector3& velocity,
-	float& outAttenuation, float& outPan, float& outPitch) const {
+bool SoundManager::Compute3D(const Vector3& worldPosition, const Vector3& velocity, float& outAttenuation, float& outPan, float& outPitch) const {
 	outAttenuation = 1.0f;
 	outPan = 0.0f;
 	outPitch = 1.0f;
@@ -225,8 +219,7 @@ bool SoundManager::Compute3D(const Vector3& worldPosition, const Vector3& veloci
 
 	if (distance > 0.001f) {
 		const Vector3 direction = Normalize(toSource);
-		// パンは聞き手の右方向との内積。真横で振り切らないよう 0.85 まで
-		// （振り切ると片耳から完全に消えて不自然に聞こえる）
+		// パン
 		outPan = std::clamp(Dot(direction, listenerRight_) * 0.85f, -1.0f, 1.0f);
 
 		// ドップラー。音源と聞き手の、視線方向の速度差で再生速度を変える
@@ -240,8 +233,7 @@ bool SoundManager::Compute3D(const Vector3& worldPosition, const Vector3& veloci
 	return true;
 }
 
-int SoundManager::PlaySE3D(const std::string& name, const Vector3& worldPosition,
-	float volume, const Vector3& velocity) {
+int SoundManager::PlaySE3D(const std::string& name, const Vector3& worldPosition, float volume, const Vector3& velocity) {
 	float attenuation = 1.0f;
 	float pan = 0.0f;
 	float pitch = 1.0f;
@@ -260,8 +252,7 @@ bool SoundManager::UpdateSE3D(int handle, const Vector3& worldPosition, float vo
 	if (handle < 0) { return false; }
 
 	// 一覧に無い＝もう鳴り終わったか席を奪われた後。番号を使い回している別の音を触らない
-	const auto it = std::find_if(seVoices_.begin(), seVoices_.end(),
-		[handle](const SEVoice& voice) { return voice.handle == handle; });
+	const auto it = std::find_if(seVoices_.begin(), seVoices_.end(), [handle](const SEVoice& voice) { return voice.handle == handle; });
 	if (it == seVoices_.end()) { return false; }
 
 	float attenuation = 1.0f;
@@ -279,18 +270,15 @@ bool SoundManager::UpdateSE3D(int handle, const Vector3& worldPosition, float vo
 void SoundManager::StopSE(int handle) {
 	if (handle < 0) { return; }
 
-	// 一覧に無い＝もう鳴り終わったか、優先度の高い音に席を奪われた後。
-	// そのまま Audio へ渡すと、同じ番号を使い回している別の音を止めてしまう
-	const auto it = std::find_if(seVoices_.begin(), seVoices_.end(),
-		[handle](const SEVoice& voice) { return voice.handle == handle; });
+	// 一覧に無ければ Audio へ渡さない(別の音を止めてしまうため)
+	const auto it = std::find_if(seVoices_.begin(), seVoices_.end(), [handle](const SEVoice& voice) { return voice.handle == handle; });
 	if (it == seVoices_.end()) { return; }
 
 	Audio::GetInstance().StopBGM(handle);
 	seVoices_.erase(it);
 }
 
-void SoundManager::SetListener(const Vector3& position, const Vector3& forward, const Vector3& right,
-	const Vector3& velocity) {
+void SoundManager::SetListener(const Vector3& position, const Vector3& forward, const Vector3& right, const Vector3& velocity) {
 	hasListener_ = true;
 	listenerPosition_ = position;
 	listenerForward_ = forward;
@@ -305,10 +293,7 @@ void SoundManager::SetSEDistanceRange(float minDistance, float maxDistance) {
 
 void SoundManager::PruneSEVoices() {
 	Audio& audio = Audio::GetInstance();
-	seVoices_.erase(
-		std::remove_if(seVoices_.begin(), seVoices_.end(),
-			[&audio](const SEVoice& voice) { return !audio.IsPlaying(voice.handle); }),
-		seVoices_.end());
+	seVoices_.erase(std::remove_if(seVoices_.begin(), seVoices_.end(), [&audio](const SEVoice& voice) { return !audio.IsPlaying(voice.handle); }), seVoices_.end());
 }
 
 bool SoundManager::MakeRoomForSE(int priority) {
@@ -354,8 +339,7 @@ void SoundManager::UpdateChannel(BGMChannel& channel, float deltaTime) {
 		if (channel.fadeSpeed <= 0.0f) {
 			channel.gain = channel.targetGain;
 		} else {
-			// 行き過ぎないよう、進む向き側を目標値で頭打ちにする
-			// （std::min / std::max は Windows.h のマクロと衝突するのでここでは使わない）
+			// 行き過ぎないよう目標値で頭打ちにする(std::min / std::max はマクロと衝突する)
 			const float step = channel.fadeSpeed * deltaTime;
 			if (channel.gain < channel.targetGain) {
 				channel.gain = std::clamp(channel.gain + step, 0.0f, channel.targetGain);

@@ -1,7 +1,6 @@
 #pragma once
 #include "Scene/GameScene/State/GameSceneStateBase.h"
-class GameSceneStatePlay : public GameSceneStateBase
-{
+class GameSceneStatePlay : public GameSceneStateBase {
 public:
 	GameSceneStatePlay() = default;
 	~GameSceneStatePlay() = default;
@@ -12,11 +11,9 @@ public:
 private:
 	// 戦闘中かどうかでBGMを差し替える
 	void UpdateBattleBGM(GameScene& scene);
-	// チュートリアルの部屋で全項目を終えたら、少し間を置いてボス戦の部屋へ切り替える。
-	// 切り替えを要求したら true
+	// ボス戦の部屋へ切り替える(切り替えを要求したら true)
 	bool UpdateTutorialFinish(GameScene& scene);
-	// START（キーボードは M）を見て、ポーズを開くべきなら true を返す。
-	// チュートリアルの部屋では長押しでスキップになり、その場でボス戦への遷移を始める
+	// ポーズを開くべきなら true を返す
 	bool UpdatePauseAndSkip(GameScene& scene);
 	// ボス戦の部屋への切り替えを始める（二重には要求しない）
 	void RequestBossBattle();
@@ -39,8 +36,7 @@ private:
 	// 死亡演出が始まってからの経過時間[s]。世界の時間を落としていくのに使う
 	float deathWorldTimer_ = 0.0f;
 
-	// とどめが入った瞬間に世界をこの速さまで落とし、kWorldStopDuration かけて止める。
-	// プレイヤーだけは Player::Update が実時間で動くので、倒れる動きは止まらない
+	// とどめが入った瞬間の世界の速さ
 	static constexpr float kWorldSlowScale = 0.25f;
 	static constexpr float kWorldStopDuration = 0.7f;
 };

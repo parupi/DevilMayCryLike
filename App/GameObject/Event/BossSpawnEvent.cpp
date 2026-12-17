@@ -3,14 +3,12 @@
 #include "GameObject/Character/Player/Player.h"
 #include "World3D/Camera/CameraManager.h"
 
-BossSpawnEvent::BossSpawnEvent(std::string objectName)
-	: BaseEvent(objectName, EventType::BossSpawn) {
+BossSpawnEvent::BossSpawnEvent(std::string objectName) : BaseEvent(objectName, EventType::BossSpawn) {
 	Object3d::Initialize();
 }
 
 void BossSpawnEvent::Initialize() {
-	// トリガー専用。押し出し対象(Ground/Enemy)にならないよう明示的に None を設定しておく
-	// （BaseCollider::category_ は未初期化のため必須）
+	// トリガー専用にする(category_ は未初期化なので必ず設定すること)
 	for (BaseCollider* collider : GetColliders()) {
 		collider->category_ = CollisionCategory::None;
 	}
@@ -44,7 +42,7 @@ void BossSpawnEvent::Update(float deltaTime) {
 
 void BossSpawnEvent::OnCollisionEnter(BaseCollider* other) {
 	if (currentFrame_ < skipFrames_) return; // 開始直後の誤発動を防ぐ
-	if (isTriggered_) return;                // 一度きり
+	if (isTriggered_) return; // 一度きり
 
 	if (other->category_ == CollisionCategory::Player) {
 		Execute();
@@ -77,7 +75,7 @@ void BossSpawnEvent::Execute() {
 	}
 	boss->Spawn(); // 内部で地面へスナップされる
 
-	// ── 演出カメラの生成 ──
+	// 演出カメラの生成
 	// ボスの正面（プレイヤー側）から少し横にずらした位置で、ボスの上半身を注視する
 	const Vector3 bossPos = boss->GetWorldTransform()->GetTranslation(); // スナップ後の位置
 	Vector3 toPlayer = {0.0f, 0.0f, -1.0f};

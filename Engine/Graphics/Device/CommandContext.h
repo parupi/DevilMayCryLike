@@ -3,24 +3,20 @@
 #include <d3d12.h>
 #include <cstdint>
 #include <functional>
-class CommandContext
-{
+class CommandContext {
 public:
 	CommandContext() = default;
 	~CommandContext();
 	// 初期化処理
 	bool Initialize(ID3D12Device* device);
-	// 次のフレームのコマンドを積み始める。アロケータを2つ交互に使うので、
-	// 提出したばかりのフレームを GPU が描いている間に、CPU は次のフレームを積める
+	// 次のフレームのコマンドを積み始める
 	void Begin();
-	// 提出する。前に提出したものが GPU で終わるのを待ってから（提出前コールバック → 実行）。
-	// 待つのはここだけなので、CPU の更新・コマンド積みと、前のフレームの GPU 処理が重なる
+	// 提出する
 	void Flush();
 	// コマンドの送信と待機（ロード中など、GPU の完了まで待ちたいとき）
 	void FlushAndWait();
 	/// <summary>
-	/// 提出の直前（前に提出したものの GPU 処理が終わった後）に呼ぶ処理。
-	/// ResourceManager の「CPU 側の写し → GPU のバッファ」の書き写しをここで行う
+	/// 提出の直前に呼ぶ処理
 	/// </summary>
 	void SetPreExecuteCallback(std::function<void()> callback) { preExecute_ = std::move(callback); }
 	// 前に提出したものの GPU 処理が終わるまで待つ
@@ -31,9 +27,9 @@ public:
 	void SetRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv, D3D12_CPU_DESCRIPTOR_HANDLE dsv);
 	// レンダーターゲット設定
 	void SetRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv);
-	// 
+	//
 	void SetRenderTargets(const D3D12_CPU_DESCRIPTOR_HANDLE* rtvHandles, UINT rtvCount, const D3D12_CPU_DESCRIPTOR_HANDLE* dsvHandle);
-	// 
+	//
 	void ClearRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE rtv, const FLOAT clearColor[4]);
 	// 深度のクリア
 	void ClearDepth(D3D12_CPU_DESCRIPTOR_HANDLE dsv);

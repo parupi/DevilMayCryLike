@@ -7,8 +7,7 @@
 #include "World3D/Camera/BaseCamera.h"
 #include <World3D/Camera/CameraManager.h>
 
-class ModelRenderer : public BaseRenderer, public IDeferredDrawable, public IShadowCaster
-{
+class ModelRenderer : public BaseRenderer, public IDeferredDrawable, public IShadowCaster {
 public:
 	ModelRenderer(const std::string& renderName, const std::string& filePath);
 	~ModelRenderer() = default;
@@ -24,9 +23,7 @@ public:
 	void SetModel(const std::string& filePath);
 
 	/// <summary>
-	/// 動かない環境モデル（床・壁・岩）として、同じモデルとまとめて描いてよいか（StaticInstanceBatcher）。
-	/// まとめて描く間はオブジェクトごとの WVP を作らないので、カメラに追従して動かす物には立てないこと
-	/// （ワールド行列はこれまでどおり毎フレーム見ているので、エディタで動かすのは問題ない）
+	/// 同じモデルとまとめて描いてよいか(カメラに追従して動かす物には立てないこと)
 	/// </summary>
 	void SetInstanced(bool instanced) { instanced_ = instanced; }
 	bool IsInstanced() const { return instanced_; }
@@ -50,8 +47,7 @@ private:
 	BaseModel* model_;
 	BaseCamera* camera_ = nullptr; // Update()で毎フレーム更新
 
-	// スキンモデルのときだけ生成される、このレンダラー専用のポーズと変形後頂点。
-	// モデル本体は ModelManager が共有しているので、可変状態はこちら側に置く
+	// このレンダラー専用のポーズと変形後頂点
 	std::unique_ptr<SkinnedInstance> skinnedInstance_;
 
 	bool instanced_ = false;

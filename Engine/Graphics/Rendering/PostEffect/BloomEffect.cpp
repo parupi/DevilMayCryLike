@@ -6,8 +6,7 @@
 namespace {
 	// 作業用RTの縮小率。半解像度にすると1回のブラーで倍の広がりが得られる
 	constexpr uint32_t kDownScale = 2;
-	// 作業用RTのフォーマット（チェーンのping-pongに合わせる）
-	// ポストエフェクトの PSO を使い回すので ping-pong と同じフォーマット。1 を超える明るさもそのまま持つ
+	// 作業用RTのフォーマット(ping-pong と同じにすること)
 	constexpr DXGI_FORMAT kWorkFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 }
 
@@ -61,11 +60,7 @@ void BloomEffect::CreateWorkTargets() {
 		target->srv = srvManager->GetGPUDescriptorHandle(srvIndex);
 
 		// 生成直後は RENDER_TARGET なので、他のRTと同じく読み取り状態に揃えておく
-		dxManager_->GetCommandContext()->TransitionResource(
-			target->resource.Get(),
-			D3D12_RESOURCE_STATE_RENDER_TARGET,
-			D3D12_RESOURCE_STATE_GENERIC_READ
-		);
+		dxManager_->GetCommandContext()->TransitionResource(target->resource.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_GENERIC_READ);
 	}
 }
 
@@ -106,13 +101,11 @@ void BloomEffect::ApplyParams() {
 	compositeParam_->intensity = settings_.intensity;
 }
 
-void BloomEffect::DrawPass(OffScreenEffectType type, D3D12_GPU_DESCRIPTOR_HANDLE input,
-	const WorkTarget& output, uint32_t cbvHandle) {
+void BloomEffect::DrawPass(OffScreenEffectType type, D3D12_GPU_DESCRIPTOR_HANDLE input, const WorkTarget& output, uint32_t cbvHandle) {
 	auto* commandList = dxManager_->GetCommandList();
 	auto* context = dxManager_->GetCommandContext();
 
-	context->TransitionResource(output.resource.Get(),
-		D3D12_RESOURCE_STATE_GENERIC_READ, D3D12_RESOURCE_STATE_RENDER_TARGET);
+	context->TransitionResource(output.resource.Get(), D3D12_RESOURCE_STATE_GENERIC_READ, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
 	context->SetRenderTarget(output.rtv);
 	context->SetViewportAndScissor(workViewport_, workScissor_);
@@ -123,8 +116,7 @@ void BloomEffect::DrawPass(OffScreenEffectType type, D3D12_GPU_DESCRIPTOR_HANDLE
 	commandList->SetGraphicsRootConstantBufferView(1, dxManager_->GetResourceManager()->GetGPUVirtualAddress(cbvHandle));
 	commandList->DrawInstanced(3, 1, 0, 0);
 
-	context->TransitionResource(output.resource.Get(),
-		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_GENERIC_READ);
+	context->TransitionResource(output.resource.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_GENERIC_READ);
 }
 
 void BloomEffect::Draw() {

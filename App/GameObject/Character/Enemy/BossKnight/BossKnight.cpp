@@ -29,7 +29,7 @@
 #include "World3D/Camera/CameraManager.h"
 
 BossKnight::BossKnight(std::string objectName) : Enemy(objectName) {
-	// ModelRenderer は FindModel するだけで読み込みはしないので、ここで読んでおく。
+	// ModelRenderer は FindModel するだけで読み込みはしないので、ここで読んでおく
 	ModelManager::GetInstance().LoadSkinnedModel(kModelName);
 	ModelManager::GetInstance().LoadModel("Sword");
 	RendererManager::GetInstance().AddRenderer(std::make_unique<ModelRenderer>(name_, kModelName));
@@ -48,15 +48,8 @@ BossKnight::BossKnight(std::string objectName) : Enemy(objectName) {
 }
 
 void BossKnight::Initialize() {
-	// ── 自コライダーの調整 ──
-	// 
-	// レベル側の×2補正の撤廃に伴い 0.65f → 1.3f に変更（実効サイズは従来と同じ）
-	//auto* col = static_cast<OBBCollider*>(GetCollider(name_));
-	//col->GetColliderData().halfExtents *= 1.3f;
 
-	// ── 攻撃判定の生成 ──
-	// ドラゴンは剣を持たず、噛みつき・叩きつけ・突進で戦う。
-	// 見た目を持たないヒットボックスをジョイントへ追従させ、攻撃ごとに位置と大きさを変える
+	// 攻撃判定の生成
 	CollisionManager::GetInstance().AddCollider(std::make_unique<OBBCollider>(name_ + "Hitbox"));
 	CollisionManager::GetInstance().FindCollider(name_ + "Hitbox")->category_ = CollisionCategory::EnemyWeapon;
 
@@ -67,7 +60,7 @@ void BossKnight::Initialize() {
 	hitbox_ = hitbox.get();
 	Object3dManager::GetInstance().AddObject(std::move(hitbox));
 
-	// ── コンポーネント生成 ──
+	// コンポーネント生成
 	sensor_ = std::make_unique<EnemySensorComponent>();
 	sensor_->SetDetectionRange(25.0f); // 広い感知範囲
 	movement_ = std::make_unique<EnemyMovementComponent>();
@@ -77,17 +70,10 @@ void BossKnight::Initialize() {
 	attackEffect_ = std::make_unique<BossAttackEffect>();
 	attackEffect_->Initialize(name_);
 
-	// ── ステート登録 ──
-	// ボスは被弾でのけぞらないので KnockBack ステートは持たない。
-	// 「のけぞらない」を決めているのはステートの有無ではなく
-	// ノックバック耐性の canStagger=false（コンストラクタ）で、
-	// 位置を押す弱いノックバックだけは KnockbackComponent 経由で入る。
-	// （とどめの吹き飛びは ApplyDeathLaunch がステートを経由せずに初速を与える）
+	// ステート登録(ボスはのけぞらないので KnockBack ステートは持たない)
 	states_[EnemyStateName::Air] = std::make_unique<EnemyStateAir>();
 
-	// EnemyStateAir が着地後に "Move" へ遷移する。"Idle" ともども
-	// BossStateCombatIdle にマップして動作を引き継ぐ。
-	// CombatIdle は3インスタンスに分かれるので、必殺技の解禁記録は battleMemory_ で共有する
+	// CombatIdle は3インスタンスに分かれるので、記憶は battleMemory_ で共有する
 	states_[EnemyStateName::Idle] = std::make_unique<BossStateCombatIdle>(sensor_.get(), movement_.get(), kMaxHp, &battleMemory_);
 	states_[EnemyStateName::Move] = std::make_unique<BossStateCombatIdle>(sensor_.get(), movement_.get(), kMaxHp, &battleMemory_);
 
@@ -100,9 +86,7 @@ void BossKnight::Initialize() {
 	states_[BossStateName::Down] = std::make_unique<BossStateDown>(movement_.get());
 	states_[BossStateName::Roar] = std::make_unique<BossStateRoar>(movement_.get());
 
-	// ── アニメーションの割り当て（Dragon.gltf の5クリップ）──
-	// このモデルには待機が無いので Flying を待機・移動の両方に充てている。
-	// 攻撃クリップは EnemyMeleeAttackComponent が武器の振りの長さに合わせて伸縮させる
+	// アニメーションの割り当て
 	RegisterStateClip(EnemyStateName::Idle, kClipIdle);
 	RegisterStateClip(EnemyStateName::Move, kClipIdle);
 	RegisterStateClip(EnemyStateName::Air, kClipIdle);
@@ -111,49 +95,43 @@ void BossKnight::Initialize() {
 	RegisterStateClip(BossStateName::Slash, kClipAttack, false, kAttackImpactRatio);
 	RegisterStateClip(BossStateName::HeavySword, kClipAttack2, false, kAttack2ImpactRatio);
 	RegisterStateClip(BossStateName::Rush, kClipAttack, false, kAttackImpactRatio);
-	// ブレスは叩きつけと同じ大振りのクリップを使い回す。
-	// 攻撃の尺(4.2秒)がクリップ(1.67秒)より長いので、EnemyBoneAttackComponent が
-	// 引き伸ばして流す（最後のポーズで固まらない）
+	// ブレスは叩きつけと同じクリップを引き伸ばして使う
 	RegisterStateClip(BossStateName::Breath, kClipAttack2, false, kAttack2ImpactRatio);
 	// 崩れは被弾クリップを崩れの長さへ引き伸ばして1回流す（速さは BossStateDown が決める）
 	RegisterStateClip(BossStateName::Down, kClipHit, false);
-	// 咆哮は専用のクリップが無いので、羽ばたき（待機）を速く回して見せる（速さは BossStateRoar が決める）
+	// 咆哮は羽ばたきを速く回して見せる
 	RegisterStateClip(BossStateName::Roar, kClipIdle);
 	// 出現専用のクリップは無いので、ディゾルブ中は Flying をループさせておく
 	SetSpawnClip(kClipIdle, true);
 	SetDeathClip(kClipDeath);
 
-	// 被弾時のヒットエフェクトは HitEffectSystem の "HitImpact" に一本化したのでここでは持たない。
-	// （足元から出る旧エフェクトと違い、武器が実際に当たった位置へ火花とリングが出る）
 
-	// ── パーティクル: チャージエフェクト（予備動作中に収束するリング）──
+	// パーティクル: チャージエフェクト（予備動作中に収束するリング）
 	ParticleManager::GetInstance().CreateEmitter(name_ + "ChargeEffect");
 	chargeEmitter_ = ParticleManager::GetInstance().GetEmitters().at(name_ + "ChargeEffect").get();
 	chargeEmitter_->SetParent(GetWorldTransform());
 	chargeEmitter_->AddParticle("EnemyChargeRing");
 
-	// ── パーティクル: スーパーアーマー中に体から立ち上る紫のオーラ ──
-	// レンダラーのトランスフォーム（スケール1.5込み）を親にして、体のメッシュ表面から発生させる
+	// スーパーアーマー中に体から立ち上る紫のオーラ
 	ParticleManager::GetInstance().CreateEmitter(name_ + "ArmorAura");
 	auraEmitter_ = ParticleManager::GetInstance().GetEmitters().at(name_ + "ArmorAura").get();
 	auraEmitter_->SetParent(GetRenderer(name_)->GetWorldTransform());
 	auraEmitter_->SetShapeModel(kModelName); // 本体と同じモデルの表面からエミット
 	auraEmitter_->AddParticle("BossArmorAura");
-	auraEmitter_->GetParticles()[0].count = 50; // 1回のEmitで4粒ずつ出して体の形が読める密度にする
+	auraEmitter_->GetParticles()[0].count = 50; // 1回のEmitで出す数
 
-	// ── パーティクル: スーパーアーマー中の被弾で弾かれたことを示す紫の火花 ──
+	// パーティクル: スーパーアーマー中の被弾で弾かれたことを示す紫の火花
 	ParticleManager::GetInstance().CreateEmitter(name_ + "ArmorHitSpark");
 	armorHitEmitter_ = ParticleManager::GetInstance().GetEmitters().at(name_ + "ArmorHitSpark").get();
 	armorHitEmitter_->SetParent(GetWorldTransform());
 	armorHitEmitter_->AddParticle("BossArmorHitSpark");
 	armorHitEmitter_->GetParticles()[0].count = 16; // 1ヒットで16粒の火花を散らす
 
-	// ── VFX: 必殺技ブレス（溜め・発射・炎・地面・焦げ跡・余韻）──
-	// パーティクルグループはシーンをまたいで残るので、未登録のものだけ読む
+	// 必殺技ブレスの VFX
 	BossBreathEffect::LoadVfx();
-	// ── VFX: 噛みつき・叩きつけ・突進・咆哮（土煙・衝撃・地面のひび・唾液）──
+	// VFX: 噛みつき・叩きつけ・突進・咆哮（土煙・衝撃・地面のひび・唾液）
 	BossAttackEffect::LoadVfx();
-	// ── VFX: フェーズ移行の咆哮の衝撃波 ──（ブレスと同じく未登録のときだけ読む）
+	// VFX: フェーズ移行の咆哮の衝撃波 ──（ブレスと同じく未登録のときだけ読む）
 	if (!ParticleManager::GetInstance().GetEmitters().contains(kRoarVfxName)) {
 		if (!ParticleManager::GetInstance().LoadVFX(kRoarVfxName)) {
 			Logger::Log("BossKnight: Resource/VFX/BossRoar.vfx.json を読み込めませんでした（咆哮の衝撃波が出ません）\n");
@@ -190,15 +168,11 @@ void BossKnight::Update(float deltaTime) {
 		return;
 	}
 
-	// ボスは被弾で吹き飛ばないので、velocity_.y を横取りするステートが無い。
+	// ボスは被弾で吹き飛ばないので、velocity_.y を横取りするステートが無い
 	// 重力は常にここで掛けてよい
 	SetAcceleration({0.0f, GetOnGround() ? 0.0f : -9.8f, 0.0f});
 
-	// 出現・死亡演出中は攻撃を出さない。
-	// 演出中はステートの更新が止まるので、溜めの途中で倒されると攻撃が「溜め中」のまま残り、
-	// チャージリングが死亡演出の間ずっと出続けたり、予兆が「攻撃が出た」閃光で畳まれたりする。
-	// 判定を消すだけでなく攻撃ごと中断する（予兆は閃光なしで消え、体の向きの固定も解ける）
-	// 死亡待ち（HP 0 でコンボの終わりを待っている）の間も同じ。崩れも溜めない
+	// 出現・死亡演出中と死亡待ちの間は攻撃ごと中断する
 	if (IsAppearanceEffectPlaying() || IsPendingDeath()) {
 		boneAttack_->Cancel(*this);
 		if (hitbox_) hitbox_->Deactivate();
@@ -207,12 +181,11 @@ void BossKnight::Update(float deltaTime) {
 		UpdateBreak(deltaTime);
 	}
 
-	// 予備動作中にチャージリングを発射。
+	// 予備動作中にチャージリングを発射
 	// 溜めが進むほど間隔を詰めて、いつ振ってくるかが見た目から読めるようにする
 	if (boneAttack_->IsWindingUp()) {
 		const float t = boneAttack_->GetWindupProgress();
-		const float interval = kChargeEmitIntervalStart
-			+ (kChargeEmitIntervalEnd - kChargeEmitIntervalStart) * t;
+		const float interval = kChargeEmitIntervalStart + (kChargeEmitIntervalEnd - kChargeEmitIntervalStart) * t;
 		chargeEmitTimer_ += deltaTime;
 		if (chargeEmitTimer_ >= interval) {
 			chargeEmitter_->Emit();
@@ -237,9 +210,7 @@ void BossKnight::Update(float deltaTime) {
 		attackEffect_->Update(*this, deltaTime, action, *boneAttack_);
 	}
 
-	// ヒットボックスをジョイントへ合わせ直す。
-	// **Enemy::Update（＝ポーズ更新）より後**でなければ1フレーム前の姿勢に付いてしまう。
-	// 当たり判定は全オブジェクト更新のあとに CollisionManager が見るので、ここで間に合う
+	// ヒットボックスをジョイントへ合わせ直す(ポーズ更新より後に呼ぶこと)
 	if (hitbox_) {
 		hitbox_->Apply();
 	}
@@ -265,15 +236,13 @@ void BossKnight::DrawEffect() {
 }
 
 bool BossKnight::IsKnockbackImmune() const {
-	// ボスはどの状態でものけぞらないが、これは「弾いた」演出を出すかどうかのフラグ
-	// （ヘッダーのコメント参照）。咆哮中と、突進で実際に踏み込んでいる（判定が出ている）間だけ true にする
+	// 弾いた演出を出すか
 	if (IsInState(BossStateName::Roar)) return true;
 	return IsInState(BossStateName::Rush) && boneAttack_ && boneAttack_->IsHitActive();
 }
 
 const KnockbackResistance& BossKnight::GetKnockbackResistance() const {
-	// 突進ステートの間は溜めも含めて完全無効。咆哮中も押されない。
-	// 「弾いている」表示（IsKnockbackImmune）は突進の踏み込み中だけなので、ここは別に判定する
+	// 突進ステートの間と咆哮中は完全無効
 	static const KnockbackResistance kImmune{1.0f, false, false, false};
 	if (IsInState(BossStateName::Rush) || IsInState(BossStateName::Roar)) return kImmune;
 	return Enemy::GetKnockbackResistance();
@@ -290,23 +259,20 @@ void BossKnight::UpdateBodyVisual(float deltaTime) {
 	const bool armorActive = IsKnockbackImmune() && !effectPlaying;
 
 	// 攻撃の溜め具合。振り抜いた瞬間に発光がパチッと消えないよう追従させる
-	const float windupTarget = (boneAttack_->IsWindingUp() && !IsAppearanceEffectPlaying())
-		? boneAttack_->GetWindupProgress() : 0.0f;
+	const float windupTarget = (boneAttack_->IsWindingUp() && !IsAppearanceEffectPlaying()) ? boneAttack_->GetWindupProgress() : 0.0f;
 	float follow = kWindupGlowFollowRate * deltaTime;
 	if (follow > 1.0f) follow = 1.0f;
 	windupGlow_ += (windupTarget - windupGlow_) * follow;
 
 	if (!effectPlaying && IsInState(BossStateName::Roar)) {
-		// ── 咆哮: 息を吸うあいだ赤く灯り、吼えた瞬間いちばん明るくなって引いていく ──
-		// 攻撃を受け付けない間だが、紫の「弾き」より先に「吼えている」を見せる
+		// 咆哮
 		auraEmitTimer_ = 0.0f;
 		armorTintPhase_ = 0.0f;
 
 		const float elapsed = static_cast<const BossStateRoar*>(currentState_)->GetElapsed();
 		float glow = elapsed / BossStateRoar::kBurstTime;
 		if (elapsed >= BossStateRoar::kBurstTime) {
-			const float fade = (elapsed - BossStateRoar::kBurstTime)
-				/ (BossStateRoar::kDuration - BossStateRoar::kBurstTime);
+			const float fade = (elapsed - BossStateRoar::kBurstTime) / (BossStateRoar::kDuration - BossStateRoar::kBurstTime);
 			glow = 1.0f - fade;
 		}
 		glow = std::clamp(glow, 0.0f, 1.0f);
@@ -319,20 +285,20 @@ void BossKnight::UpdateBodyVisual(float deltaTime) {
 			bodyRenderer->SetEmissiveTint({1.0f, 0.15f, 0.05f, 0.9f * glow});
 		}
 	} else if (armorActive) {
-		// ── 紫オーラ（体のメッシュ表面から発生）──
+		// 紫オーラ（体のメッシュ表面から発生）
 		auraEmitTimer_ += deltaTime;
 		while (auraEmitTimer_ >= kAuraEmitInterval) {
 			auraEmitter_->Emit();
 			auraEmitTimer_ -= kAuraEmitInterval;
 		}
 
-		// ── 追従ライトを紫+増光にして周囲へ状態を知らせる ──
+		// 追従ライトを紫+増光にして周囲へ状態を知らせる
 		if (characterLight_) {
 			characterLight_->SetColorOverride({0.65f, 0.3f, 1.0f, 1.0f});
 			characterLight_->SetIntensityScale(2.0f);
 		}
 
-		// ── 体と武器を紫に発光させる（ゆっくり脈動 + 被弾時に一瞬強く光る）──
+		// 体と武器を紫に発光させる（ゆっくり脈動 + 被弾時に一瞬強く光る）
 		armorTintPhase_ += deltaTime;
 		float pulse = 0.30f + 0.15f * std::sin(armorTintPhase_ * 10.0f);
 		pulse += (armorHitFlashTimer_ / kArmorHitFlashDuration) * 0.6f; // 被弾フラッシュ
@@ -342,9 +308,7 @@ void BossKnight::UpdateBodyVisual(float deltaTime) {
 			bodyRenderer->SetEmissiveTint(tint);
 		}
 	} else if (windupGlow_ > 0.01f) {
-		// ── 攻撃の溜め: 体と追従ライトを橙に光らせ、振り抜く直前ほど強くする ──
-		// 「今から攻撃が来る」を色と明るさで伝える。弾かれの紫とは別の色にして、
-		// プレイヤーが「攻撃が通らない」ではなく「避けろ」と読めるようにする
+		// 攻撃の溜め
 		auraEmitTimer_ = 0.0f;
 		armorTintPhase_ = 0.0f;
 
@@ -360,7 +324,7 @@ void BossKnight::UpdateBodyVisual(float deltaTime) {
 			bodyRenderer->SetEmissiveTint({1.0f, 0.3f, 0.05f, 0.8f * glow});
 		}
 	} else if (!effectPlaying && IsInState(BossStateName::Down)) {
-		// ── 崩れ: 追従ライトを落とし、体を黄色くゆっくり明滅させて「今が攻め時」を見せる ──
+		// 崩れ: 追従ライトを落とし、体を黄色くゆっくり明滅させて「今が攻め時」を見せる
 		auraEmitTimer_ = 0.0f;
 		armorTintPhase_ = 0.0f;
 		bodyPulsePhase_ += deltaTime;
@@ -374,7 +338,7 @@ void BossKnight::UpdateBodyVisual(float deltaTime) {
 			bodyRenderer->SetEmissiveTint({1.0f, 0.8f, 0.25f, pulse});
 		}
 	} else if (!effectPlaying && battleMemory_.shownPhase >= 3) {
-		// ── 瀕死（フェーズ3の咆哮の後）: 体に赤い脈動を残して、追い詰めたことを見せる ──
+		// 瀕死（フェーズ3の咆哮の後）: 体に赤い脈動を残して、追い詰めたことを見せる
 		auraEmitTimer_ = 0.0f;
 		armorTintPhase_ = 0.0f;
 		bodyPulsePhase_ += deltaTime;
@@ -414,8 +378,7 @@ void BossKnight::OnDeathEffectFinished() {
 }
 
 void BossKnight::OnPendingDeathEntered() {
-	// 攻撃・崩れ・咆哮の途中でも待機へ戻す。攻撃のステートは Exit が攻撃ごと中断する（予兆も判定も消える）。
-	// 待機ステートは Enemy::Update が回さないので、死亡演出に入るまで待機の姿勢で止まる
+	// 待機へ戻す
 	ChangeState(BossStateName::CombatIdle);
 	boneAttack_->Cancel(*this);
 	if (hitbox_) hitbox_->Deactivate();
@@ -459,8 +422,7 @@ void BossKnight::StartBreak() {
 	}
 	ParticleManager::GetInstance().PlayVFX(kBreakVfxName, GetWorldTransform()->GetTranslation(), kBreakVfxCountScale);
 	// 崩れて倒れ込む音
-	SoundManager::GetInstance().PlaySE3D(
-		GameSound::kDragonBreak, GetWorldTransform()->GetTranslation(), 1.0f);
+	SoundManager::GetInstance().PlaySE3D(GameSound::kDragonBreak, GetWorldTransform()->GetTranslation(), 1.0f);
 }
 
 void BossKnight::OnCollisionEnter(BaseCollider* other) {
@@ -487,16 +449,14 @@ bool BossKnight::ReceivePlayerHit() {
 	// 咆哮の間は攻撃を受け付けない。弾いた演出だけ出して、ダメージもノックバックも入れない
 	if (IsInState(BossStateName::Roar)) {
 		// 紫の火花で弾いた音。攻撃が通っていないことを音でも伝える
-		SoundManager::GetInstance().PlaySE3D(
-			GameSound::kDragonArmorSpark, GetWorldTransform()->GetTranslation(), 0.8f);
+		SoundManager::GetInstance().PlaySE3D(GameSound::kDragonArmorSpark, GetWorldTransform()->GetTranslation(), 0.8f);
 		hitStop_->Start(atk.hitStopTime * 0.35f, atk.hitStopIntensity, atk.hitStopStrength);
 		armorHitEmitter_->Emit();
 		armorHitFlashTimer_ = kArmorHitFlashDuration;
 		return true;
 	}
 
-	// ② ダメージ計算（弾かれていてもダメージは通る。崩れている間は増える）。
-	// 死亡待ち（HP 0）の間はダメージを入れず、ヒットストップ・演出だけ受ける
+	// ② ダメージ計算(死亡待ちの間はダメージを入れない)
 	const bool isPendingDeath = IsPendingDeath();
 	const float damage = atk.damage * (isDown ? kDownDamageScale : 1.0f);
 	if (!isPendingDeath) {
@@ -504,27 +464,22 @@ bool BossKnight::ReceivePlayerHit() {
 		RecordDamage(damage);
 	}
 
-	// ブレイク値を溜める（崩れるかどうかは UpdateBreak が決める）。
-	// 崩れている間は溜めない（明けた直後にまた崩れて、ずっと殴り放題になるのを防ぐ）
+	// ブレイク値を溜める(崩れている間は溜めない)
 	if (!isDown && !isPendingDeath) {
 		breakGauge_ += atk.damage;
 		breakDecayTimer_ = kBreakDecayDelay;
 	}
 
-	// ③④ 方向と耐性。突進中は GetKnockbackResistance() が完全無効を返すので、
-	//     解決後の power / verticalPower は 0 になる
+	// ③④ 方向と耐性
 	CombatHit::Attacker attacker;
 	attacker.position = player_->GetWorldTransform()->GetTranslation();
 	attacker.forward = player_->GetForward();
-	const CombatHit::Result hit = CombatHit::Resolve(
-		atk, attacker, GetWorldTransform()->GetTranslation(), GetKnockbackResistance());
+	const CombatHit::Result hit = CombatHit::Resolve(atk, attacker, GetWorldTransform()->GetTranslation(), GetKnockbackResistance());
 
 	if (hp_ <= 0.0f) {
 		if (CanDie()) {
-			// すぐには倒れず死亡待ちへ。コンボが終わったら Enemy::Update が死亡演出へ移す。
-			// 生きている間は耐性で動かせないので、死亡演出の頭の吹き飛びだけは **耐性を通さない** 攻撃の値で飛ばす
-			const Vector3 awayFromPlayer =
-				GetWorldTransform()->GetTranslation() - player_->GetWorldTransform()->GetTranslation();
+			// 死亡待ちへ
+			const Vector3 awayFromPlayer = GetWorldTransform()->GetTranslation() - player_->GetWorldTransform()->GetTranslation();
 			EnterPendingDeath(awayFromPlayer, CombatHit::ApplyTypeScale(atk.knockback), false);
 		} else {
 			// まだ死亡できない（トレーニングの敵無敵など）ので生存を維持する
@@ -532,18 +487,14 @@ bool BossKnight::ReceivePlayerHit() {
 		}
 	}
 
-	// ⑤⑥ ノックバック。
-	// 耐性で canStagger が false なので **ステートは変わらず**、位置だけがわずかに押される。
-	// ボスは長い予備動作を見て回避する相手なので、プレイヤーの攻撃で行動は中断されない
+	// ⑤⑥ ノックバック
 	ApplyKnockback(hit.info, hit.causesReaction);
 
 	// ⑦⑧ ヒットストップと演出
 	if (isArmorHit) {
-		// 「弾かれた」感を出す: 通常より短いヒットストップ + 紫の硬い火花 + 体の紫フラッシュ
-		// （通常のヒットエフェクトはあえて出さず、攻撃が通っていないことを伝える）
-		// 紫の火花で弾いた音。攻撃が通っていないことを音でも伝える
-		SoundManager::GetInstance().PlaySE3D(
-			GameSound::kDragonArmorSpark, GetWorldTransform()->GetTranslation(), 0.8f);
+		// 弾かれた演出
+		// 紫の火花で弾いた音
+		SoundManager::GetInstance().PlaySE3D(GameSound::kDragonArmorSpark, GetWorldTransform()->GetTranslation(), 0.8f);
 		hitStop_->Start(atk.hitStopTime * 0.35f, atk.hitStopIntensity, atk.hitStopStrength);
 		armorHitEmitter_->Emit();
 		armorHitFlashTimer_ = kArmorHitFlashDuration;
@@ -554,8 +505,7 @@ bool BossKnight::ReceivePlayerHit() {
 	hitStop_->Start(atk.hitStopTime, atk.hitStopIntensity * 3.0f, atk.hitStopStrength);
 
 	// 鱗を斬られた鈍い手応え。剣側の材質音（HitArmor）に重ねてボスの位置から鳴らす
-	SoundManager::GetInstance().PlaySE3D(
-		GameSound::kDragonHit, GetWorldTransform()->GetTranslation(), 0.7f);
+	SoundManager::GetInstance().PlaySE3D(GameSound::kDragonHit, GetWorldTransform()->GetTranslation(), 0.7f);
 	return true;
 }
 

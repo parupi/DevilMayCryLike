@@ -26,9 +26,7 @@ namespace {
 		return (length > 0.0001f) ? v * (1.0f / length) : fallback;
 	}
 
-	// 刃（base→tip の線分）の上で、敵の体の中心に一番近い点。
-	// そこから少し体の中へ寄せた位置を「斬った場所」とする。
-	// 以前は敵の原点（体の中心）から出していたので、どこを斬っても同じ場所から火花が出ていた
+	// 刃の上で敵の体の中心に一番近い点を斬った場所にする
 	Vector3 CalcBladeHitPosition(const Vector3& bladeBase, const Vector3& bladeTip, const Vector3& bodyCenter) {
 		const Vector3 blade = bladeTip - bladeBase;
 		const float lengthSq = Dot(blade, blade);
@@ -41,22 +39,22 @@ namespace {
 	// 材質ごとの追加VFX（Resource/VFX/HitMat*.vfx.json）
 	const char* MaterialVfxName(Enemy::HitMaterial material) {
 		switch (material) {
-		case Enemy::HitMaterial::Bone:  return "HitMatBone";
+		case Enemy::HitMaterial::Bone: return "HitMatBone";
 		case Enemy::HitMaterial::Armor: return "HitMatArmor";
-		case Enemy::HitMaterial::Wood:  return "HitMatWood";
+		case Enemy::HitMaterial::Wood: return "HitMatWood";
 		case Enemy::HitMaterial::Flesh:
-		default:                        return "HitMatFlesh";
+		default: return "HitMatFlesh";
 		}
 	}
 
 	// 材質ごとの手応えの音。火花・破片の種類と同じ分け方にしてある
 	const char* MaterialHitSound(Enemy::HitMaterial material) {
 		switch (material) {
-		case Enemy::HitMaterial::Bone:  return GameSound::kHitBone;
+		case Enemy::HitMaterial::Bone: return GameSound::kHitBone;
 		case Enemy::HitMaterial::Armor: return GameSound::kHitArmor;
-		case Enemy::HitMaterial::Wood:  return GameSound::kHitWood;
+		case Enemy::HitMaterial::Wood: return GameSound::kHitWood;
 		case Enemy::HitMaterial::Flesh:
-		default:                        return GameSound::kHitFlesh;
+		default: return GameSound::kHitFlesh;
 		}
 	}
 }
@@ -99,9 +97,7 @@ void PlayerWeapon::Draw() {
 	Object3d::Draw();
 }
 
-// ======================
 // 手のボーンへ持たせる
-// ======================
 
 void PlayerWeapon::InitializeGrip(BaseRenderer* modelRenderer) {
 	gripRenderer_ = modelRenderer;
@@ -138,12 +134,10 @@ bool PlayerWeapon::GetGripPose(Vector3& outPosition, Quaternion& outRotation) co
 	Matrix4x4 socket{};
 	if (!grip_.GetSocketMatrix(socket)) return false;
 
-	// 手のローカル空間に置いた握りのオフセット。
-	// 剣の原点は柄より上にあるので、刃の向き(+Y)へずらすと柄が手の位置に来る
+	// 手のローカル空間に置いた握りのオフセット
 	outPosition = Transform(gripOffsetPosition_, socket);
 
-	// **行ベクトル規約の行列からクォータニオンを取り出すときは共役を取ること。**
-	// QuaternionFromMatrix は列ベクトル前提なので、そのまま使うと逆向きの回転になる
+	// 行ベクトル規約の行列からクォータニオンを取り出すときは共役を取ること
 	const Quaternion socketRotation = Conjugate(QuaternionFromMatrix(socket));
 	// 行列で書くと「オフセット * ソケット」。クォータニオンの積は順番が逆になる
 	outRotation = socketRotation * EulerDegree(gripOffsetRotation_);
@@ -151,9 +145,7 @@ bool PlayerWeapon::GetGripPose(Vector3& outPosition, Quaternion& outRotation) co
 }
 
 void PlayerWeapon::GetHoldPoseLocal(Vector3& outPosition, Quaternion& outRotation) const {
-	// GetGripPose は 剣 = 手の姿勢 ∘ 握りのオフセット で作っている。ここはその逆。
-	//   剣の回転 = 手の回転 * オフセット回転  →  手の回転 = 剣の回転 * オフセット回転の逆
-	//   剣の位置 = 手の位置 + 手の回転で回したオフセット位置  →  手の位置 = 剣の位置 - それ
+	// GetGripPose の逆算
 	WorldTransform* transform = const_cast<PlayerWeapon*>(this)->GetWorldTransform();
 	const Quaternion swordRotation = transform->GetRotation();
 	const Vector3 swordPosition = transform->GetTranslation();
@@ -180,11 +172,7 @@ void PlayerWeapon::UpdateGrip(float deltaTime) {
 		LoadGripParams();
 	}
 
-	// 振り始めたら即座に譲る。
-	// ここを緩やかに抜くと、振っている最中も剣が手の方へ引っぱられて軌道が鈍る。
-	// 振りへの繋ぎは PlayerStateAttack::UpdateStartup が
-	// 「今の姿勢 → 制御点の1つ目」へ補間してくれるので、こちらは切るだけでよい
-	// （背中から振り始めれば、それがそのまま剣を抜く動きになる）
+	// 振り始めたら即座に譲る(緩やかに抜くと振りの軌道が鈍る)
 	if (holdMode_ == HoldMode::Swing) {
 		gripWeight_ = 0.0f;
 		return;
@@ -193,8 +181,7 @@ void PlayerWeapon::UpdateGrip(float deltaTime) {
 	Vector3 targetPosition{};
 	Quaternion targetRotation{};
 	if (holdMode_ == HoldMode::Back) {
-		// 背中はボーンに付けず、プレイヤーのローカル空間に固定する。
-		// 胴のボーンに付けると走りの上下・ひねりで剣が揺れる（それが嫌で背負わせている）
+		// 背中はボーンに付けず、プレイヤーのローカル空間に固定する
 		targetPosition = backPosition_;
 		targetRotation = EulerDegree(backRotation_);
 	} else {
@@ -206,8 +193,7 @@ void PlayerWeapon::UpdateGrip(float deltaTime) {
 		if (!GetGripPose(targetPosition, targetRotation)) return;
 	}
 
-	// 寄せるときは時間をかける（振り終わりに剣が手へ収まっていく／背中へ回っていく動きになる）。
-	// 納刀モーションを振り終えた直後は、剣がすでに背中の姿勢にあるので何も動かない
+	// 寄せるときは時間をかける
 	const float rate = std::clamp(gripBlendSpeed_ * deltaTime, 0.0f, 1.0f);
 	gripWeight_ += (1.0f - gripWeight_) * rate;
 
@@ -263,9 +249,7 @@ void PlayerWeapon::TryHitEnemy(BaseCollider* other) {
 	if (other->category_ == CollisionCategory::Enemy) {
 		if (!player_->IsAttack()) return;
 
-		// 当たりを決めるのはここだけ。触れ始め（Enter）に頼ると、振りの途中で刃が敵から一瞬抜けて
-		// 触れ直したときにもう一度当たってしまうので、「この攻撃（この段）で当てた敵」を覚えておく。
-		// 触れ続け（Stay）からも呼ぶので、触れたままの敵にも多段ヒットの次の段や次の攻撃が入る
+		// 当たりを決めるのはここだけ(この攻撃で当てた敵を覚えておく)
 		auto* enemy = dynamic_cast<Enemy*>(other->owner_);
 		if (!enemy || hitTargets_.contains(enemy)) return;
 		// 敵が受け付けなかった（出現・死亡演出中など）ときは当てたことにしない。受け付けられるようになれば当たる
@@ -283,8 +267,7 @@ void PlayerWeapon::TryHitEnemy(BaseCollider* other) {
 		hitCtx.enemyMultiplier = enemy->GetStyleMultiplier();
 		scoreManager_->OnAttackHit(hitCtx);
 
-		// ── ヒット演出（VFX・カメラシェイク・ポストエフェクト・ヒットストップ・ライト）──
-		// 中身は HitEffectSystem がまとめて面倒を見る。ここでは「どこで・どちらへ・どの種類で」を決める
+		// ヒット演出
 		const Vector3 attackerPosition = player_->GetWorldTransform()->GetTranslation();
 		const Vector3 bladeTip = GetBladeTipWorld();
 		const Vector3 bladeBase = GetBladeBaseWorld();
@@ -300,8 +283,7 @@ void PlayerWeapon::TryHitEnemy(BaseCollider* other) {
 			fx.position = bladeTip;
 		}
 
-		// 火花は剣を振っている向きへ流す（斬った向きが見えるように）。
-		// 刃がほとんど動いていないとき（突き・溜めの出始め）は、攻撃者から離れる向き
+		// 火花は剣を振っている向きへ流す
 		const Vector3 away = SafeNormalize(fx.position - attackerPosition, Vector3{0.0f, 1.0f, 0.0f});
 		const Vector3 tipVelocity = attackEffect ? attackEffect->GetTipVelocity() : Vector3{};
 		if (Length(tipVelocity) > 1.0f) {
@@ -319,8 +301,7 @@ void PlayerWeapon::TryHitEnemy(BaseCollider* other) {
 		// スーパーアーマーで弾かれた場合は控えめな演出にする
 		fx.isArmorHit = (enemy && enemy->IsKnockbackImmune());
 
-		// 弾かれたヒットでは火花もリングも出さない。
-		// 「攻撃が通っていない」ことは敵側の紫の火花（BossArmorHitSpark）が伝える
+		// 弾かれたヒットでは火花もリングも出さない
 		if (!fx.isArmorHit) {
 			const AttackVfxStyle style = attackEffect ? attackEffect->GetCurrentStyle() : AttackVfxStyle::Slash;
 			// コンボの締め（フィニッシュ）は技の見た目の種類に関わらず強い光にする
@@ -336,10 +317,7 @@ void PlayerWeapon::TryHitEnemy(BaseCollider* other) {
 		}
 		HitEffectSystem::GetInstance().Play(fx);
 
-		// 手応えの音。3段構えで鳴らし分ける:
-		//   1. スーパーアーマーで弾かれた → 通っていないことが分かる詰まった音だけ
-		//   2. 強攻撃 → 重い衝撃を材質音に重ねる（材質だけだと大振りの手応えが出ない）
-		//   3. それ以外 → 材質の音
+		// 手応えの音
 		SoundManager& sound = SoundManager::GetInstance();
 		if (fx.isArmorHit) {
 			sound.PlaySE(GameSound::kHitBlocked, 0.7f);

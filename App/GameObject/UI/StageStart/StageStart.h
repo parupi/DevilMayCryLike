@@ -1,8 +1,7 @@
 #pragma once
 #include <Math/Vector3.h>
 
-class StageStart
-{
+class StageStart {
 public:
 	StageStart() = default;
 	~StageStart() = default;
@@ -20,8 +19,7 @@ private:
 
 	bool isComplete_ = false;
 
-	// プレイヤーの向き（水平・単位ベクトル）。
-	// アップの位置と引きの到達点で同じ「背後」を使うため、Initializeで一度求めて保持する
-	Vector3 playerForward_{ 0.0f, 0.0f, 1.0f };
+	// プレイヤーの向き
+	Vector3 playerForward_{0.0f, 0.0f, 1.0f};
 };
 

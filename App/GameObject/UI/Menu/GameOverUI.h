@@ -6,19 +6,13 @@
 #include <Graphics/Text/TextLabel.h>
 
 /// <summary>
-/// 死んだときに出る画面。
-///
-/// これが無いと、死亡演出のあと問答無用でステージ頭から再開されてしまい、
-/// 「もうやめる」を選ぶ余地が無い。やり直しとタイトルへ戻るを選ばせる。
-///
-/// シーンの切り替えはここでは行わず、GetResult() を GameSceneStateGameOver が拾って動かす
+/// 死んだときに出る画面
 /// </summary>
-class GameOverUI
-{
+class GameOverUI {
 public:
 	enum class Result {
 		None,
-		Retry,   ///< ステージを最初からやり直す
+		Retry, ///< ステージを最初からやり直す
 		ToTitle, ///< タイトルへ戻る
 	};
 
@@ -48,9 +42,7 @@ private:
 	Result result_ = Result::None;
 	float alpha_ = 0.0f;
 
-	// ==========================
 	// レイアウト
-	// ==========================
 	static constexpr float kTitleY = 280.0f;
 	static constexpr float kItemStartY = 410.0f;
 	static constexpr float kItemSpacing = 62.0f;

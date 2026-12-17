@@ -5,8 +5,7 @@
 
 namespace {
 	// 2つのクォータニオンの間の角度[度]
-	float AngleDegreesBetween(const Quaternion& a, const Quaternion& b)
-	{
+	float AngleDegreesBetween(const Quaternion& a, const Quaternion& b) {
 		float dot = std::abs(Dot(Normalize(a), Normalize(b)));
 		dot = std::clamp(dot, -1.0f, 1.0f);
 		// q と -q は同じ回転なので、絶対値を取ってから 2*acos
@@ -14,8 +13,7 @@ namespace {
 	}
 }
 
-bool IKSolver::Solve(Skeleton& skeleton, const IKChain& chain, const Vector3& target, float* outError)
-{
+bool IKSolver::Solve(Skeleton& skeleton, const IKChain& chain, const Vector3& target, float* outError) {
 	if (chain.jointNames.empty()) return false;
 
 	const int32_t effector = skeleton.FindJointIndex(chain.effectorJoint);
@@ -56,8 +54,7 @@ bool IKSolver::Solve(Skeleton& skeleton, const IKChain& chain, const Vector3& ta
 			// ボーンの長さが無い／目標がジョイント上にある場合は回す向きが決まらない
 			if (Length(toEffector) < 0.0001f || Length(toTarget) < 0.0001f) continue;
 
-			// モデル空間での「今の向き → 目標の向き」。
-			// LookRotation はこの規約だと共役が返るので使わないこと
+			// モデル空間での今の向き → 目標の向き(LookRotation は共役が返るので使わないこと)
 			const Quaternion delta = FromToRotation(toEffector, toTarget);
 			skeleton.AddJointRotation(index, delta, BoneRotationSpace::Model);
 
@@ -67,8 +64,7 @@ bool IKSolver::Solve(Skeleton& skeleton, const IKChain& chain, const Vector3& ta
 		}
 	}
 
-	// ウェイトと角度制限。Slerp は最短経路を取るので、
-	// 「元の姿勢から t だけ回す」がそのまま角度の制限になる
+	// ウェイトと角度制限
 	const float weight = std::clamp(chain.weight, 0.0f, 1.0f);
 	for (size_t i = 0; i < indices.size(); ++i) {
 		QuaternionTransform* transform = skeleton.GetJointTransform(indices[i]);
@@ -94,17 +90,14 @@ bool IKSolver::Solve(Skeleton& skeleton, const IKChain& chain, const Vector3& ta
 	return true;
 }
 
-bool IKSolver::AlignJoint(Skeleton& skeleton, const std::string& jointName,
-	const Quaternion& targetRotationInModel, float weight)
-{
+bool IKSolver::AlignJoint(Skeleton& skeleton, const std::string& jointName, const Quaternion& targetRotationInModel, float weight) {
 	const int32_t index = skeleton.FindJointIndex(jointName);
 	if (index < 0) return false;
 
 	const float w = std::clamp(weight, 0.0f, 1.0f);
 	if (w <= 0.001f) return true;
 
-	// 今のモデル空間での向きから、目標の向きへ持っていく差分を作る。
-	// クォータニオンの積は行列と順番が逆なので、差分は「目標 * 逆」の順
+	// 目標の向きへの差分(クォータニオンの積は行列と逆順)
 	const Quaternion current = skeleton.GetSkeletonSpaceRotation(index);
 	const Quaternion delta = targetRotationInModel * Inverse(current);
 

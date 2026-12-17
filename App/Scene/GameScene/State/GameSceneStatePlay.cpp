@@ -24,8 +24,7 @@ void GameSceneStatePlay::Enter(GameScene& scene) {
 }
 
 void GameSceneStatePlay::Update(GameScene& scene) {
-	// 死亡演出中は世界（敵・イベント）をスローにしてから止める。
-	// 倒れるプレイヤーだけは Player::Update が実時間で動くので、ここで止まっても最後まで演じ切る
+	// 死亡演出中は世界をスローにしてから止める
 	float worldScale = 1.0f;
 	Player* player = scene.GetPlayer();
 	if (player && player->IsDying()) {
@@ -34,8 +33,7 @@ void GameSceneStatePlay::Update(GameScene& scene) {
 		worldScale = kWorldSlowScale * (1.0f - t);
 	} else {
 		deathWorldTimer_ = 0.0f;
-		// ジャスト回避の一瞬のスロー。避けた瞬間を認識させるためのもので、
-		// 長さは Player 側が実時間で数えている（0.08秒程度）
+		// ジャスト回避の一瞬のスロー
 		if (player) {
 			worldScale = player->GetWorldTimeScale();
 		}
@@ -53,9 +51,7 @@ void GameSceneStatePlay::Update(GameScene& scene) {
 			maskAlpha = 0.0f;
 			state_ = PlayState::Play;
 
-			// 開始演出と被らないよう、演出が終わってからチュートリアルを開始する（一度だけ）。
-			// 流すかどうかの判断は GameScene::Initialize が済ませている（トレーニング／OPTIONの設定）。
-			// 流さないシーンでは StartTutorial が何もせず、最初から完了扱いになっている
+			// 開始演出が終わってからチュートリアルを開始する
 			if (!tutorialStarted_) {
 				tutorialStarted_ = true;
 				scene.GetTutorialService()->StartTutorial(TutorialState::Move);
@@ -70,7 +66,7 @@ void GameSceneStatePlay::Update(GameScene& scene) {
 		{
 			const bool pauseRequested = UpdatePauseAndSkip(scene);
 
-			// チュートリアルを終えた（またはスキップした）らボス戦の部屋へ。
+			// チュートリアルを終えた（またはスキップした）らボス戦の部屋へ
 			// 暗転が始まったら他の操作は受けない
 			if (UpdateTutorialFinish(scene)) {
 				break;
@@ -81,8 +77,7 @@ void GameSceneStatePlay::Update(GameScene& scene) {
 			}
 		}
 
-		// トレーニングの設定メニュー。キーを見ているのは TrainingController なので、
-		// ここは要求を受け取って状態を切り替えるだけ
+		// トレーニングの設定メニュー
 		if (TrainingController* training = scene.GetTrainingController()) {
 			if (training->ConsumeMenuRequest()) {
 				scene.ChangeState("TrainingMenu");
@@ -97,8 +92,7 @@ void GameSceneStatePlay::Update(GameScene& scene) {
 		}
 
 		{
-			// ステージ上の名前は "ClearEvent" などエディタで付けたものなので、名前ではなく種類で引く
-			// （以前は "Event_Clear" という名前で探していて見つからず、ボスを倒してもクリアしなかった）
+			// 名前ではなく種類で引く(名前はエディタで付けたものなので)
 			auto* clearEvent = static_cast<ClearEvent*>(EventManager::GetInstance().FindEventByType(EventType::Clear));
 			if (clearEvent && clearEvent->IsClear()) {
 				scene.ChangeState("Clear");
@@ -115,8 +109,7 @@ bool GameSceneStatePlay::UpdateTutorialFinish(GameScene& scene) {
 	if (bossTransitionRequested_) return true;
 	if (!GameSession::IsTutorialStage()) return false;
 
-	// 最後の説明文と背景が消えきったところで完了になる。
-	// OPTION でチュートリアルを切っている場合は最初から完了なので、開始演出のあとすぐ進む
+	// 最後の説明文と背景が消えきったところで完了になる
 	TutorialService* tutorial = scene.GetTutorialService();
 	if (!tutorial || !tutorial->IsAllFinished()) return false;
 
@@ -139,8 +132,7 @@ bool GameSceneStatePlay::UpdatePauseAndSkip(GameScene& scene) {
 		return input.TriggerKey(DIK_M) || input.PushButton(ButtonStart);
 	}
 
-	// チュートリアルの部屋では「短く押して離したらポーズ／押し続けたらスキップ」。
-	// 死亡演出中と遷移を始めた後は数えない（ゲージは減っていく）
+	// チュートリアルの部屋では短く押したらポーズ、押し続けたらスキップ
 	Player* player = scene.GetPlayer();
 	const bool canSkip = !bossTransitionRequested_ && !(player && player->IsDying());
 	const TutorialSkipInput::Result result = skip->Update(DeltaTime::GetDeltaTime(), canSkip);
@@ -159,7 +151,7 @@ bool GameSceneStatePlay::UpdatePauseAndSkip(GameScene& scene) {
 void GameSceneStatePlay::RequestBossBattle() {
 	if (bossTransitionRequested_) return;
 	bossTransitionRequested_ = true;
-	// 読み直す前に行き先を切り替える（GameScene::Initialize が GameSession からステージを引く）
+	// 読み直す前に行き先を切り替える
 	GameSession::AdvanceToBossBattle();
 	SoundManager::GetInstance().StopBGM(1.0f);
 	TransitionManager::GetInstance().SetTransition("Fade");
@@ -170,8 +162,7 @@ void GameSceneStatePlay::UpdateBattleBGM(GameScene& scene) {
 	Player* player = scene.GetPlayer();
 	if (!player) return;
 
-	// StylishScoreManager の戦闘フラグをそのまま使う。
-	// カメラ側の Battle 状態は敵を見ただけで立つので、BGM の判断には細かすぎる
+	// StylishScoreManager の戦闘フラグを使う
 	auto* score = player->GetScoreManager();
 	const bool inBattle = (score && score->IsBattleActive());
 

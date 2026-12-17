@@ -5,13 +5,12 @@ class Player;
 class InputContext;
 
 /// <summary>
-/// 1フレームぶんの判定に使う状態のスナップショット
-/// ポインタは持たない。中身は ActionGuideContextBuilder が既存のシステムから集める
+/// 1フレームぶんの判定に使う状態
 /// </summary>
 struct ActionGuideContext {
-	/// <summary>プレイヤーのステート名（PlayerStateBase::GetDebugName。Idle / Move / Dodge など）</summary>
+	/// <summary>プレイヤーのステート名</summary>
 	std::string state;
-	/// <summary>攻撃中の攻撃名。攻撃中でなければ空</summary>
+	/// <summary>攻撃中の攻撃名(攻撃中でなければ空)</summary>
 	std::string currentAttack;
 
 	bool isAttacking = false;
@@ -20,11 +19,11 @@ struct ActionGuideContext {
 	bool isLockOn = false;
 	bool counterWindowOpen = false;
 
-	bool isStunned = false;     ///< ノックバック中
-	bool isDead = false;        ///< 死亡演出中
-	bool isInCutscene = false;  ///< ゲームのカメラ以外が映っている（ボス出現・クリアなど）
-	bool isInputLocked = false; ///< プレイヤーの入力を受け付けていない（開始演出・ポーズ・クリア）
-	bool isInBattle = false;    ///< 戦闘中（スタイルスコアの戦闘フラグ）
+	bool isStunned = false; ///< ノックバック中
+	bool isDead = false; ///< 死亡演出中
+	bool isInCutscene = false; ///< カットシーン中
+	bool isInputLocked = false; ///< 入力を受け付けていない
+	bool isInBattle = false; ///< 戦闘中
 };
 
 /// <summary>既存のシステムから ActionGuideContext を作る</summary>

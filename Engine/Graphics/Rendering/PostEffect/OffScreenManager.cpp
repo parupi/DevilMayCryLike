@@ -32,11 +32,7 @@ void OffScreenManager::Initialize(DirectXManager* dxManager, PSOManager* psoMana
 		rtvHandles_[i] = dxManager_->GetRtvManager()->GetCPUDescriptorHandle(rtvIndices_[i]);
 		srvHandles_[i] = dxManager_->GetSrvManager()->GetGPUDescriptorHandle(srvIndices_[i]);
 
-		dxManager_->GetCommandContext()->TransitionResource(
-			pingPongBuffers_[i].Get(),
-			D3D12_RESOURCE_STATE_RENDER_TARGET,
-			D3D12_RESOURCE_STATE_GENERIC_READ
-		);
+		dxManager_->GetCommandContext()->TransitionResource(pingPongBuffers_[i].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_GENERIC_READ);
 	}
 
 	ping_ = 0;
@@ -91,11 +87,7 @@ void OffScreenManager::ExecutePostEffects() {
 
 		path->Execute();
 
-		// このパスが書き込んだのは今の ping のバッファ。
-		// path->GetOutputSRVIndex() は「そのパスが最初に書いたバッファ」の SRV を作ったまま使い回しているので使わない。
-		// 1フレームの swap 回数は「EndDrawToPingPong の1回 + 有効なパスの数」なので、
-		// 有効なパスが偶数個（例: Bloom + タイトルのビネット）だと ping/pong がフレームごとに入れ替わり、
-		// 覚えた SRV が1フレームおきに1つ手前のパスの結果を指して、最後のエフェクトが画面に出ていなかった
+		// このパスが書き込んだのは今の ping のバッファ(GetOutputSRVIndex() は1フレームおきにずれるので使わない)
 		finalPostEffectSrv_ = srvHandles_[ping_];
 		outputSrvIndex_ = srvIndices_[ping_];
 
@@ -113,8 +105,7 @@ void OffScreenManager::ExecutePostEffects() {
 void OffScreenManager::AddEffect(std::unique_ptr<BaseOffScreen> effect) {
 	if (!effect) return;
 
-	// エフェクトはシーンをまたいで生き続けるので、シーンを作り直すたびに
-	// 同じ名前で追加されないよう弾く（登録側は FindEffect で既存のものを取得できる）
+	// 同じ名前のエフェクトは追加しない
 	if (FindEffect(effect->GetName())) return;
 
 	paths_.push_back(std::make_unique<PostEffectPath>(effect.get()));
@@ -153,11 +144,7 @@ std::vector<BaseOffScreen*> OffScreenManager::GetEffects() {
 
 void OffScreenManager::BeginDrawToPingPong() {
 	// public API kept for external use if needed:
-	dxManager_->GetCommandContext()->TransitionResource(
-		pingPongBuffers_[ping_].Get(),
-		D3D12_RESOURCE_STATE_GENERIC_READ,
-		D3D12_RESOURCE_STATE_RENDER_TARGET
-	);
+	dxManager_->GetCommandContext()->TransitionResource(pingPongBuffers_[ping_].Get(), D3D12_RESOURCE_STATE_GENERIC_READ, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
 	// set RTV & DSV
 	dxManager_->GetCommandContext()->SetRenderTarget(rtvHandles_[ping_], dxManager_->GetDsvManager()->GetDsvHandle());
@@ -165,22 +152,14 @@ void OffScreenManager::BeginDrawToPingPong() {
 }
 
 void OffScreenManager::EndDrawToPingPong() {
-	dxManager_->GetCommandContext()->TransitionResource(
-		pingPongBuffers_[ping_].Get(),
-		D3D12_RESOURCE_STATE_RENDER_TARGET,
-		D3D12_RESOURCE_STATE_GENERIC_READ
-	);
+	dxManager_->GetCommandContext()->TransitionResource(pingPongBuffers_[ping_].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_GENERIC_READ);
 
 	std::swap(ping_, pong_);
 }
 
 void OffScreenManager::CopyLightingToPing(uint32_t lightingSrv) {
 	// 描画後にリソース状態を GENERIC_READ に戻す（ping_ を使う）
-	dxManager_->GetCommandContext()->TransitionResource(
-		pingPongBuffers_[ping_].Get(),
-		D3D12_RESOURCE_STATE_GENERIC_READ,
-		D3D12_RESOURCE_STATE_RENDER_TARGET
-	);
+	dxManager_->GetCommandContext()->TransitionResource(pingPongBuffers_[ping_].Get(), D3D12_RESOURCE_STATE_GENERIC_READ, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
 	auto* cmd = dxManager_->GetCommandList();
 
@@ -188,8 +167,7 @@ void OffScreenManager::CopyLightingToPing(uint32_t lightingSrv) {
 	ID3D12DescriptorHeap* heaps[] = {dxManager_->GetSrvManager()->GetHeap()};
 	cmd->SetDescriptorHeaps(1, heaps);
 
-	// --- RootSignature と PSO を正しくセット ---
-	// PSO に紐づく RootSignature はグラフィックス用なので SetGraphicsRootSignature を使う
+	// RootSignature と PSO をセット
 	cmd->SetPipelineState(psoManager_->GetFinalCompositePSO(true));
 	cmd->SetGraphicsRootSignature(psoManager_->GetFinalCompositeRootSignature());
 
@@ -206,11 +184,10 @@ void OffScreenManager::CopyLightingToPing(uint32_t lightingSrv) {
 	// t0 に LightingTexture をバインド
 	cmd->SetGraphicsRootDescriptorTable(0, dxManager_->GetSrvManager()->GetGPUDescriptorHandle(lightingSrv));
 
-	// トーンマップを使うシーンでは HDR のまま写す（ブルームの後の ToneMapEffect が 0〜1 に収める）。
-	// 使わないシーンでは従来どおりここで 0〜1 に切り詰める（ブルームが拾う明るさを今までと同じにするため）
+	// トーンマップを使わないシーンでは 0〜1 に切り詰める
 	{
 		const bool toneMap = RenderEnvironment::GetInstance().GetParams().toneMapEnabled;
-		const float mode[4] = { toneMap ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f };
+		const float mode[4] = {toneMap ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f};
 		cmd->SetGraphicsRoot32BitConstants(1, 4, mode, 0);
 	}
 
@@ -218,21 +195,13 @@ void OffScreenManager::CopyLightingToPing(uint32_t lightingSrv) {
 	cmd->DrawInstanced(3, 1, 0, 0);
 
 	// 描画後にリソース状態を GENERIC_READ に戻す（ping_ を使う）
-	dxManager_->GetCommandContext()->TransitionResource(
-		pingPongBuffers_[ping_].Get(),
-		D3D12_RESOURCE_STATE_RENDER_TARGET,
-		D3D12_RESOURCE_STATE_GENERIC_READ
-	);
+	dxManager_->GetCommandContext()->TransitionResource(pingPongBuffers_[ping_].Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_GENERIC_READ);
 }
 
 
 Microsoft::WRL::ComPtr<ID3D12Resource> OffScreenManager::CreateOffScreenRenderTarget() {
 	GpuResourceFactory::TextureDesc desc;
-	// 中身はリニアの色で、1 を超える明るさ（HDR）もそのまま持つ。ブルームは HDR のまま光を抜き出し、
-	// その直後の ToneMapEffect で 0〜1 に収める（それ以降の演出は 0〜1 の前提のまま）。
-	// 8bit の UNORM だと暗部が 1/255 刻みになり、洞窟の暗い背景や影の中の壁が同心円の段になって見えた。
-	// **ポストエフェクトの PSO（OffScreenPipeline / FinalCompositePipeline の isPostCopy）と
-	// ブルームの作業用RTも同じフォーマットに揃えること**
+	// HDR のまま持つ(PSO とブルームの作業用RTも同じフォーマットに揃えること)
 	desc.format = DXGI_FORMAT_R16G16B16A16_FLOAT;
 	desc.usage = GpuResourceFactory::Usage::RenderTarget;
 	desc.clearColor[0] = 0.0f;
@@ -265,8 +234,7 @@ void OffScreenManager::MoveEffect(size_t index, int direction) {
 	if (direction < 0 && index == 0) return;
 	if (direction > 0 && target >= count) return;
 
-	// paths_ は effects_ と同じ順番で並んでいる（AddEffect が対で push している）。
-	// 実行順は paths_ の並びで決まるので、両方を同時に入れ替えないとズレる
+	// paths_ と effects_ は同時に入れ替えること
 	std::swap(effects_[index], effects_[target]);
 	std::swap(paths_[index], paths_[target]);
 }

@@ -8,20 +8,13 @@ struct CurveKey {
 };
 
 /// <summary>
-/// 時間によるスカラー値の変化を表すカーブ。
-///
-/// パーティクルの寿命進行度 t（0=発生, 1=消滅）を渡して値を得る。
-/// キーが無い場合は「カーブ未設定」とみなして 1.0f を返すので、
-/// 呼び出し側は IsEmpty() で従来挙動へフォールバックできる。
-///
-/// キー間は線形補間。両端の外側はそれぞれ端のキーの値で一定になる。
+/// 時間によるスカラー値の変化を表すカーブ(キーが無ければ 1.0f を返す)
 /// </summary>
-class Curve
-{
+class Curve {
 public:
 	Curve() = default;
 
-	/// <summary>t(0〜1)における値を取得する。キーが無い場合は 1.0f</summary>
+	/// <summary>t(0〜1)における値を取得する</summary>
 	float Evaluate(float t) const;
 
 	/// <summary>キーが1つも無い（＝カーブ未設定）か</summary>

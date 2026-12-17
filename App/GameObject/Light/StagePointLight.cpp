@@ -25,7 +25,7 @@ void StagePointLight::ApplyLightParams() {
 		return;
 	}
 	// 位置は Update() がトランスフォームから毎フレーム入れるのでここでは触らない
-	light_->SetColor({ color_.x, color_.y, color_.z, 1.0f });
+	light_->SetColor({color_.x, color_.y, color_.z, 1.0f});
 	light_->SetIntensity(intensity_);
 	light_->SetRadius(radius_);
 	light_->SetDecay(decay_);

@@ -7,8 +7,7 @@
 #include "World3D/Object/Renderer/StaticInstanceBatcher.h"
 
 class Object3d;
-class Object3dManager
-{
+class Object3dManager {
 private:
 	Object3dManager() = default;
 	Object3dManager(const Object3dManager&) = delete;
@@ -22,8 +21,7 @@ public:
 	void Finalize();
 	// 更新
 	void Update();
-	// スキンモデルのCSスキニングを全オブジェクトぶん回す。
-	// 影もGBufferも同じ出力頂点バッファを読むので、すべての描画パスより前に1回だけ実行する
+	// CSスキニングを全オブジェクトぶん回す(全描画パスより前に1回だけ実行する)
 	void DispatchSkinning();
 
 	// 描画前処理
@@ -52,8 +50,7 @@ public:
 	StaticInstanceBatcher& GetInstanceBatcher() { return *instanceBatcher_; }
 
 	/// <summary>
-	/// 境界球が今のカメラの視錐台に入っているか（GBuffer を描く間だけ有効。DrawDeferred の頭で平面を作る）。
-	/// カリングを切っている・カメラが無いときは常に true
+	/// 境界球が今のカメラの視錐台に入っているか
 	/// </summary>
 	bool IsInViewFrustum(const Vector3& center, float radius) const;
 	// カメラの視錐台カリングの有効・無効（Render ウィンドウで切り替えて見比べる用）
@@ -72,7 +69,7 @@ private:
 
 	bool frustumCullingEnabled_ = true;
 	bool frustumValid_ = false;
-	// 平面 (a, b, c, d)。内側で a*x + b*y + c*z + d >= 0、(a, b, c) は長さ1
+	// 平面 (a, b, c, d)
 	float frustumPlanes_[6][4]{};
 	mutable uint32_t drawnCount_ = 0;
 	mutable uint32_t culledCount_ = 0;

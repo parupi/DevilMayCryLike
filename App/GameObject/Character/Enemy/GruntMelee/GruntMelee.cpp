@@ -24,32 +24,25 @@
 #include "State/GruntStateRushAttack.h"
 
 GruntMelee::GruntMelee(std::string objectName) : Enemy(objectName) {
-	// ModelRenderer は FindModel するだけで読み込みはしないので、ここで読んでおく。
-	// 以前は TitleScene が先読みしていたが、他シーンの読み込みに依存すると
-	// そちらを整理したときに静かに壊れるので、Ground / Prop と同じく自分で読む
-	// Skeleton.gltf はリグ付き（12ジョイント・5クリップ）なのでスキンモデルとして読む。
-	// ここで LoadModel してしまうと ModelManager::FindModel が静的モデルを先に返して
-	// 黙ってアニメーションしなくなるので注意
+	// スキンモデルとして読んでおく(LoadModel だとアニメーションしなくなるので注意)
 	ModelManager::GetInstance().LoadSkinnedModel(kModelName);
 	ModelManager::GetInstance().LoadModel("Sword");
 	RendererManager::GetInstance().AddRenderer(std::make_unique<ModelRenderer>(name_, kModelName));
 	AddRenderer(RendererManager::GetInstance().FindRender(name_));
 	// Skeleton.obj は素の高さが約5m。プレイヤー（約0.9m）より少し背が高い程度に縮める
 	GetRenderer(name_)->GetWorldTransform()->GetScale() = {kModelScale, kModelScale, kModelScale};
-	// このモデルは正面が +Z。敵の前方向はローカル -Z なので180度回す（詳細は Enemy::SetModelRotationOffset）
+	// このモデルは正面が +Z なので180度回す
 	SetModelRotationOffset(EulerDegree({0.0f, 180.0f, 0.0f}));
 
 	hp_ = 8.0f;
 	maxHp_ = hp_;
 
-	// ノックバック耐性。
+	// ノックバック耐性
 	// 軽攻撃も強攻撃も打ち上げも素通しで、コンボの練習台になる敵
 	SetKnockbackResistance(KnockbackResistance{0.0f, true, true, true,});
 }
 
 void GruntMelee::Initialize() {
-	// レベルデータのコライダーサイズをそのまま使う
-	// （旧: レベル側の×2補正を打ち消すための *0.5f があったが、×2補正の撤廃に伴い削除。実効サイズは変わらない）
 
 	// 武器の生成
 	RendererManager::GetInstance().AddRenderer(std::make_unique<ModelRenderer>(name_ + "Weapon", "Sword"));
@@ -76,7 +69,7 @@ void GruntMelee::Initialize() {
 	states_[EnemyStateName::KnockBack] = std::make_unique<EnemyStateKnockBack>();
 
 	states_[GruntMeleeStateName::Patrol] = std::make_unique<GruntStatePatrol>(sensor_.get());
-	// KnockBack/Air 終了後に EnemyStateName::Idle/Move へ戻るため CombatIdle を全キーで登録する
+	// KnockBack/Air 終了後に戻れるよう CombatIdle を全キーで登録する
 	states_[EnemyStateName::Idle] = std::make_unique<GruntStateCombatIdle>(sensor_.get());
 	states_[EnemyStateName::Move] = std::make_unique<GruntStateCombatIdle>(sensor_.get());
 	states_[GruntMeleeStateName::CombatIdle] = std::make_unique<GruntStateCombatIdle>(sensor_.get());
@@ -88,8 +81,7 @@ void GruntMelee::Initialize() {
 
 	currentState_ = states_[GruntMeleeStateName::Patrol].get();
 
-	// ── アニメーションの割り当て（Skeleton.gltf の5クリップ）──
-	// 攻撃クリップは EnemyMeleeAttackComponent が武器の振りの長さに合わせて伸縮させる
+	// アニメーションの割り当て
 	RegisterStateClip(GruntMeleeStateName::Patrol, kClipIdle);
 	RegisterStateClip(EnemyStateName::Idle, kClipIdle);
 	RegisterStateClip(EnemyStateName::Move, kClipIdle);
@@ -100,14 +92,11 @@ void GruntMelee::Initialize() {
 	RegisterStateClip(GruntMeleeStateName::AttackNormal, kClipAttack, false, kAttackImpactRatio);
 	RegisterStateClip(GruntMeleeStateName::RushAttack, kClipAttack, false, kAttackImpactRatio);
 	RegisterStateClip(EnemyStateName::Air, kClipIdle);
-	// のけぞり・吹き飛びは専用クリップが無いので待機のまま。
-	// 傾き/回転（SetModelReactionRotation）の方でリアクションを見せている
+	// のけぞり・吹き飛びは専用クリップが無いので待機のまま
 	RegisterStateClip(EnemyStateName::KnockBack, kClipIdle);
 	SetSpawnClip(kClipSpawn);
 	SetDeathClip(kClipDeath);
 
-	// 被弾時のヒットエフェクトは HitEffectSystem の "HitImpact" に一本化したのでここでは持たない。
-	// （足元から出る旧エフェクトと違い、武器が実際に当たった位置へ火花とリングが出る）
 
 	// パーティクル: チャージエフェクト（予備動作中に収束するリング）
 	ParticleManager::GetInstance().CreateEmitter(name_ + "ChargeEffect");
@@ -149,22 +138,19 @@ void GruntMelee::Update(float deltaTime) {
 
 
 	if (meleeAttack_->IsFinished()) {
-		// -Z が敵の前方向。Y は Skeleton モデルの手の高さに合わせている
-		// （立方体だった頃は 0.1f で、そのままだと足元に剣が浮く）
+		// -Z が敵の前方向
 		weapon_->GetWorldTransform()->GetTranslation() = {0.0f, 0.45f, -0.5f};
 		weapon_->GetWorldTransform()->GetRotation() = EulerDegree({0.0f, 90.0f, 150.0f});
 	}
 
 	// 攻撃フェーズのみ武器コライダーを有効化（予備動作・非攻撃時・出現/死亡演出中は無効）
-	bool isAttackPhase = !meleeAttack_->IsFinished() && !meleeAttack_->IsWindingUp()
-		&& !IsAppearanceEffectPlaying();
+	bool isAttackPhase = !meleeAttack_->IsFinished() && !meleeAttack_->IsWindingUp() && !IsAppearanceEffectPlaying();
 	auto* weaponCol = static_cast<AABBCollider*>(weapon_->GetCollider(name_ + "Weapon"));
 	if (weaponCol) {
 		weaponCol->GetColliderData().isActive = isAttackPhase;
 	}
 
-	// 予備動作中にチャージリングを一定間隔で発射。
-	// 死亡演出中はステートが回らず攻撃の時間も止まるので、構えのまま死んでも出さない
+	// 予備動作中にチャージリングを一定間隔で発射
 	if (meleeAttack_->IsWindingUp() && !IsAppearanceEffectPlaying()) {
 		chargeEmitTimer_ += deltaTime;
 		if (chargeEmitTimer_ >= kChargeEmitInterval) {
@@ -180,8 +166,7 @@ void GruntMelee::Update(float deltaTime) {
 	if (walking) {
 		const Vector3 position = GetWorldTransform()->GetTranslation();
 		if (footstep_.Update(position, GetOnGround(), GetAnimationPlayer())) {
-			// 位置で鳴らす。囲まれたときに、どこから近づいているかが音で分かる。
-			// 左右の足で音量を少し変えて、等間隔の繰り返しに聞こえないようにする
+			// 足音
 			const float volume = footstep_.IsRightFoot() ? 0.5f : 0.42f;
 			SoundManager::GetInstance().PlaySE3D(GameSound::kSkeletonFootstep, position, volume);
 		}
@@ -215,15 +200,12 @@ bool GruntMelee::ReceivePlayerHit() {
 	CombatHit::Attacker attacker;
 	attacker.position = player_->GetWorldTransform()->GetTranslation();
 	attacker.forward = player_->GetForward();
-	const CombatHit::Result hit = CombatHit::Resolve(
-		atk, attacker, GetWorldTransform()->GetTranslation(), GetKnockbackResistance());
+	const CombatHit::Result hit = CombatHit::Resolve(atk, attacker, GetWorldTransform()->GetTranslation(), GetKnockbackResistance());
 
 	if (hp_ <= 0.0f) {
 		if (CanDie()) {
-			// すぐには倒れず死亡待ちへ。コンボと吹き飛びが終わったら Enemy::Update が死亡演出へ移す。
-			// のけぞりだけの一撃なら、死亡演出に入るときに改めて少し吹き飛ばす
-			const bool launched = hit.causesReaction && hit.info.knockback.type != ReactionType::HitStun
-				&& hit.info.knockback.power + hit.info.knockback.verticalPower > 0.0f;
+			// 死亡待ちへ
+			const bool launched = hit.causesReaction && hit.info.knockback.type != ReactionType::HitStun && hit.info.knockback.power + hit.info.knockback.verticalPower > 0.0f;
 			EnterPendingDeath(hit.info.direction, hit.info.knockback, launched);
 		} else {
 			// まだ死亡できない（チュートリアル中など）ので生存を維持する
@@ -231,8 +213,7 @@ bool GruntMelee::ReceivePlayerHit() {
 		}
 	}
 
-	// ⑤⑥ ノックバック速度と被弾リアクション。
-	// 空中で追撃を受けたときの合成（落下を止める・打ち上げ直す）は KnockbackComponent の担当
+	// ⑤⑥ ノックバック速度と被弾リアクション
 	ApplyKnockback(hit.info, hit.causesReaction);
 
 	// ⑦ ヒットストップ
@@ -243,8 +224,7 @@ bool GruntMelee::ReceivePlayerHit() {
 	PlayHitFlash();
 
 	// 骸骨自身の被弾の音。手応え（プレイヤー側）と重ねて、骨が軋む音を敵の位置から出す
-	SoundManager::GetInstance().PlaySE3D(
-		GameSound::kSkeletonHit, GetWorldTransform()->GetTranslation(), 0.7f);
+	SoundManager::GetInstance().PlaySE3D(GameSound::kSkeletonHit, GetWorldTransform()->GetTranslation(), 0.7f);
 	return true;
 }
 
@@ -258,8 +238,7 @@ void GruntMelee::OnDeathEffectFinished() {
 }
 
 void GruntMelee::OnPendingDeathEntered() {
-	// 行動ステートは止まるので、構えの途中で倒されると攻撃が残る。
-	// 攻撃ごと中断する（予兆は閃光なしで消え、向きの固定も解ける）
+	// 攻撃ごと中断する
 	meleeAttack_->Cancel(*this);
 }
 

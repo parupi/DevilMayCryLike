@@ -19,7 +19,7 @@
 #include <GameData/GameData.h>
 #include <Audio/SoundManager.h>
 #include "Audio/GameSoundLibrary.h"
-#include <GameObject/Character/Player/Player.h> // 表示するモデル名・縮尺・クリップ名をゲーム中と共有する
+#include <GameObject/Character/Player/Player.h>
 #include <GameObject/Effect/CaveDustEmitter.h>
 #include <GameObject/Light/StageSpotLight.h>
 #include <Stage/SceneLoader.h>
@@ -37,33 +37,32 @@
 #endif
 
 namespace {
-// クリア画面の回廊。tools/cave_props/build_corridor_stages.py で作る
-constexpr const char* kStagePath = "Resource/Stage/Clear.json";
-// 頭上から差す一筋の光（Main Spot Light）。ステージに置いてある
-constexpr const char* kMainLightName = "Cave_ClearMainLight";
+	// クリア画面の回廊。tools/cave_props/build_corridor_stages.py で作る
+	constexpr const char* kStagePath = "Resource/Stage/Clear.json";
+	// 頭上から差す一筋の光（Main Spot Light）。ステージに置いてある
+	constexpr const char* kMainLightName = "Cave_ClearMainLight";
 
-// プレイヤーの立ち位置と向き。モデルの正面は +Z なので半回転させてカメラ側（-Z）を向け、さらに少し左手前へ向ける
-const Vector3 kPlayerPosition = { 0.0f, 0.0f, 0.0f };
-constexpr float kPlayerYawDegree = 200.0f;
-// 剣は勝ったあと床に突き立てておく（タイトルと同じ置き方）。位置はプレイヤーからのずれ
-const Vector3 kSwordOffset = { 0.6f, 0.75f, -0.3f };
-const Vector3 kSwordRotationDegree = { 135.0f, 90.0f, 0.0f };
+	// プレイヤーの立ち位置と向き
+	const Vector3 kPlayerPosition = {0.0f, 0.0f, 0.0f};
+	constexpr float kPlayerYawDegree = 200.0f;
+	// 剣は勝ったあと床に突き立てておく（タイトルと同じ置き方）。位置はプレイヤーからのずれ
+	const Vector3 kSwordOffset = {0.6f, 0.75f, -0.3f};
+	const Vector3 kSwordRotationDegree = {135.0f, 90.0f, 0.0f};
 
-// 画面の四隅をわずかに暗くする（スコアの読みやすさを優先して弱め）
-constexpr const char* kVignetteName = "ClearVignette";
-constexpr float kVignetteRadius = 0.45f;
-constexpr float kVignetteSoftness = -0.4f;
-constexpr float kVignetteIntensity = 0.35f;
+	// 画面の四隅をわずかに暗くする（スコアの読みやすさを優先して弱め）
+	constexpr const char* kVignetteName = "ClearVignette";
+	constexpr float kVignetteRadius = 0.45f;
+	constexpr float kVignetteSoftness = -0.4f;
+	constexpr float kVignetteIntensity = 0.35f;
 
 #ifdef _DEBUG
-constexpr const char* kRankCodes[] = { "D", "C", "B", "A", "S", "SS", "SSS" };
+	constexpr const char* kRankCodes[] = {"D", "C", "B", "A", "S", "SS", "SSS"};
 #endif
 }
 
 ClearScene::~ClearScene() = default;
 
-void ClearScene::Initialize()
-{
+void ClearScene::Initialize() {
 	SoundManager::GetInstance().PlayBGM("ClearBGM", 0.8f);
 	for (const char* se : { GameSound::kTutorialClear, GameSound::kScoreCount, GameSound::kUIConfirm,
 		GameSound::kRankReveal, GameSound::kRankUp, GameSound::kUICursor, GameSound::kTorchCrackle }) {
@@ -71,7 +70,7 @@ void ClearScene::Initialize()
 	}
 
 	ClearUI::LoadResources();
-	// 必ず LoadSkinnedModel で読む（LoadModel だと静的モデルとして登録され、ゲーム中もアニメーションしなくなる）
+	// 必ず LoadSkinnedModel で読む(LoadModel だとゲーム中もアニメーションしなくなる)
 	ModelManager::GetInstance().LoadSkinnedModel(Player::kModelName);
 	ModelManager::GetInstance().LoadModel("Sword");
 
@@ -131,20 +130,19 @@ void ClearScene::Initialize()
 	UpdateCamera();
 }
 
-void ClearScene::CreatePlayerDisplay()
-{
+void ClearScene::CreatePlayerDisplay() {
 	RendererManager& renderers = RendererManager::GetInstance();
 
 	std::unique_ptr<Object3d> playerObject = std::make_unique<Object3d>("Player");
 	renderers.AddRenderer(std::make_unique<ModelRenderer>("Player", Player::kModelName));
 	BaseRenderer* playerRenderer = renderers.FindRender("Player");
 	playerObject->AddRenderer(playerRenderer);
-	playerRenderer->GetWorldTransform()->GetScale() = { Player::kModelScale, Player::kModelScale, Player::kModelScale };
+	playerRenderer->GetWorldTransform()->GetScale() = {Player::kModelScale, Player::kModelScale, Player::kModelScale};
 	if (SkinnedInstance* instance = playerRenderer->GetSkinnedInstance()) {
 		instance->GetPlayer()->Play(Player::kClipIdle, true, 0.0f);
 	}
 	playerObject->GetWorldTransform()->GetTranslation() = kPlayerPosition;
-	playerObject->GetWorldTransform()->GetRotation() = EulerDegree({ 0.0f, kPlayerYawDegree, 0.0f });
+	playerObject->GetWorldTransform()->GetRotation() = EulerDegree({0.0f, kPlayerYawDegree, 0.0f});
 	playerPosition_ = kPlayerPosition;
 	Object3dManager::GetInstance().AddObject(std::move(playerObject));
 
@@ -153,13 +151,12 @@ void ClearScene::CreatePlayerDisplay()
 	swordObject->AddRenderer(renderers.FindRender("Sword"));
 	swordObject->GetWorldTransform()->GetTranslation() = {
 		kPlayerPosition.x + kSwordOffset.x, kPlayerPosition.y + kSwordOffset.y, kPlayerPosition.z + kSwordOffset.z };
-	swordObject->GetWorldTransform()->GetScale() = { 0.5f, 0.5f, 0.5f };
+	swordObject->GetWorldTransform()->GetScale() = {0.5f, 0.5f, 0.5f};
 	swordObject->GetWorldTransform()->GetRotation() = EulerDegree(kSwordRotationDegree);
 	Object3dManager::GetInstance().AddObject(std::move(swordObject));
 }
 
-void ClearScene::ApplyResult()
-{
+void ClearScene::ApplyResult() {
 	int32_t score = GameData::GetInstance().GetClearScore();
 	std::string rank = GameData::GetInstance().GetClearRank();
 #ifdef _DEBUG
@@ -171,8 +168,7 @@ void ClearScene::ApplyResult()
 	clearUI_->SetResult(score, rank);
 }
 
-void ClearScene::Finalize()
-{
+void ClearScene::Finalize() {
 	// 洞窟の暗さや空の非表示を次のシーンへ持ち越さない
 	StageEnvironment::Clear();
 	if (auto* vignette = OffScreenManager::GetInstance().FindEffect(kVignetteName)) {
@@ -188,8 +184,7 @@ void ClearScene::Finalize()
 	ParticleManager::GetInstance().DeleteAllEmitters();
 }
 
-void ClearScene::Update()
-{
+void ClearScene::Update() {
 	// ステージのオブジェクト（松明など）へ渡す経過時間。これが無いと松明が炎を出さない
 	Object3dManager::GetInstance().SetDeltaTime(TimeManager::GetGameDelta());
 	StageEnvironment::Update();
@@ -230,8 +225,7 @@ void ClearScene::Update()
 	clearUI_->Update(sequence_, uiDelta);
 }
 
-void ClearScene::UpdateLighting()
-{
+void ClearScene::UpdateLighting() {
 	if (!mainLight_) {
 		return;
 	}
@@ -246,8 +240,7 @@ void ClearScene::UpdateLighting()
 	mainLight_->ApplyLightParams();
 }
 
-void ClearScene::UpdateCamera()
-{
+void ClearScene::UpdateCamera() {
 	if (!camera_) {
 		return;
 	}
@@ -263,14 +256,12 @@ void ClearScene::UpdateCamera()
 	camera_->SetFovY(baseFov_ * (1.0f - p.cameraZoom * slow - p.rankZoomPunch * punch));
 }
 
-void ClearScene::Draw()
-{
+void ClearScene::Draw() {
 	ParticleManager::GetInstance().Draw();
 }
 
 #ifdef _DEBUG
-void ClearScene::DebugUpdate()
-{
+void ClearScene::DebugUpdate() {
 	// Window > Game から開く。ゲーム画面に重ならないよう、最初は閉じておく
 	if (!EditorWindow::Begin("Clear Scene", EditorWindow::Category::kGame, 0, false)) {
 		return;
@@ -306,7 +297,7 @@ void ClearScene::DebugUpdate()
 		ApplyResult();
 	}
 
-	// タイムラインとカメラ。GlobalVariables の値を直接いじる（ClearSequence が毎フレーム読み直す）
+	// タイムラインとカメラ
 	GlobalVariables& gv = GlobalVariables::GetInstance();
 	auto dragFloat = [&](const char* label, const char* key, float speed, float min, float max) {
 		if (gv.HasItem(ClearSequence::kGroup, key)) {

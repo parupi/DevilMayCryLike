@@ -3,21 +3,18 @@
 #include "Graphics/Resource/TextureManager.h"
 #include <World3D/Camera/CameraManager.h>
 
-SkySystem& SkySystem::GetInstance()
-{
+SkySystem& SkySystem::GetInstance() {
 	static SkySystem instance;
 	return instance;
 }
 
-void SkySystem::Initialize(DirectXManager* dxManager, PSOManager* psoManager)
-{
+void SkySystem::Initialize(DirectXManager* dxManager, PSOManager* psoManager) {
 	dxManager_ = dxManager;
 	psoManager_ = psoManager;
 	srvManager_ = dxManager_->GetSrvManager();
 }
 
-void SkySystem::Finalize()
-{
+void SkySystem::Finalize() {
 	dxManager_ = nullptr;
 	psoManager_ = nullptr;
 	srvManager_ = nullptr;
@@ -32,8 +29,7 @@ void SkySystem::Finalize()
 
 }
 
-void SkySystem::Draw()
-{
+void SkySystem::Draw() {
 	if (!material_) return; // SkyBoxが作られていない場合は描画しない
 	if (!visible_) return;
 
@@ -61,7 +57,7 @@ void SkySystem::Draw()
 
 	//// 頂点バッファ設定
 	commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
-  
+	
 	commandList->IASetIndexBuffer(&indexBufferView_);
 
 	transform_->BindToShader(commandList, 1);
@@ -72,8 +68,7 @@ void SkySystem::Draw()
 	commandList->DrawIndexedInstanced(static_cast<UINT>(indexData_.size()), 1, 0, 0, 0);
 }
 
-void SkySystem::CreateSkyBox(const std::string& textureFilePath)
-{
+void SkySystem::CreateSkyBox(const std::string& textureFilePath) {
 	CreateSkyBoxVertex();
 	CreateVertexResource();
 	CreateIndexResource();
@@ -95,12 +90,11 @@ void SkySystem::CreateSkyBox(const std::string& textureFilePath)
 	transform_->Initialize();
 }
 
-void SkySystem::CreateSkyBoxVertex()
-{
+void SkySystem::CreateSkyBoxVertex() {
 	vertexData_.resize(8);
 
 	auto Set = [](float x, float y, float z) -> VertexDataForSkybox {
-		Vector3 pos = { x, y, z };
+		Vector3 pos = {x, y, z};
 		Vector3 dir = Normalize(pos);
 		return { {x, y, z, 1.0f}, dir };
 		};
@@ -144,8 +138,7 @@ void SkySystem::CreateSkyBoxVertex()
 	};
 }
 
-void SkySystem::CreateVertexResource()
-{
+void SkySystem::CreateVertexResource() {
 	// バッファサイズの計算
 	UINT sizeVB = static_cast<UINT>(sizeof(VertexDataForSkybox) * vertexData_.size());
 
@@ -163,8 +156,7 @@ void SkySystem::CreateVertexResource()
 	vertexBufferView_.StrideInBytes = sizeof(VertexDataForSkybox);
 }
 
-void SkySystem::CreateIndexResource()
-{
+void SkySystem::CreateIndexResource() {
 	// バッファサイズの計算（uint16_t型なので2バイト単位）
 	UINT sizeIB = static_cast<UINT>(sizeof(uint16_t) * indexData_.size());
 
@@ -180,5 +172,5 @@ void SkySystem::CreateIndexResource()
 	// ビューの設定
 	indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
 	indexBufferView_.SizeInBytes = sizeIB;
-	indexBufferView_.Format = DXGI_FORMAT_R16_UINT;  // 16bitインデックスの場合
+	indexBufferView_.Format = DXGI_FORMAT_R16_UINT; // 16bitインデックスの場合
 }

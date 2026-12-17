@@ -6,8 +6,7 @@
 
 class DirectXManager;
 
-class SceneManager
-{
+class SceneManager {
 private:
 	SceneManager() = default;
 	SceneManager(const SceneManager&) = delete;
@@ -52,8 +51,7 @@ private:
 	std::string nextSceneName_;
 	// シーンファクトリー
 	AbstractSceneFactory* sceneFactory_ = nullptr;
-	// シーン初期化を DirectXManager::UploadScope で囲むためだけに保持する。
-	// 未設定(nullptr)でも動作は変わらない（ステージングの解放が EndDraw まで遅れるだけ）
+	// シーン初期化を UploadScope で囲むために保持する
 	DirectXManager* dxManager_ = nullptr;
 
 public:

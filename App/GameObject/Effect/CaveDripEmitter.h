@@ -4,10 +4,9 @@
 #include <vector>
 
 /// <summary>
-/// 洞窟の天井（張り出しの岩や鍾乳石）から落ちる水滴と、床で跳ねる波紋・しぶき・音
+/// 洞窟の天井から落ちる水滴
 /// </summary>
-class CaveDripEmitter
-{
+class CaveDripEmitter {
 public:
 	static constexpr const char* kVfxName = "CaveDrip";
 	static constexpr const char* kDropParticle = "CaveWaterDrop";
@@ -16,7 +15,7 @@ public:
 
 	CaveDripEmitter();
 
-	/// <summary>毎フレーム呼ぶ。center は落とす範囲の中心（プレイヤーの位置）</summary>
+	/// <summary>毎フレーム呼ぶ</summary>
 	void Update(float deltaTime, const Vector3& center);
 
 private:
@@ -25,9 +24,9 @@ private:
 	void SpawnDrop(const Vector3& center);
 
 	struct Source {
-		Vector3 position;   // 岩の原点（壁の上段タイルと同じ位置）
-		Vector3 inward;     // 部屋の内側の向き（xz）。張り出しの下に落とすのに使う
-		bool isStalactite;  // 鍾乳石なら真下に落とす
+		Vector3 position; // 岩の原点（壁の上段タイルと同じ位置）
+		Vector3 inward; // 部屋の内側の向き
+		bool isStalactite; // 鍾乳石なら真下に落とす
 	};
 	struct PendingLanding {
 		Vector3 position;

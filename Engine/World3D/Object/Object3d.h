@@ -22,8 +22,7 @@ struct TimeData {
 	float current = 0.0f;
 };
 
-class Object3d
-{
+class Object3d {
 public: // メンバ関数
 	Object3d(std::string objectName);
 	virtual ~Object3d() = default;
@@ -31,20 +30,16 @@ public: // メンバ関数
 	virtual void Initialize();
 	// 更新処理
 	virtual void Update(float deltaTime);
-	// ワールド行列だけを更新する（レンダラーは触らない）。
-	// 描画も行動もしないが位置は正しくしておきたいオブジェクト用。
-	// これを呼ばないと行列が単位行列のままになり、子（コライダー・武器）が
-	// ワールド原点に取り残される
+	// ワールド行列だけを更新する
 	void UpdateTransformOnly();
 	virtual void Draw();
 
 	/// <summary>
-	/// 影を描く。lightViewProj のカスケードに入らないレンダラーは省く
+	/// 影を描く
 	/// </summary>
 	void DrawShadow(const Matrix4x4& lightViewProj);
 
-	// スキンモデルのCSスキニングを回す。
-	// 影・GBuffer・Forwardのどれからも同じ結果を使うので、全描画パスより前に1回だけ呼ぶ
+	// CSスキニングを回す(全描画パスより前に1回だけ呼ぶ)
 	void DispatchSkinning();
 
 	void ResetObject();
@@ -87,7 +82,7 @@ private: // メンバ変数
 	// 使用するモデル名（ステージデータの "model"）
 	std::string modelName_;
 
-public: // ゲッター // セッター // 
+public: // ゲッター // セッター //
 	// レンダー追加処理
 	void AddRenderer(BaseRenderer* render);
 	void AddCollider(BaseCollider* collider);
@@ -108,31 +103,24 @@ public: // ゲッター // セッター //
 	void SetIsDraw(bool flag) { isDraw = flag; }
 	bool GetIsDraw() const { return isDraw; }
 
-	// 影を落とすか（ステージデータの "castShadow"、Inspector の「影を落とす」）。
-	// 遠くの飾りなど、影が要らない・影で見づらくなる物を個別に切るためのもの
+	// 影を落とすか
 	void SetCastShadow(bool flag) { castShadow_ = flag; }
 	bool GetCastShadow() const { return castShadow_; }
 
 	// ワールドトランスフォームの取得
 	WorldTransform* GetWorldTransform() { return transform_.get(); }
 
-	// --- ステージデータ（保存 / 読み込み）用 ---
+	// ステージデータ（保存 / 読み込み）用
 
 	// "Ground" などの型名。Object3dFactory::Create が入れる
 	const std::string& GetClassName() const { return className_; }
 	void SetClassName(const std::string& className) { className_ = className; }
 
-	// ステージデータとして保存する対象か。
-	// 敵の武器のように実行中に生えるオブジェクトまで保存しないよう、
-	// SceneBuilder とエディタの生成経路だけが true にする
+	// ステージデータとして保存する対象か
 	bool IsStageObject() const { return isStageObject_; }
 	void SetStageObject(bool isStageObject) { isStageObject_ = isStageObject; }
 
-	// 使用するモデル名（ステージデータの "model"）。
-	// Ground / Prop は Initialize() でこれを読んでレンダラーを作る。
-	// 素の Object3d でも、エディタでモデルを貼った場合はここに入る。
-	// 生成時に指定する場合は Initialize() より前に呼ぶこと
-	// （実行中の差し替えは Inspector が ModelRenderer::SetModel と併せて行う）
+	// 使用するモデル名(Initialize() より前に呼ぶこと)
 	const std::string& GetModelName() const { return modelName_; }
 	void SetModelName(const std::string& modelName) { modelName_ = modelName; }
 

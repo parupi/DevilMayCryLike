@@ -24,26 +24,22 @@ namespace {
 	}
 }
 
-GamepadRumble& GamepadRumble::GetInstance()
-{
+GamepadRumble& GamepadRumble::GetInstance() {
 	static GamepadRumble instance;
 	return instance;
 }
 
-void GamepadRumble::Play(const RumbleRequest& request)
-{
+void GamepadRumble::Play(const RumbleRequest& request) {
 	if (request.duration <= 0.0f) return;
 	if (request.low <= 0.0f && request.high <= 0.0f) return;
-	actives_.push_back({ request, 0.0f });
+	actives_.push_back({request, 0.0f});
 }
 
-void GamepadRumble::SetMasterScale(float scale)
-{
+void GamepadRumble::SetMasterScale(float scale) {
 	masterScale_ = std::clamp(scale, 0.0f, 1.0f);
 }
 
-void GamepadRumble::Update(float realDeltaTime)
-{
+void GamepadRumble::Update(float realDeltaTime) {
 	float low = 0.0f;
 	float high = 0.0f;
 
@@ -70,14 +66,12 @@ void GamepadRumble::Update(float realDeltaTime)
 	Send(low * masterScale_, high * masterScale_);
 }
 
-void GamepadRumble::StopAll()
-{
+void GamepadRumble::StopAll() {
 	actives_.clear();
 	Send(0.0f, 0.0f);
 }
 
-void GamepadRumble::Send(float low, float high)
-{
+void GamepadRumble::Send(float low, float high) {
 	// 毎フレーム同じ値を送らない（パッドが無いときも無駄に呼ばない）
 	if (low == sentLow_ && high == sentHigh_) return;
 	sentLow_ = low;

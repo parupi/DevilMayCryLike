@@ -4,21 +4,19 @@
 class EnemySensorComponent;
 
 /// <summary>
-/// 戦闘中の行動決定ステート（意思決定）。
-/// 距離と乱数で移動3種・攻撃2種のいずれかへ遷移する。
+/// 戦闘中の行動決定ステート
 /// </summary>
-class GruntStateCombatIdle : public EnemyStateBase
-{
+class GruntStateCombatIdle : public EnemyStateBase {
 public:
-    explicit GruntStateCombatIdle(EnemySensorComponent* sensor);
+	explicit GruntStateCombatIdle(EnemySensorComponent* sensor);
 
-    void Enter(Enemy& enemy) override;
-    void Update(Enemy& enemy, float deltaTime) override;
-    void Exit(Enemy& enemy) override;
+	void Enter(Enemy& enemy) override;
+	void Update(Enemy& enemy, float deltaTime) override;
+	void Exit(Enemy& enemy) override;
 
 private:
-    EnemySensorComponent* sensor_;
+	EnemySensorComponent* sensor_;
 
-    bool  inCooldown_    = false;
-    float cooldownTimer_ = 0.0f;
+	bool inCooldown_ = false;
+	float cooldownTimer_ = 0.0f;
 };

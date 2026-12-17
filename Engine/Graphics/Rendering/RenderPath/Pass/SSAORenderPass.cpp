@@ -10,40 +10,36 @@
 #include <cstring>
 
 namespace {
-constexpr DXGI_FORMAT kAoFormat = DXGI_FORMAT_R8_UNORM;
+	constexpr DXGI_FORMAT kAoFormat = DXGI_FORMAT_R8_UNORM;
 }
 
-void SSAORenderPass::Initialize(const EngineContext& ctx, GBufferManager* gBufferManager)
-{
+void SSAORenderPass::Initialize(const EngineContext& ctx, GBufferManager* gBufferManager) {
 	ctx_ = ctx;
 	gBufferManager_ = gBufferManager;
 
-	viewport_ = { 0.0f, 0.0f, static_cast<float>(WindowManager::kGameWidth), static_cast<float>(WindowManager::kGameHeight), 0.0f, 1.0f };
-	scissor_ = { 0, 0, static_cast<LONG>(WindowManager::kGameWidth), static_cast<LONG>(WindowManager::kGameHeight) };
+	viewport_ = {0.0f, 0.0f, static_cast<float>(WindowManager::kGameWidth), static_cast<float>(WindowManager::kGameHeight), 0.0f, 1.0f};
+	scissor_ = {0, 0, static_cast<LONG>(WindowManager::kGameWidth), static_cast<LONG>(WindowManager::kGameHeight)};
 
 	CreateTargets();
 	CreateRootSignature();
 	CreatePSOs();
 
 	auto* resourceManager = ctx_.dxManager->GetResourceManager();
-	// ResourceManager 経由（Map が返すのは CPU 側の写しで、提出の直前に GPU へ写される）。
-	// 直接 Map した upload ヒープへ書くと、CPU と GPU が並行して走るときに GPU が読んでいる最中に書き換えてしまう
+	// 直接 Map せず ResourceManager 経由で書くこと
 	ssaoParamHandle_ = resourceManager->CreateUploadBuffer((sizeof(SSAOParam) + 255) & ~255, L"SSAOParam");
 	ssaoParam_ = reinterpret_cast<SSAOParam*>(resourceManager->Map(ssaoParamHandle_));
 	blurParamHandle_ = resourceManager->CreateUploadBuffer((sizeof(BlurParam) + 255) & ~255, L"SSAOBlurParam");
 	blurParam_ = reinterpret_cast<BlurParam*>(resourceManager->Map(blurParamHandle_));
 
-	// ライティングは毎フレーム t8 を読むので、SSAO を使わないシーンでも有効な SRV を渡しておく
-	// （中身は使われない。ライティング側で掛ける強さが 0 になる）
+	// SSAO を使わないシーンでも有効な SRV を渡しておく
 	RenderEnvironment::GetInstance().SetAoSrv(blur_.srv);
 }
 
-void SSAORenderPass::CreateTargets()
-{
+void SSAORenderPass::CreateTargets() {
 	auto* rtvManager = ctx_.dxManager->GetRtvManager();
 	auto* srvManager = ctx_.dxManager->GetSrvManager();
 
-	for (Target* target : { &ao_, &blur_ }) {
+	for (Target* target : {&ao_, &blur_}) {
 		GpuResourceFactory::TextureDesc desc;
 		desc.width = WindowManager::kGameWidth;
 		desc.height = WindowManager::kGameHeight;
@@ -65,13 +61,11 @@ void SSAORenderPass::CreateTargets()
 
 		// 生成直後は RENDER_TARGET。白（遮られていない）で埋めてから読み取り状態にしておく
 		ctx_.dxManager->GetCommandContext()->ClearRenderTarget(target->rtv, desc.clearColor);
-		ctx_.dxManager->GetCommandContext()->TransitionResource(target->resource.Get(),
-			D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		ctx_.dxManager->GetCommandContext()->TransitionResource(target->resource.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 	}
 }
 
-void SSAORenderPass::CreateRootSignature()
-{
+void SSAORenderPass::CreateRootSignature() {
 	D3D12_DESCRIPTOR_RANGE ranges[2] = {};
 	for (int i = 0; i < 2; ++i) {
 		ranges[i].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
@@ -80,7 +74,7 @@ void SSAORenderPass::CreateRootSignature()
 		ranges[i].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 	}
 
-	// 0: b0 定数 / 1: t0 / 2: t1。GBuffer の SRV は並んでいる保証が無いので、1枚ずつテーブルを分ける
+	// 0: b0 定数 / 1: t0 / 2: t1
 	D3D12_ROOT_PARAMETER params[3] = {};
 	params[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	params[0].Descriptor.ShaderRegister = 0;
@@ -95,7 +89,7 @@ void SSAORenderPass::CreateRootSignature()
 	D3D12_ROOT_SIGNATURE_DESC desc{};
 	desc.pParameters = params;
 	desc.NumParameters = _countof(params);
-	desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_NONE; // 頂点バッファを使わない（Fullscreen.VS は頂点番号から組む）
+	desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_NONE; // 頂点バッファを使わない
 
 	ID3DBlob* signatureBlob = nullptr;
 	ID3DBlob* errorBlob = nullptr;
@@ -104,14 +98,12 @@ void SSAORenderPass::CreateRootSignature()
 		Logger::Log(reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
 		assert(false);
 	}
-	hr = ctx_.dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(),
-		signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_));
+	hr = ctx_.dxManager->GetDevice()->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_));
 	assert(SUCCEEDED(hr));
 	(void)hr;
 }
 
-void SSAORenderPass::CreatePSOs()
-{
+void SSAORenderPass::CreatePSOs() {
 	Microsoft::WRL::ComPtr<IDxcBlob> vs = ctx_.dxManager->CompileShader(L"./resource/shaders/Fullscreen.VS.hlsl", L"vs_6_0");
 	assert(vs != nullptr);
 
@@ -121,8 +113,8 @@ void SSAORenderPass::CreatePSOs()
 
 		D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
 		psoDesc.pRootSignature = rootSignature_.Get();
-		psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
-		psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+		psoDesc.VS = {vs->GetBufferPointer(), vs->GetBufferSize()};
+		psoDesc.PS = {ps->GetBufferPointer(), ps->GetBufferSize()};
 		psoDesc.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 		psoDesc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
 		psoDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
@@ -141,14 +133,11 @@ void SSAORenderPass::CreatePSOs()
 	create(L"./resource/shaders/SSAOBlur.PS.hlsl", blurPso_);
 }
 
-void SSAORenderPass::DrawFullscreen(ID3D12PipelineState* pso, const Target& output, D3D12_GPU_VIRTUAL_ADDRESS cbv,
-	D3D12_GPU_DESCRIPTOR_HANDLE t0, D3D12_GPU_DESCRIPTOR_HANDLE t1)
-{
+void SSAORenderPass::DrawFullscreen(ID3D12PipelineState* pso, const Target& output, D3D12_GPU_VIRTUAL_ADDRESS cbv, D3D12_GPU_DESCRIPTOR_HANDLE t0, D3D12_GPU_DESCRIPTOR_HANDLE t1) {
 	auto* cmd = ctx_.dxManager->GetCommandList();
 	auto* context = ctx_.dxManager->GetCommandContext();
 
-	context->TransitionResource(output.resource.Get(),
-		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
+	context->TransitionResource(output.resource.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
 	context->SetRenderTarget(output.rtv);
 	context->SetViewportAndScissor(viewport_, scissor_);
 
@@ -160,12 +149,10 @@ void SSAORenderPass::DrawFullscreen(ID3D12PipelineState* pso, const Target& outp
 	cmd->SetGraphicsRootDescriptorTable(2, t1);
 	cmd->DrawInstanced(3, 1, 0, 0);
 
-	context->TransitionResource(output.resource.Get(),
-		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+	context->TransitionResource(output.resource.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
 
-void SSAORenderPass::Execute()
-{
+void SSAORenderPass::Execute() {
 	const RenderEnvironment::Params& env = RenderEnvironment::GetInstance().GetParams();
 	if (!env.ssaoEnabled || !ssaoParam_ || !blurParam_) {
 		return;
@@ -189,7 +176,7 @@ void SSAORenderPass::Execute()
 	*ssaoParam_ = param;
 	blurParam_->depthSharpness = 4.0f;
 
-	ID3D12DescriptorHeap* heaps[] = { ctx_.dxManager->GetSrvManager()->GetHeap() };
+	ID3D12DescriptorHeap* heaps[] = {ctx_.dxManager->GetSrvManager()->GetHeap()};
 	ctx_.dxManager->GetCommandList()->SetDescriptorHeaps(1, heaps);
 
 	const D3D12_GPU_DESCRIPTOR_HANDLE normalSrv = gBufferManager_->GetSRVHandle(GBufferManager::GBufferType::Normal);

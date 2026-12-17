@@ -6,19 +6,10 @@
 class BaseRenderer;
 
 /// <summary>
-/// 被弾したモデルを一瞬白く光らせるコンポーネント（設計書 §27 Hit Flash）。
-///
-/// `BaseRenderer::SetEmissiveTint`（rgb=加算発光色 / a=強度）を使うため、
-/// シェーダーやマテリアルの改修は不要。
-///
-/// 他システム（ボスのスーパーアーマー発光など）も同じ EmissiveTint を毎フレーム
-/// 書き込んでいるので、以下の作法で衝突を避けている。
-///  - Start() 時点のティントを覚えておき、フラッシュ終了時にそれへ戻す
-///  - フラッシュ中でも、相手がより強く光らせているフレームは上書きしない
-///  - 所有者の Update より後に更新すること（先に呼ぶと相手に消される）
+/// 被弾したモデルを一瞬白く光らせるコンポーネント
+/// 所有者の Update より後に更新すること(先に呼ぶと相手に消される)
 /// </summary>
-class HitFlashComponent
-{
+class HitFlashComponent {
 public:
 	HitFlashComponent();
 
@@ -27,7 +18,7 @@ public:
 
 	/// <summary>フラッシュを開始する</summary>
 	/// <param name="duration">元に戻るまでの時間[秒]</param>
-	/// <param name="intensity">発光の強さ。EmissiveTint の a に入る</param>
+	/// <param name="intensity">発光の強さ</param>
 	void Start(float duration = kDefaultDuration, float intensity = kDefaultIntensity);
 
 	/// <summary>所有者の見た目更新より後に呼ぶこと</summary>
@@ -48,7 +39,7 @@ private:
 
 	struct Target {
 		BaseRenderer* renderer = nullptr;
-		Vector4 savedTint{};  // Start時のティント。終了時にここへ戻す
+		Vector4 savedTint{}; // Start時のティント。終了時にここへ戻す
 	};
 
 	// 元のティントを覚えて全対象へ書き戻す

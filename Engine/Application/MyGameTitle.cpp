@@ -1,8 +1,7 @@
 #include "MyGameTitle.h"
 #include <Scene/SceneFactory.h>
 #include <GameObjectRegister.h>
-// App側。SceneFactory.h と同じくAppのincludeディレクトリから引かれる。
-// 最初に入るシーンはゲーム側の都合（Debugのトレーニング直行）で変わるので、判断はあちらに任せる
+// App側
 #include <GameData/GameSession.h>
 #include <GameData/GameSettings.h>
 #include <Graphics/Rendering/Particle/ParticleManager.h>
@@ -26,7 +25,7 @@
 #include <Utility/ScopeProfiler.h>
 #ifdef _DEBUG
 #include <Editor/Core/EditorHost.h>
-#include <Editor/AppEditor.h>   // App側。SceneFactory.h と同じくAppのincludeディレクトリから引かれる
+#include <Editor/AppEditor.h> // App側
 #endif // _DEBUG
 
 void MyGameTitle::Initialize() {
@@ -43,27 +42,24 @@ void MyGameTitle::Initialize() {
 	ParticleManager::GetInstance().Initialize(dxManager.get(), psoManager.get());
 	// スプライト共通部の初期化
 	SpriteManager::GetInstance().Initialize(dxManager.get(), psoManager.get());
-	// 文字描画用のフォント。焼く大きさは、UIで使う一番大きい文字に合わせてある。
-	// ここより大きく表示するとぼやけるので、必要になったら値を上げること
+	// 文字描画用のフォント(これより大きく表示するとぼやける)
 	FontManager::GetInstance().LoadFont("Main", "Resource/Font/Noto_Sans_JP/static/NotoSansJP-Bold.ttf", 64.0f);
 	// オブジェクト共通部
 	Object3dManager::GetInstance().Initialize(dxManager.get(), psoManager.get());
 
 	OffScreenManager::GetInstance().Initialize(dxManager.get(), psoManager.get());
 
-	// ブルームは全シーン共通の画作りなので、ここで一度だけ登録して常時有効にする。
-	// チェーンの先頭に入れて、この後に追加される演出用エフェクトより先に適用させる
+	// ブルームは全シーン共通なのでチェーンの先頭に入れる
 	{
 		auto bloom = std::make_unique<BloomEffect>("Bloom");
 		bloom->SetActive(true);
 		OffScreenManager::GetInstance().AddEffect(std::move(bloom));
 	}
-	// 露出とトーンマップはブルームの直後（ブルームは HDR のまま光を抜き出し、ここで 0〜1 に収める）。
-	// 有効にするかはシーンの雰囲気が決める（ToneMapEffect::Update）
+	// 露出とトーンマップはブルームの直後
 	OffScreenManager::GetInstance().AddEffect(std::make_unique<ToneMapEffect>("ToneMap"));
 	// アンチエイリアスは全部の演出が終わった後（UI の前）。AddEffect ではなく最後の枠に入れる
 	OffScreenManager::GetInstance().SetFinalEffect(std::make_unique<FxaaEffect>("FXAA"));
-	// ON/OFF は OPTION の設定に従う（設定の読み込みがエフェクトの登録より先だった場合に備えて、ここでも反映する）
+	// ON/OFF は OPTION の設定に従う
 	GameSettings::GetInstance().ApplyAntiAliasing();
 
 	PrimitiveLineDrawer::GetInstance().Initialize(dxManager.get(), psoManager.get());
@@ -89,7 +85,7 @@ void MyGameTitle::Initialize() {
 	// 通常は "TITLE"。Debug で「起動時トレーニング」が有効なときだけ "GAMEPLAY" になる
 	SceneManager::GetInstance().ChangeScene(GameSession::ResolveBootScene());
 
-	// EngineContext に全サービスを登録（GuchisFramework::Initialize でコアサービスは登録済み）
+	// EngineContext に全サービスを登録
 	ctx_.winManager = winManager.get();
 	ctx_.object3dManager = &Object3dManager::GetInstance();
 	ctx_.modelManager = &ModelManager::GetInstance();
@@ -110,10 +106,9 @@ void MyGameTitle::Initialize() {
 #ifdef _DEBUG
 	ctx_.imGuiManager = &ImGuiManager::GetInstance();
 
-	// ここでエディタにエンジンのサービス一覧を渡す。
-	// 以降、エディタのウィンドウは Editor::Ctx() 経由でエンジン機能を呼べる
+	// エディタにエンジンのサービス一覧を渡す
 	Editor::SetContext(ctx_);
-	// App固有のエディタを差し込む。
+	// App固有のエディタを差し込む
 	AppEditor::Register();
 #endif
 
@@ -124,8 +119,7 @@ void MyGameTitle::Initialize() {
 }
 
 void MyGameTitle::Finalize() {
-	// CPU と GPU が並行して走るので、最後に提出したフレームを GPU がまだ描いているかもしれない。
-	// 終わるのを待ってから各種リソースを解放する
+	// GPU の処理が終わるのを待ってから解放する
 	GetDXManager()->GetCommandContext()->WaitForLastSubmit();
 
 	// 描画処理系
@@ -165,8 +159,7 @@ void MyGameTitle::Finalize() {
 
 void MyGameTitle::Update() {
 #ifdef _DEBUG
-	// 1フレーム分の計測を確定させる。エディタの Profiler ウィンドウはこの結果を読む。
-	// 描画の計測は Update より後に走るので、ここで区切ると1フレームが揃った状態で出せる
+	// 1フレーム分の計測を確定させる
 	ScopeProfiler::EndFrame();
 	{
 		PROF_SCOPE("ImGui::Begin");

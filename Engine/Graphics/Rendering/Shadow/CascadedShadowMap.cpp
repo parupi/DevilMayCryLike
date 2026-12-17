@@ -21,7 +21,7 @@ void CascadedShadowMap::Initialize(DirectXManager* dxManager, uint32_t shadowMap
 	}
 
 	// ライティングパス用: 全カスケードデータをまとめた CB
-	lightingCBIndex_  = resourceManager->CreateUploadBuffer(512); // 272B data, 256B-aligned allocation
+	lightingCBIndex_ = resourceManager->CreateUploadBuffer(512); // 272B data, 256B-aligned allocation
 	mappedLightingCB_ = reinterpret_cast<CascadeLightingCB*>(resourceManager->Map(lightingCBIndex_));
 }
 
@@ -33,11 +33,7 @@ void CascadedShadowMap::Update() {
 	// ライトの情報を取得
 	lights_ = LightManager::GetInstance().GetAllLightData();
 	// DirectionalLight以外を削除
-	lights_.erase(
-		std::remove_if(
-			lights_.begin(),
-			lights_.end(),
-			[](const LightData& light) {
+	lights_.erase(std::remove_if(lights_.begin(), lights_.end(), [](const LightData& light) {
 				return light.type != 0; // 消したい条件
 			}
 		),
@@ -53,14 +49,14 @@ void CascadedShadowMap::Update() {
 	}
 
 	// ライティングパス用（全カスケードデータをまとめて書き込み）
-	mappedLightingCB_->lightViewProj0   = cascades_[0].lightViewProj;
-	mappedLightingCB_->lightViewProj1   = cascades_[1].lightViewProj;
-	mappedLightingCB_->lightViewProj2   = cascades_[2].lightViewProj;
-	mappedLightingCB_->cascadeFar[0]    = cascades_[0].splitDepth;
-	mappedLightingCB_->cascadeFar[1]    = cascades_[1].splitDepth;
-	mappedLightingCB_->cascadeFar[2]    = cascades_[2].splitDepth;
-	mappedLightingCB_->cascadeFar[3]    = 0.0f;
-	mappedLightingCB_->cameraView       = camera_->GetViewMatrix();
+	mappedLightingCB_->lightViewProj0 = cascades_[0].lightViewProj;
+	mappedLightingCB_->lightViewProj1 = cascades_[1].lightViewProj;
+	mappedLightingCB_->lightViewProj2 = cascades_[2].lightViewProj;
+	mappedLightingCB_->cascadeFar[0] = cascades_[0].splitDepth;
+	mappedLightingCB_->cascadeFar[1] = cascades_[1].splitDepth;
+	mappedLightingCB_->cascadeFar[2] = cascades_[2].splitDepth;
+	mappedLightingCB_->cascadeFar[3] = 0.0f;
+	mappedLightingCB_->cameraView = camera_->GetViewMatrix();
 }
 
 void CascadedShadowMap::Bind(uint32_t rootIndex, uint32_t cascadeIndex) {
@@ -74,11 +70,7 @@ void CascadedShadowMap::Bind(uint32_t rootIndex, uint32_t cascadeIndex) {
 void CascadedShadowMap::BeginCascade(uint32_t index) {
 	auto* ctx = dxManager_->GetCommandContext();
 
-	ctx->TransitionResource(
-		shadowMaps_[index].Get(),
-		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-		D3D12_RESOURCE_STATE_DEPTH_WRITE
-	);
+	ctx->TransitionResource(shadowMaps_[index].Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
 	D3D12_VIEWPORT vp{};
 	vp.Width = (float)shadowMapSize_;
@@ -86,7 +78,7 @@ void CascadedShadowMap::BeginCascade(uint32_t index) {
 	vp.MinDepth = 0.0f;
 	vp.MaxDepth = 1.0f;
 
-	D3D12_RECT scissor{ 0,0,(LONG)shadowMapSize_,(LONG)shadowMapSize_ };
+	D3D12_RECT scissor{0,0,(LONG)shadowMapSize_,(LONG)shadowMapSize_};
 	ctx->SetViewportAndScissor(vp, scissor);
 
 	auto dsv = dxManager_->GetDsvManager()->GetDsvHandle(dsvIndices_[index]);
@@ -97,11 +89,7 @@ void CascadedShadowMap::BeginCascade(uint32_t index) {
 }
 
 void CascadedShadowMap::EndCascade(uint32_t index) {
-	dxManager_->GetCommandContext()->TransitionResource(
-		shadowMaps_[index].Get(),
-		D3D12_RESOURCE_STATE_DEPTH_WRITE,
-		D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
-	);
+	dxManager_->GetCommandContext()->TransitionResource(shadowMaps_[index].Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
 
 void CascadedShadowMap::BindSrv() {
@@ -113,7 +101,7 @@ void CascadedShadowMap::BindSrv() {
 }
 
 void CascadedShadowMap::BindCascadeCB(uint32_t rootIndex) {
-	auto* cmd             = dxManager_->GetCommandContext()->GetCommandList();
+	auto* cmd = dxManager_->GetCommandContext()->GetCommandList();
 	auto* resourceManager = dxManager_->GetResourceManager();
 
 	cmd->SetGraphicsRootConstantBufferView(rootIndex, resourceManager->GetGPUVirtualAddress(lightingCBIndex_));
@@ -123,13 +111,13 @@ void CascadedShadowMap::CalculateCascadeSplits() {
 	if (!camera_) return;
 
 	float nearVal = camera_->GetNearClip();
-	float farVal  = shadowFar_;
+	float farVal = shadowFar_;
 
 	// Practical Split Scheme: 対数分割と均等分割を splitLambda_ でブレンド
 	for (uint32_t i = 1; i <= kCascadeCount; ++i) {
-		float t         = float(i) / float(kCascadeCount);
-		float logSplit  = nearVal * powf(farVal / nearVal, t);
-		float uniSplit  = nearVal + (farVal - nearVal) * t;
+		float t = float(i) / float(kCascadeCount);
+		float logSplit = nearVal * powf(farVal / nearVal, t);
+		float uniSplit = nearVal + (farVal - nearVal) * t;
 		cascades_[i - 1].splitDepth = splitLambda_ * logSplit + (1.0f - splitLambda_) * uniSplit;
 	}
 	// 最終カスケードは必ず shadowFar_ まで
@@ -142,12 +130,12 @@ void CascadedShadowMap::CalculateLightMatrices() {
 
 	Vector3 lightDir = Normalize(lights_[0].direction);
 
-	Vector3 up = { 0.0f, 1.0f, 0.0f };
+	Vector3 up = {0.0f, 1.0f, 0.0f};
 	if (fabsf(Dot(lightDir, up)) > 0.999f) {
-		up = { 0.0f, 0.0f, 1.0f };
+		up = {0.0f, 0.0f, 1.0f};
 	}
 
-	float fovY   = camera_->GetFovY();
+	float fovY = camera_->GetFovY();
 	float aspect = camera_->GetAspectRate();
 	const Matrix4x4& viewMatrix = camera_->GetViewMatrix();
 
@@ -155,12 +143,12 @@ void CascadedShadowMap::CalculateLightMatrices() {
 
 	for (uint32_t cascIdx = 0; cascIdx < kCascadeCount; ++cascIdx) {
 		float nearZ = cascadeNear;
-		float farZ  = cascades_[cascIdx].splitDepth;
-		cascadeNear = farZ;  // 次のカスケードの near
+		float farZ = cascades_[cascIdx].splitDepth;
+		cascadeNear = farZ; // 次のカスケードの near
 
 		// このカスケード用の VP 逆行列でワールド空間フラスタムコーナーを取得
 		Matrix4x4 cascadeProj = MakePerspectiveFovMatrix(fovY, aspect, nearZ, farZ);
-		Matrix4x4 invVP       = Inverse(viewMatrix * cascadeProj);
+		Matrix4x4 invVP = Inverse(viewMatrix * cascadeProj);
 
 		// NDC 8頂点 (DX12: Z=[0,1]) → ワールド空間
 		Vector3 corners[8];
@@ -171,9 +159,9 @@ void CascadedShadowMap::CalculateLightMatrices() {
 				float ny = (yi == 0) ? -1.0f : 1.0f;
 				for (int xi = 0; xi < 2; ++xi) {
 					float nx = (xi == 0) ? -1.0f : 1.0f;
-					Vector4 ndc   = { nx, ny, nz, 1.0f };
+					Vector4 ndc = {nx, ny, nz, 1.0f};
 					Vector4 world = ndc * invVP;
-					corners[idx++] = { world.x / world.w, world.y / world.w, world.z / world.w };
+					corners[idx++] = {world.x / world.w, world.y / world.w, world.z / world.w};
 				}
 			}
 		}
@@ -228,11 +216,7 @@ void CascadedShadowMap::CreateDSV() {
 		srvIndices_[i] = srvMgr->Allocate();
 		srvMgr->CreateSRVforTexture2D(srvIndices_[i], shadowMaps_[i].Get(), DXGI_FORMAT_R24_UNORM_X8_TYPELESS, 1);
 
-		dxManager_->GetCommandContext()->TransitionResource(
-			shadowMaps_[i].Get(),
-			D3D12_RESOURCE_STATE_DEPTH_WRITE,
-			D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
-		);
+		dxManager_->GetCommandContext()->TransitionResource(shadowMaps_[i].Get(), D3D12_RESOURCE_STATE_DEPTH_WRITE, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 	}
 }
 

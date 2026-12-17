@@ -14,13 +14,12 @@ public:
 	virtual void Update(Player& player, float deltaTime) = 0;
 	// ステートから出るときの処理
 	virtual void Exit(Player& player) = 0;
-	// プレイヤーからのコマンドを処理する。
+	// プレイヤーからのコマンドを処理する
 	virtual void ExecuteCommand(Player& player, const PlayerCommand& command) = 0;
 	// デバッグ用のステート名を返す
 	virtual const char* GetDebugName() const = 0;
 	/// <summary>
-	/// このステートでジャンプの入力を受け付けるか。
-	/// ExecuteCommand のジャンプの分岐と、アクションガイドの表示がこれを共有する
+	/// このステートでジャンプの入力を受け付けるか
 	/// </summary>
 	virtual bool CanJump() const { return false; }
 };

@@ -12,7 +12,7 @@ void PlayerStateJustDodge::Enter(Player& player) {
 	// ジャスト回避の直後だけ出せる攻撃（カウンター）の受付を開く
 	player.GetCombat()->OpenCounterWindow(player.GetDodgeParams().counterWindow);
 
-	player.GetAcceleration() = { 0.0f, 0.0f, 0.0f };
+	player.GetAcceleration() = {0.0f, 0.0f, 0.0f};
 }
 
 void PlayerStateJustDodge::Update(Player& player, float deltaTime) {
@@ -34,8 +34,7 @@ void PlayerStateJustDodge::Update(Player& player, float deltaTime) {
 		player.GetAcceleration().y = kGravity;
 	}
 
-	// 終了判定はスローモーションの残り時間で見る。
-	// スロー中は deltaTime 自体が縮んでいるので、ここで自前のタイマーを積むと演出が伸びる
+	// 終了判定はスローモーションの残り時間で見る
 	if (player.IsJustDodgeSlow()) return;
 
 	// 回避が残っていれば回避へ戻り、使い切っていればダッシュへ発展する

@@ -15,90 +15,84 @@
 
 namespace {
 
-// 選択はインデックスではなく名前で持つ。削除するとインデックスがずれるため
-std::string g_selectedLight;
+	// 選択はインデックスではなく名前で持つ。削除するとインデックスがずれるため
+	std::string g_selectedLight;
 
-char g_newLightName[64] = "NewLight";
-int g_newLightType = 1; // 既定はPoint
+	char g_newLightName[64] = "NewLight";
+	int g_newLightType = 1; // 既定はPoint
 
-const char* const kTypeLabels[] = { "Directional", "Point", "Spot" };
+	const char* const kTypeLabels[] = {"Directional", "Point", "Spot"};
 
-const char* TypeLabel(uint32_t type)
-{
-	return (type < IM_ARRAYSIZE(kTypeLabels)) ? kTypeLabels[type] : "?";
-}
+	const char* TypeLabel(uint32_t type) {
+		return (type < IM_ARRAYSIZE(kTypeLabels)) ? kTypeLabels[type] : "?";
+	}
 
-std::string MakeUniqueLightName(LightManager& manager, const std::string& desired)
-{
-	const std::string base = desired.empty() ? std::string("Light") : desired;
-	auto exists = [&manager](const std::string& name) {
-		for (const auto& light : manager.GetLights()) {
-			if (light && light->GetName() == name) {
-				return true;
+	std::string MakeUniqueLightName(LightManager& manager, const std::string& desired) {
+		const std::string base = desired.empty() ? std::string("Light") : desired;
+		auto exists = [&manager](const std::string& name) {
+			for (const auto& light : manager.GetLights()) {
+				if (light && light->GetName() == name) {
+					return true;
+				}
+			}
+			return false;
+			};
+
+		if (!exists(base)) {
+			return base;
+		}
+		for (int i = 1; i < 10000; ++i) {
+			std::string candidate = base + "_" + std::to_string(i);
+			if (!exists(candidate)) {
+				return candidate;
 			}
 		}
-		return false;
-		};
-
-	if (!exists(base)) {
 		return base;
 	}
-	for (int i = 1; i < 10000; ++i) {
-		std::string candidate = base + "_" + std::to_string(i);
-		if (!exists(candidate)) {
-			return candidate;
+
+	void DrawAddPopup(LightManager& manager) {
+		if (!ImGui::BeginPopup("##AddLight")) {
+			return;
 		}
+
+		ImGui::TextDisabled("ライトを追加する");
+		ImGui::Separator();
+		ImGui::SetNextItemWidth(200.0f);
+		ImGui::InputText("名前", g_newLightName, sizeof(g_newLightName));
+		ImGui::SetNextItemWidth(200.0f);
+		ImGui::Combo("種類", &g_newLightType, kTypeLabels, IM_ARRAYSIZE(kTypeLabels));
+
+		// 名前がそのまま保存先になる
+		ImGui::TextDisabled("パラメータは Light/<名前>.json に保存されます");
+
+		ImGui::Separator();
+		if (ImGui::Button("追加", ImVec2(100.0f, 0.0f))) {
+			const std::string name = MakeUniqueLightName(manager, g_newLightName);
+			std::unique_ptr<BaseLight> light;
+			switch (g_newLightType) {
+			case 0: light = std::make_unique<DirectionalLight>(name); break;
+			case 1: light = std::make_unique<PointLight>(name); break;
+			case 2: light = std::make_unique<SpotLight>(name); break;
+			default: break;
+			}
+			if (light) {
+				manager.AddLight(std::move(light));
+				g_selectedLight = name;
+				EditorMenuBar::ShowToast("%s を追加しました", name.c_str());
+			}
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("閉じる", ImVec2(100.0f, 0.0f))) {
+			ImGui::CloseCurrentPopup();
+		}
+
+		ImGui::EndPopup();
 	}
-	return base;
+
 }
 
-void DrawAddPopup(LightManager& manager)
-{
-	if (!ImGui::BeginPopup("##AddLight")) {
-		return;
-	}
-
-	ImGui::TextDisabled("ライトを追加する");
-	ImGui::Separator();
-	ImGui::SetNextItemWidth(200.0f);
-	ImGui::InputText("名前", g_newLightName, sizeof(g_newLightName));
-	ImGui::SetNextItemWidth(200.0f);
-	ImGui::Combo("種類", &g_newLightType, kTypeLabels, IM_ARRAYSIZE(kTypeLabels));
-
-	// Directional/Point/Spot はコンストラクタの中で GlobalVariables に項目を登録し、
-	// Resource/GlobalVariables/Light/<名前>.json から前回値を読む。
-	// つまり名前がそのまま保存先になる
-	ImGui::TextDisabled("パラメータは Light/<名前>.json に保存されます");
-
-	ImGui::Separator();
-	if (ImGui::Button("追加", ImVec2(100.0f, 0.0f))) {
-		const std::string name = MakeUniqueLightName(manager, g_newLightName);
-		std::unique_ptr<BaseLight> light;
-		switch (g_newLightType) {
-		case 0: light = std::make_unique<DirectionalLight>(name); break;
-		case 1: light = std::make_unique<PointLight>(name); break;
-		case 2: light = std::make_unique<SpotLight>(name); break;
-		default: break;
-		}
-		if (light) {
-			manager.AddLight(std::move(light));
-			g_selectedLight = name;
-			EditorMenuBar::ShowToast("%s を追加しました", name.c_str());
-		}
-		ImGui::CloseCurrentPopup();
-	}
-	ImGui::SameLine();
-	if (ImGui::Button("閉じる", ImVec2(100.0f, 0.0f))) {
-		ImGui::CloseCurrentPopup();
-	}
-
-	ImGui::EndPopup();
-}
-
-} // namespace
-
-void Editor::DrawLightWindow()
-{
+void Editor::DrawLightWindow() {
 	if (!EditorWindow::Begin("Light Manager", EditorWindow::Category::kLighting)) {
 		return;
 	}
@@ -126,7 +120,7 @@ void Editor::DrawLightWindow()
 		return;
 	}
 
-	// --- 一覧 ---
+	// 一覧
 	BaseLight* selected = nullptr;
 	if (ImGui::BeginChild("##lightList", ImVec2(0.0f, 130.0f), ImGuiChildFlags_Borders)) {
 		for (const auto& light : lights) {
@@ -162,7 +156,7 @@ void Editor::DrawLightWindow()
 		return;
 	}
 
-	// --- 選択中ライトの中身。UIは各ライトが持っているものをそのまま使う ---
+	// 選択中ライトの中身。UIは各ライトが持っているものをそのまま使う
 	ImGui::TextUnformatted(selected->GetName().c_str());
 	ImGui::SameLine();
 	ImGui::TextDisabled("[%s]", TypeLabel(selected->GetLightData().type));

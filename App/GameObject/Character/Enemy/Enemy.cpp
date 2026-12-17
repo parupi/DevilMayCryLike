@@ -30,9 +30,8 @@ Enemy::~Enemy() {
 	lockOnTarget_.Finalize();
 }
 
-void Enemy::RegisterStateClip(const std::string& stateName, const std::string& clipName,
-	bool loop, float impactRatio) {
-	stateClips_[stateName] = StateClip{ clipName, loop, impactRatio };
+void Enemy::RegisterStateClip(const std::string& stateName, const std::string& clipName, bool loop, float impactRatio) {
+	stateClips_[stateName] = StateClip{clipName, loop, impactRatio};
 }
 
 AnimationPlayer* Enemy::GetAnimationPlayer() {
@@ -48,16 +47,12 @@ void Enemy::BeginAttackAnimation(float weaponImpactSeconds) {
 	attackAnimRestart_ = true;
 }
 
-// 出現・死亡演出とステートから再生クリップを決める。
-// AnimationPlayer::Play は同じクリップなら何もしないので毎フレーム呼んでよい。
-// 攻撃は「武器の振りの長さ」にクリップを詰めて、体と武器がずれないようにしている。
+// 再生クリップを決める
 void Enemy::UpdateAnimation() {
 	AnimationPlayer* anim = GetAnimationPlayer();
 	if (!anim) return;
 
-	// ── 出現・死亡は専用クリップを最優先。1回流すものは演出の長さに合わせる ──
-	// ループ指定（出現専用モーションが無くて待機で代用する場合）は等速のまま。
-	// minSpeed を渡すと「遅くする側」だけ止める（尺より早く終わったクリップは最後のポーズで止まる）
+	// 出現・死亡は専用クリップを最優先
 	auto playEffectClip = [anim](const StateClip& entry, float effectSeconds, float blendTime, float minSpeed) {
 		anim->Play(entry.clip, entry.loop, blendTime);
 		const float duration = anim->GetDuration();
@@ -71,14 +66,13 @@ void Enemy::UpdateAnimation() {
 			return;
 		}
 		if ((appearanceFx_->IsDying() || appearanceFx_->IsDeathFinished()) && !deathClip_.clip.empty()) {
-			// 死亡クリップは「吹き飛び + 死亡モーション」の尺で流し切る。
-			// 残りの段階（黒いもや・ディゾルブ）は倒れたポーズのまま見せる
+			// 死亡クリップは吹き飛び + 死亡モーションの尺で流す
 			playEffectClip(deathClip_, appearanceFx_->GetDeathClipDuration(), 0.1f, kDeathClipSpeedMin);
 			return;
 		}
 	}
 
-	// ── 通常時はステート名で決める。未登録なら今のクリップを続ける ──
+	// 通常時はステート名で決める。未登録なら今のクリップを続ける
 	auto it = stateClips_.find(currentStateName_);
 	if (it == stateClips_.end()) {
 		return;
@@ -87,8 +81,7 @@ void Enemy::UpdateAnimation() {
 	anim->Play(it->second.clip, it->second.loop, 0.15f, attackAnimRestart_);
 	attackAnimRestart_ = false;
 
-	// 攻撃中だけ、体の「振り切る瞬間」が武器の振り抜きと重なるように再生速度を決める。
-	// GetDuration() は再生中クリップの長さなので必ず Play の後に取ること
+	// 攻撃中は振り切る瞬間が武器と重なるように再生速度を決める(GetDuration() は Play の後に取ること)
 	if (attackSpeedOverride_ > 0.0f) {
 		// ステート側が速度を明示している間はそちらに従う（予備動作の引き伸ばしなど）
 		anim->SetSpeed(attackSpeedOverride_);
@@ -106,8 +99,7 @@ void Enemy::ApplyModelRotation() {
 	if (!renderer) {
 		return;
 	}
-	// 行ベクトル規約なので v * M(補正) * M(リアクション) = v * M(リアクション * 補正)。
-	// 先にモデルを正面へ向けてから、被弾でよろけさせる。
+	// 向き補正の後に被弾リアクションを掛ける
 	renderer->GetWorldTransform()->GetRotation() = modelReactionRotation_ * modelRotationOffset_;
 }
 
@@ -117,19 +109,12 @@ void Enemy::ApplyModelGroundOffset() {
 	BaseCollider* collider = GetCollider(name_);
 	if (!collider) return;
 
-	// オブジェクトの原点はコライダーの中心なので、モデルをそのまま置くと
-	// 縦半分ぶん宙に浮いてしまう（影だけが地面に落ちて見える）。
-	// Player は kModelOffsetY で同じことを手で書いているが、敵はコライダーの大きさが
-	// ステージ側のデータで決まるため、ここで引き直して合わせる。
-	// 値はすべてオブジェクトのローカル単位（配置スケールは親の行列が掛ける）
+	// モデルの足元を地面に合わせる
 	float bottomLocal = 0.0f;
 	switch (collider->GetShapeType()) {
 	case CollisionShapeType::OBB: {
 		const OBBData& data = static_cast<OBBCollider*>(collider)->GetColliderData();
-		// OBBCollider::Update は offset を「回転はするが拡大しない」＝ワールド単位で足し、
-		// halfExtents だけを配置スケールで拡大する。ここはローカル単位で揃えるので offset だけスケールで割る。
-		// 割らないと、コライダーを上へずらして2倍に置いたボス（本編の BossDragon）で
-		// モデルが offset ぶん（1.92m）宙に浮いていた
+		// offset はワールド単位で足されるのでスケールで割る(割らないとボスが宙に浮く)
 		const float objScaleY = GetWorldTransform()->GetWorldScale().y;
 		const float offsetLocalY = (objScaleY > 1.0e-4f) ? (data.offset.y / objScaleY) : data.offset.y;
 		bottomLocal = offsetLocalY - data.halfExtents.y;
@@ -145,16 +130,13 @@ void Enemy::ApplyModelGroundOffset() {
 	}
 	}
 
-	// 接地中はコライダーの底が地面より kGroundSink だけ下にあるので、そのぶん持ち上げて
-	// 足の裏を地面の高さに合わせる。沈み量はワールド単位なので配置スケールで割る
+	// 沈めたぶん持ち上げる
 	const float scaleY = GetWorldTransform()->GetWorldScale().y;
 	const float sinkLocal = (scaleY > 1.0e-4f) ? (kGroundSink / scaleY) : 0.0f;
 
-	// 死亡モーションで倒れた体が地面まで届かないモデルは、倒れるのに合わせて沈める。
-	// 死亡クリップ（吹き飛び + 死亡モーション）の長さをかけて滑らかに下げ、以降はそのまま保つ
+	// 倒れた体が地面に届かないモデルは沈める
 	float deathSink = 0.0f;
-	if (deathModelSink_ > 0.0f && appearanceFx_ &&
-		(appearanceFx_->IsDying() || appearanceFx_->IsDeathFinished())) {
+	if (deathModelSink_ > 0.0f && appearanceFx_ && (appearanceFx_->IsDying() || appearanceFx_->IsDeathFinished())) {
 		const float clipSeconds = appearanceFx_->GetDeathClipDuration();
 		const float t = (clipSeconds > 0.01f) ? std::clamp(deathSinkTimer_ / clipSeconds, 0.0f, 1.0f) : 1.0f;
 		deathSink = deathModelSink_ * (t * t * (3.0f - 2.0f * t));
@@ -188,7 +170,7 @@ void Enemy::Initialize() {
 	// 敵に追従するポイントライト（被弾時にフラッシュする）
 	if (!characterLight_) {
 		characterLight_ = std::make_unique<CharacterLight>();
-		characterLight_->Initialize(name_ + "Light", Vector4{ 1.0f, 0.3f, 0.15f, 1.0f });
+		characterLight_->Initialize(name_ + "Light", Vector4{1.0f, 0.3f, 0.15f, 1.0f});
 		// 出現前に光らないよう消灯しておく（Update内で状態に応じて点灯する）
 		characterLight_->SetEnabled(false);
 	}
@@ -196,9 +178,7 @@ void Enemy::Initialize() {
 	auto it = states_.find("Air");
 	if (it != states_.end()) {
 		currentState_ = it->second.get();
-		// アニメーション選択にも使うので名前を合わせておく。
-		// 派生クラスは最後に ChangeState() で本来の初期ステートへ移るが、
-		// 忘れてもバインドポーズのまま固まらないようにここで入れておく
+		// 初期ステートを入れておく
 		currentStateName_ = "Air";
 	}
 }
@@ -216,12 +196,7 @@ void Enemy::Update(float deltaTime) {
 	if (!isActive_) {
 		SetIsDraw(false);
 		if (characterLight_) characterLight_->SetEnabled(false);
-		// 出現前でも「配置された位置」にワールド行列を作っておく。
-		// ここを飛ばすと行列が単位行列のままになり、子であるコライダーが
-		// ワールド原点に取り残される。原点に大きな当たり判定ができて
-		// プレイヤーの行動を邪魔するうえ、その押し出しで未出現の敵の座標が
-		// 毎フレーム流され、ステージを保存すると壊れた位置が焼き付く。
-		// 描画はしないのでレンダラー（スキニング）は回さず、行列だけ作る
+		// 出現前でもワールド行列を作っておく(しないとコライダーが原点に取り残される)
 		UpdateTransformOnly();
 		// 出現前は判定も切る（見えない敵に攻撃が当たる・押し返されるのを防ぐ）
 		SetCollidersActive(false);
@@ -241,8 +216,7 @@ void Enemy::Update(float deltaTime) {
 		return;
 	}
 
-	// モデルの足元を地面に合わせる。出現・死亡演出中も含めて毎フレーム掛け直す
-	// （コライダーの大きさはステージデータ側なので、エディタで変えても追従させたい）
+	// モデルの足元を地面に合わせる
 	ApplyModelGroundOffset();
 
 	// キャラクター追従ライトの更新（出現・死亡演出中も含めて追従させる）
@@ -251,14 +225,12 @@ void Enemy::Update(float deltaTime) {
 		characterLight_->Update(GetWorldTransform()->GetTranslation(), deltaTime);
 	}
 
-	// ── 死亡待ち ──
-	// HP が 0 になってもすぐには倒れず、コンボと吹き飛びが終わってから死亡演出へ移る。
-	// 移った場合はこの下の死亡演出の分岐が同じフレームから受け持つ
+	// 死亡待ち
 	if (lifeState_ == EnemyLifeState::PendingDeath) {
 		UpdatePendingDeath(deltaTime);
 	}
 
-	// ── 出現・死亡演出 ──
+	// 出現・死亡演出
 	if (appearanceFx_) {
 		appearanceFx_->Update(deltaTime);
 
@@ -270,10 +242,7 @@ void Enemy::Update(float deltaTime) {
 			return;
 		}
 		if (appearanceFx_->IsDying()) {
-			// 死亡演出中: 意思決定を止め、とどめの吹き飛びの慣性と重力だけを適用する。
-			// 演出はここから「吹き飛び → 死亡モーション → 黒いもや → ディゾルブ」と進むので、
-			// 倒れた体が地面で震えないよう接地したら落下速度を殺しておく
-			// （経過時間は ApplyModelGroundOffset の死体の沈み込みに使う）
+			// 死亡演出中は慣性と重力だけを適用する
 			deathSinkTimer_ += deltaTime;
 			if (onGround_) {
 				if (velocity_.y < 0.0f) {
@@ -310,31 +279,20 @@ void Enemy::Update(float deltaTime) {
 	// パーティクルなど自分でヒットストップを持たない系統にも時間停止を伝える
 	TimeManager::RequestGameTimeScale(hitStop_->GetTimeScale());
 
-	// 被弾フラッシュ。派生クラスの見た目更新（ボスのアーマー発光など）より後に走らせる必要があるため、
-	// 派生の Update から Enemy::Update が呼ばれるこの位置で更新する。
-	// dt（ヒットストップ適用後）で進めるので、時間が止まっている間は白いまま保持される。
+	// 被弾フラッシュ(派生クラスの見た目更新より後に走らせること)
 	if (hitFlash_) {
 		hitFlash_->Update(dt);
 	}
 
-	// ノックバックの速度を先に進める
-	// ステートより先に更新することで、被弾リアクションのステートは今フレームの値を読める。
-	// 接地は前フレームの押し出し結果（Update の最後で落とし、衝突コールバックが立て直す）
-	// ヒットストップ中は被弾した本人をその場に止める。
-	// ノックバックの時間も進めないので、吹き飛びは停止が明けてから初速のまま始まる
-	// （弱いヒットストップはタイムスケールが 0 ではないため、止めないと停止中に少しずつ滑り出していた）
+	// ノックバックの速度を先に進める(ヒットストップ中は止める)
 	const bool hitStopped = hitStop_->IsActive();
 	knockback_.SetGrounded(onGround_);
 	if (!hitStopped) {
 		knockback_.Update(dt, kGravity);
 	}
 
-	// 行動停止中は意思決定のステートを回さず、水平方向の自走も止める。
-	// 被弾リアクションと落下（IsReaction）は最後まで再生させないと、
-	// のけぞりの傾きが戻らない・空中で固まる、といった見た目の破綻になる。
-	// 死亡待ちの敵も同じ扱い（HP 0 のまま攻撃してこないように）
-	const bool holdStill = (actionSuppressed_ || lifeState_ == EnemyLifeState::PendingDeath)
-		&& currentState_ && !currentState_->IsReaction();
+	// 行動停止中は意思決定のステートを回さない(被弾リアクションと落下は最後まで再生する)
+	const bool holdStill = (actionSuppressed_ || lifeState_ == EnemyLifeState::PendingDeath) && currentState_ && !currentState_->IsReaction();
 	if (holdStill) {
 		velocity_.x = 0.0f;
 		velocity_.z = 0.0f;
@@ -357,9 +315,7 @@ void Enemy::Update(float deltaTime) {
 		return;
 	}
 
-	// 攻撃の振り始めから終わりまでは向きを固定する（EnemyAttackAim が LockFacing で止める）。
-	// ここで向き直ると、予兆が消えた後に横へ動いたプレイヤーの方へ攻撃が曲がってしまう
-	// 死亡待ちの敵はもうプレイヤーを追って振り向かない
+	// 攻撃の振り始めから終わりまでは向きを固定する
 	if (!facingLocked_ && lifeState_ != EnemyLifeState::PendingDeath) {
 		// ローカル +Z をプレイヤーと反対側へ向ける（＝前方向のローカル -Z がプレイヤーを向く）
 		TurnToward(GetWorldTransform()->GetTranslation() - player_->GetWorldTransform()->GetTranslation(), dt);
@@ -381,28 +337,26 @@ void Enemy::DrawEffect() {
 
 Vector3 Enemy::GetForward() {
 	// 敵はローカル -Z がプレイヤー側を向く（Enemy::Update の回転）
-	Vector3 forward = TransformNormal({ 0.0f, 0.0f, -1.0f }, GetWorldTransform()->GetMatWorld());
+	Vector3 forward = TransformNormal({0.0f, 0.0f, -1.0f}, GetWorldTransform()->GetMatWorld());
 	forward.y = 0.0f;
-	if (Length(forward) < 0.001f) return { 0.0f, 0.0f, 1.0f };
+	if (Length(forward) < 0.001f) return {0.0f, 0.0f, 1.0f};
 	return Normalize(forward);
 }
 
 void Enemy::LockFacing(const Vector3& forward) {
 	facingLocked_ = true;
 
-	Vector3 flat{ forward.x, 0.0f, forward.z };
+	Vector3 flat{forward.x, 0.0f, forward.z};
 	// 向きが取れないとき（真上を向いている等）は今の向きのまま止める
 	if (Length(flat) < 0.001f) return;
 
-	// Update の向き直りと同じ式。ローカル +Z を forward の反対へ向ける
-	// ＝ 前方向（ローカル -Z）が forward を向く。
-	// 固定は向き直りの速さに関係なく一瞬で揃える（予兆がその向きで出ているため）
+	// 前方向(ローカル -Z)を forward へ向ける
 	faceDir_ = Normalize(-flat);
-	GetWorldTransform()->GetRotation() = FromToRotation({ 0.0f, 0.0f, 1.0f }, faceDir_);
+	GetWorldTransform()->GetRotation() = FromToRotation({0.0f, 0.0f, 1.0f}, faceDir_);
 }
 
 void Enemy::TurnToward(const Vector3& away, float deltaTime) {
-	Vector3 target{ away.x, 0.0f, away.z };
+	Vector3 target{away.x, 0.0f, away.z};
 	// 真上・真下に居るなど向きが決まらないときは、今の向きのまま
 	if (Length(target) < 0.001f) return;
 	target = Normalize(target);
@@ -418,11 +372,11 @@ void Enemy::TurnToward(const Vector3& away, float deltaTime) {
 		if (delta < -kPi) delta += 2.0f * kPi;
 		const float maxStep = turnSpeed * (kPi / 180.0f) * deltaTime;
 		const float yaw = currentYaw + std::clamp(delta, -maxStep, maxStep);
-		target = { std::sin(yaw), 0.0f, std::cos(yaw) };
+		target = {std::sin(yaw), 0.0f, std::cos(yaw)};
 	}
 
 	faceDir_ = target;
-	GetWorldTransform()->GetRotation() = FromToRotation({ 0.0f, 0.0f, 1.0f }, target);
+	GetWorldTransform()->GetRotation() = FromToRotation({0.0f, 0.0f, 1.0f}, target);
 }
 
 Vector3 Enemy::GetFootPosition() {
@@ -494,7 +448,7 @@ void Enemy::ClampToMovementBounds() {
 	Vector3 inwardNormal{};
 	if (!movementBounds_.ClampPosition(pos, inwardNormal)) return;
 
-	// 壁の外を向いている速度成分を取り除く。
+	// 壁の外を向いている速度成分を取り除く
 	// （残すとノックバックの慣性で壁に押し付けられ続けてしまう）
 	const float outwardSpeed = Dot(velocity_, inwardNormal);
 	if (outwardSpeed < 0.0f) {
@@ -587,17 +541,12 @@ void Enemy::ResolveGroundCollision(BaseCollider* other) {
 	if (result.normal.y > 0.5f) {
 		GetWorldTransform()->GetTranslation().y -= kGroundSink;
 
-		// 地面に載っている間は下向きの速度を残さない。
-		// 残すと「毎フレーム沈み込む → 押し出される」を繰り返して上下にがくつく。
-		// 特に吹き飛ばしの着地後が目立つ（KnockBack が落下速度を書き込んだまま
-		// 意思決定ステートへ戻り、そちらは velocity_.y を触らないため残り続ける）。
-		// 上向きの速度は消さない（打ち上げた瞬間はまだ地面と重なっているので、
-		// ここで消すと飛び上がれなくなる）
+		// 地面に載っている間は下向きの速度を残さない(残すと上下にがくつく)
 		if (velocity_.y < 0.0f) {
 			velocity_.y = 0.0f;
 		}
 
-		// ノックバックで浮いていたなら、ここが着地。
+		// ノックバックで浮いていたなら、ここが着地
 		if (knockback_.IsAirborne() && knockback_.GetVelocity().y <= 0.0f) {
 			knockback_.OnLand();
 		}
@@ -606,11 +555,7 @@ void Enemy::ResolveGroundCollision(BaseCollider* other) {
 		onGround_ = true;
 	}
 
-	// 押し出した結果を自分のコライダーへ反映する。
-	// CollisionManager は判定を回す前に一度だけコライダーを更新するので、これが無いと
-	// 同じフレームの2枚目以降の床が「まだ深くめり込んでいる」古い位置で計算され、
-	// 押し出しが二重に効いて地面から浮く → 落ちる → また浮く、を繰り返す。
-	// （床が複数のコライダーに分かれている場所へ吹き飛ばすとこれが起きる）
+	// 押し出した結果を自分のコライダーへ反映する(しないと押し出しが二重に効く)
 	UpdateTransformOnly();
 	enemyCollider->Update();
 }
@@ -644,8 +589,7 @@ void Enemy::OnDeath() {
 		}
 	}
 
-	// 死亡音。killScored_ と同じくここを複数回通るので、1回目だけ鳴らす
-	// （このブロックの直前で killScored_ が立っているので、それを目印にはできない）
+	// 死亡音は1回目だけ鳴らす
 	if (!deathSoundPlayed_) {
 		deathSoundPlayed_ = true;
 		if (const char* se = GetDeathSound(); se && *se) {
@@ -656,15 +600,12 @@ void Enemy::OnDeath() {
 	// 死亡演出中の動きは velocity_ 側で受け持つので、ノックバックの速度は捨てる
 	knockback_.Stop();
 
-	// 倒れた体はもう戦闘の相手ではないので、当たり判定のカテゴリを外す。
-	// （判定自体は残す＝地面との接地判定に要る。Enemy 側は相手のカテゴリしか見ないので支障はない）
-	// これを外さないと、演出中の死体にプレイヤーが押される・死体を斬ってスコアが入る、が起きる
+	// 倒れた体の当たり判定のカテゴリを外す
 	for (BaseCollider* collider : GetColliders()) {
 		if (collider) collider->category_ = CollisionCategory::None;
 	}
 
-	// 死亡演出（吹き飛び → 死亡モーション → 黒いもや → ディゾルブ）を開始する。
-	// 演出終了後に Enemy::Update 側で isAlive_ が false になる。
+	// 死亡演出を開始する
 	if (appearanceFx_) {
 		if (!appearanceFx_->IsDying() && !appearanceFx_->IsDeathFinished()) {
 			appearanceFx_->StartDeath();
@@ -692,10 +633,7 @@ void Enemy::ApplyKnockback(const DamageInfo& info, bool causesReaction) {
 		knockback_.Begin(info.knockback, info.direction, velocity_);
 	}
 
-	// 浮かせる攻撃を受けたら、その場で接地を解除して本体も少し持ち上げる。
-	// ここで浮かせておかないと、押し出し（ResolveGroundCollision）が同じフレームに
-	// 接地を立て直して「もう着地した」と判断され、初速が消える。
-	// のけぞりは地上では浮かないので対象外（持ち上げると当たるたびに小さく跳ねる）
+	// 浮かせる攻撃を受けたら接地を解除して少し持ち上げる(しないと初速が消える)
 	if (info.knockback.type != ReactionType::HitStun && info.knockback.verticalPower > 0.0f) {
 		GetWorldTransform()->GetTranslation().y += kGroundSink;
 		onGround_ = false;
@@ -706,28 +644,25 @@ void Enemy::ApplyKnockback(const DamageInfo& info, bool causesReaction) {
 		return;
 	}
 
-	// 意思決定のステートを止めて被弾リアクションへ。
-	// すでにリアクション中なら入れ直さない（入れ直すと傾き・回転が毎ヒットで巻き戻る）
+	// 被弾リアクションへ(リアクション中なら入れ直さない)
 	if (currentStateName_ != EnemyStateName::KnockBack && HasState(EnemyStateName::KnockBack)) {
 		ChangeState(EnemyStateName::KnockBack);
 	}
 }
 
 void Enemy::ApplyDeathLaunch(const Vector3& direction, const KnockbackData& knockback) {
-	// とどめの吹き飛びは死亡演出（ステート更新が止まる）の中で動かすので、
-	// ノックバックの部品ではなく velocity_ へ直接書く
+	// とどめの吹き飛びは velocity_ へ直接書く
 	knockback_.Stop();
 
 	// 水平方向は攻撃の向きに従う。真上・真下成分は落として斜めに飛びすぎないようにする
-	Vector3 horizontalDir{ direction.x, 0.0f, direction.z };
+	Vector3 horizontalDir{direction.x, 0.0f, direction.z};
 	if (Length(horizontalDir) > 0.001f) {
 		horizontalDir = Normalize(horizontalDir);
 	} else {
 		horizontalDir = {};
 	}
 
-	// 空中コンボのように吹き飛ばしが 0 の攻撃でとどめを刺しても、
-	// 「倒した」ことが分かるように最低限の初速は出す
+	// 最低限の初速は出す
 	const float horizontalSpeed = (std::max)(knockback.power, kDeathLaunchMinSpeed);
 	const float verticalSpeed = (std::max)(knockback.verticalPower, kDeathLaunchMinUpSpeed);
 
@@ -791,9 +726,7 @@ void Enemy::UpdatePendingDeath(float deltaTime) {
 		return;
 	}
 
-	// ── 死亡演出へ移る ──
-	// とどめの一撃でまだ吹き飛んでいなければ、ここで少し飛ばす（死亡演出の「吹き飛び」段階）。
-	// 吹き飛んで着地した後なら、残っている勢いのまま倒れる（もう一度跳ねると不自然なため）
+	// 死亡演出へ移る
 	const Vector3 carriedVelocity = velocity_ + knockback_.GetVelocity();
 	OnDeath();
 	if (deathLaunchNeeded_) {

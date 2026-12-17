@@ -14,8 +14,7 @@ class DirectXManager;
 class PSOManager;
 
 // スプライト共通部
-class SpriteManager
-{
+class SpriteManager {
 private:
 	SpriteManager() = default;
 	SpriteManager(const SpriteManager&) = delete;
@@ -30,13 +29,9 @@ public:
 	void DrawSet(BlendMode blendMode = BlendMode::kNormal, bool toBackBuffer = false);
 	// シーンと一緒に描くレイヤー（Background / Game）を描画する。ポストエフェクトがかかる
 	void DrawSceneLayers();
-	// UIレイヤー（UI / Persistent / Debug）をバックバッファへ直接描画する。
-	// ポストエフェクトの後に呼ぶこと（RenderPipeline::Execute）
+	// UIレイヤーをバックバッファへ直接描画する(ポストエフェクトの後に呼ぶこと)
 	void DrawUILayers();
-	// HUD（UIレイヤー）の表示を一括で切り替える。
-	// フェードなどの Persistent レイヤーは隠さない。シーン切り替え時に表示へ戻る。
-	// 注意: メニュー類も同じ UI レイヤーにいるので、演出中に隠すと選択肢まで消える
-	// （死亡演出は各HUDを個別にフェードさせている）
+	// HUDの表示を一括で切り替える(メニューも同じレイヤーなので一緒に消える)
 	void SetUILayerVisible(bool visible) { isUILayerVisible_ = visible; }
 	bool IsUILayerVisible() const { return isUILayerVisible_; }
 	// 終了
@@ -44,14 +39,11 @@ public:
 	// スプライトの生成
 	Sprite* CreateSprite(SpriteLayer layer, const std::string& spriteName, const std::string& textureFilePath);
 	// GIF アニメーションスプライトの生成
-	// gifFilePath: "Resource/Images/" からの相対パス (例: "UI/animation.gif")
 	AnimatedSprite* CreateAnimatedSprite(SpriteLayer layer, const std::string& name, const std::string& gifFilePath);
 	/// <summary>
-	/// 文字列の生成。スプライトと同じレイヤーに並び、同じ流儀で自動描画される。
-	///
-	/// 表示の更新は持ち主が毎フレーム TextLabel::Update() を呼ぶこと（スプライトと同じ）
+	/// 文字列の生成(持ち主が毎フレーム Update() を呼ぶこと)
 	/// </summary>
-	/// <param name="fontName">空なら FontManager の既定フォントを使う</param>
+	/// <param name="fontName">空なら既定フォント</param>
 	TextLabel* CreateTextLabel(SpriteLayer layer, const std::string& name, const std::string& fontName = "");
 	// レイヤーの切り替え
 	void ChangeLayer(Sprite* sprite, SpriteLayer newLayer);
@@ -72,11 +64,7 @@ private:
 	std::vector<std::unique_ptr<AnimatedSprite>> animatedSprites_;
 
 	/// <summary>
-	/// レイヤー内の描画順。スプライトと文字を作った順のまま混ぜて並べる。
-	///
-	/// スプライトを先にまとめて描いてしまうと、あとから作った暗幕（スプライト）で
-	/// 先に作った文字を覆えなくなる。確認ダイアログのように「上に被せる」ものが作れなくなるので、
-	/// 生成順をそのまま描画順にしている
+	/// レイヤー内の描画順(生成順のまま)
 	/// </summary>
 	struct LayerEntry {
 		Sprite* sprite = nullptr;

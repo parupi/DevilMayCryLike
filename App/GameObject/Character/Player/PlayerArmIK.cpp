@@ -79,8 +79,7 @@ void PlayerArmIK::Update(bool wantIK, const Vector3& holdPositionLocal, const Qu
 		return;
 	}
 
-	// プレイヤーのローカル空間 → スケルトン（モデル）空間。
-	// モデルはレンダラー側で 0.38 倍・足元へずらして置かれているので、この変換は必須
+	// プレイヤーのローカル空間からスケルトン空間へ変換する(モデルは縮小して置かれているので必須)
 	Matrix4x4 toModel{};
 	if (!space_.GetModelSpaceMatrix(toModel)) {
 		request.active = false;
@@ -98,10 +97,9 @@ void PlayerArmIK::Update(bool wantIK, const Vector3& holdPositionLocal, const Qu
 	request.chain.weight = weight_;
 	request.chain.maxAngleDegrees = maxAngleDegrees_;
 
-	// 手首を剣の向きへ合わせる。
+	// 手首を剣の向きへ合わせる
 	// レンダラーに回転が入っていてもいいように、その逆回転を掛けてモデル空間へ移す
-	const Quaternion rendererRotation = renderer_->GetWorldTransform()
-		? renderer_->GetWorldTransform()->GetRotation() : Identity();
+	const Quaternion rendererRotation = renderer_->GetWorldTransform() ? renderer_->GetWorldTransform()->GetRotation() : Identity();
 	request.alignJoint = effectorJoint_;
 	request.alignRotation = Inverse(rendererRotation) * holdRotationLocal;
 	request.alignWeight = wristWeight_ * weight_;
@@ -185,13 +183,12 @@ void PlayerArmIK::DrawDebug(const WorldTransform* playerTransform) const {
 	const Vector3 targetWorld = Transform(lastTargetLocal_, playerWorld);
 
 	PrimitiveLineDrawer& lines = PrimitiveLineDrawer::GetInstance();
-	lines.DrawWireSphere(targetWorld, 0.08f, { 1.0f, 0.85f, 0.2f, 1.0f }, 12);
+	lines.DrawWireSphere(targetWorld, 0.08f, {1.0f, 0.85f, 0.2f, 1.0f}, 12);
 
 	// 腕のチェーン。ボーンはモデル空間なので、レンダラーのローカル行列を通してからワールドへ
 	WorldTransform* rendererTransform = renderer_->GetWorldTransform();
 	if (!rendererTransform) return;
-	const Matrix4x4 rendererLocal = MakeAffineMatrix(
-		rendererTransform->GetScale(), rendererTransform->GetRotation(), rendererTransform->GetTranslation());
+	const Matrix4x4 rendererLocal = MakeAffineMatrix(rendererTransform->GetScale(), rendererTransform->GetRotation(), rendererTransform->GetTranslation());
 	const Matrix4x4 modelToWorld = rendererLocal * playerWorld;
 
 	const Skeleton* skeleton = instance->GetSkeleton();
@@ -201,9 +198,9 @@ void PlayerArmIK::DrawDebug(const WorldTransform* playerTransform) const {
 		const Joint* a = skeleton->FindJoint(names[i]);
 		const Joint* b = skeleton->FindJoint(names[i + 1]);
 		if (!a || !b) continue;
-		const Vector3 pa = Transform(Vector3{ a->skeletonSpaceMatrix.m[3][0], a->skeletonSpaceMatrix.m[3][1], a->skeletonSpaceMatrix.m[3][2] }, modelToWorld);
-		const Vector3 pb = Transform(Vector3{ b->skeletonSpaceMatrix.m[3][0], b->skeletonSpaceMatrix.m[3][1], b->skeletonSpaceMatrix.m[3][2] }, modelToWorld);
-		lines.DrawLine(pa, pb, { 0.3f, 1.0f, 0.5f, 1.0f });
+		const Vector3 pa = Transform(Vector3{a->skeletonSpaceMatrix.m[3][0], a->skeletonSpaceMatrix.m[3][1], a->skeletonSpaceMatrix.m[3][2]}, modelToWorld);
+		const Vector3 pb = Transform(Vector3{b->skeletonSpaceMatrix.m[3][0], b->skeletonSpaceMatrix.m[3][1], b->skeletonSpaceMatrix.m[3][2]}, modelToWorld);
+		lines.DrawLine(pa, pb, {0.3f, 1.0f, 0.5f, 1.0f});
 	}
 }
 

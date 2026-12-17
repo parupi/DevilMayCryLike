@@ -6,13 +6,9 @@ class DirectXManager;
 class SrvManager;
 
 /// <summary>
-/// スキニングの「入力側」GPUリソース。メッシュ1つにつき1個で、全インスタンスが共有する。
-///
-/// 入力頂点もインフルエンスもアニメーションで変化しないので、生成時に1回書けば以後触らない。
-/// （以前は毎フレーム入力頂点を丸ごとUploadバッファへコピーし直していた）
+/// スキニングの入力側GPUリソース
 /// </summary>
-class SkinningResource
-{
+class SkinningResource {
 public:
 	~SkinningResource();
 
@@ -29,9 +25,7 @@ public:
 	D3D12_GPU_DESCRIPTOR_HANDLE GetInfluenceSRV() const { return influenceSRV_; }
 
 private:
-	void CreateInfluence(const SkinnedMeshData& meshData,
-		const std::map<std::string, JointWeightData>& skinClusterData,
-		const SkeletonData& bindSkeleton);
+	void CreateInfluence(const SkinnedMeshData& meshData, const std::map<std::string, JointWeightData>& skinClusterData, const SkeletonData& bindSkeleton);
 	void CreateInputVertex(const SkinnedMeshData& meshData);
 
 private:

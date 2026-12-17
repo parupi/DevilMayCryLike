@@ -16,34 +16,29 @@ namespace {
 	const std::string kEmptyName;
 }
 
-// F5 / F9 / F10 はエディタ（一時停止・デバッグカメラ・コマ送り）、F11 は全画面が使っている。
-// こちらは DirectInput で直接キーを読んでいてエディタとは別経路なので、
-// 同じキーを使うと Debug ビルドで両方が同時に動いてしまう。空いているものだけを選ぶこと
+// F5 / F9 / F10 / F11 はエディタが使っているので、空いているキーだけを選ぶこと
 const TrainingController::KeyHint TrainingController::kKeyHints[] = {
 	// 設定メニューは一覧の先頭に置く。パッドだけで遊ぶときの唯一の入り口なので
-	{ "TAB/BACK", "MENU" },
-	{ "F1", "RESPAWN" },
-	{ "F2", "NEXT ENEMY" },
-	{ "F3", "PLAYER INVINCIBLE" },
-	{ "F4", "ENEMY INVINCIBLE" },
-	{ "F6", "ENEMY BEHAVIOR" },
-	{ "F7", "RESET" },
-	{ "F8", "HIDE HUD" },
+	{"TAB/BACK", "MENU"},
+	{"F1", "RESPAWN"},
+	{"F2", "NEXT ENEMY"},
+	{"F3", "PLAYER INVINCIBLE"},
+	{"F4", "ENEMY INVINCIBLE"},
+	{"F6", "ENEMY BEHAVIOR"},
+	{"F7", "RESET"},
+	{"F8", "HIDE HUD"},
 };
-const int32_t TrainingController::kKeyHintCount =
-	static_cast<int32_t>(sizeof(kKeyHints) / sizeof(kKeyHints[0]));
+const int32_t TrainingController::kKeyHintCount = static_cast<int32_t>(sizeof(kKeyHints) / sizeof(kKeyHints[0]));
 
 TrainingController* TrainingController::current_ = nullptr;
 
-TrainingController::~TrainingController()
-{
+TrainingController::~TrainingController() {
 	if (current_ == this) {
 		current_ = nullptr;
 	}
 }
 
-void TrainingController::Initialize(Player* player, LockOnSystem* lockOn)
-{
+void TrainingController::Initialize(Player* player, LockOnSystem* lockOn) {
 	current_ = this;
 
 	player_ = player;
@@ -69,8 +64,7 @@ void TrainingController::Initialize(Player* player, LockOnSystem* lockOn)
 	spawnDelayFrames_ = 2;
 }
 
-void TrainingController::Update(bool acceptInput)
-{
+void TrainingController::Update(bool acceptInput) {
 	if (acceptInput) {
 		HandleInput();
 	}
@@ -91,8 +85,7 @@ void TrainingController::Update(bool acceptInput)
 		return;
 	}
 
-	// 相手が居ない（撃破された・演出が終わって消えた）。
-	// ヒットストップの影響を受けないよう、待ち時間は素のデルタタイムで測る
+	// 相手が居ない
 	if (!autoRespawn_) {
 		return;
 	}
@@ -103,14 +96,11 @@ void TrainingController::Update(bool acceptInput)
 	}
 }
 
-void TrainingController::HandleInput()
-{
+void TrainingController::HandleInput() {
 	Input& input = Input::GetInstance();
 
-	// 設定メニュー。パッドで空いているのは BACK だけなので、そこを入り口にする
-	// （F1〜F8 が押せない環境では、これがすべての設定へ辿り着く唯一の道になる）
-	if (input.TriggerKey(DIK_TAB)
-		|| (input.IsConnected() && input.TriggerButton(PadNumber::ButtonBack))) {
+	// 設定メニュー
+	if (input.TriggerKey(DIK_TAB) || (input.IsConnected() && input.TriggerButton(PadNumber::ButtonBack))) {
 		RequestMenu();
 	}
 
@@ -123,23 +113,20 @@ void TrainingController::HandleInput()
 	if (input.TriggerKey(DIK_F8)) hudVisible_ = !hudVisible_;
 }
 
-bool TrainingController::ConsumeMenuRequest()
-{
+bool TrainingController::ConsumeMenuRequest() {
 	if (!menuRequested_) return false;
 	menuRequested_ = false;
 	return true;
 }
 
-void TrainingController::RequestRespawn()
-{
+void TrainingController::RequestRespawn() {
 	RemoveCurrentEnemy();
 	autoRespawnTimer_ = 0.0f;
 	// 最初の1体と違い、このときは地面のコライダーが更新済みなので待たなくてよい
 	SpawnEnemy();
 }
 
-void TrainingController::SelectEnemy(int32_t index)
-{
+void TrainingController::SelectEnemy(int32_t index) {
 	const int32_t count = static_cast<int32_t>(EnemyCatalog::GetEntries().size());
 	if (count <= 0) return;
 	if (index < 0 || index >= count) return;
@@ -149,43 +136,38 @@ void TrainingController::SelectEnemy(int32_t index)
 	RequestRespawn();
 }
 
-void TrainingController::SelectNextEnemy()
-{
+void TrainingController::SelectNextEnemy() {
 	const int32_t count = static_cast<int32_t>(EnemyCatalog::GetEntries().size());
 	if (count <= 0) return;
 	SelectEnemy((enemyIndex_ + 1) % count);
 }
 
-void TrainingController::ResetAll()
-{
+void TrainingController::ResetAll() {
 	if (player_) {
 		player_->GetWorldTransform()->GetTranslation() = playerStartPos_;
 		player_->GetWorldTransform()->GetRotation() = playerStartRot_;
-		player_->GetVelocity() = { 0.0f, 0.0f, 0.0f };
-		player_->GetAcceleration() = { 0.0f, 0.0f, 0.0f };
+		player_->GetVelocity() = {0.0f, 0.0f, 0.0f};
+		player_->GetAcceleration() = {0.0f, 0.0f, 0.0f};
 		player_->SetHp(player_->GetMaxHp());
 	}
 	RequestRespawn();
 }
 
-void TrainingController::SetPlayerInvincible(bool invincible)
-{
+void TrainingController::SetPlayerInvincible(bool invincible) {
 	playerInvincible_ = invincible;
 	if (player_) {
 		player_->SetInvincible(invincible);
 	}
 }
 
-void TrainingController::SetEnemyInvincible(bool invincible)
-{
+void TrainingController::SetEnemyInvincible(bool invincible) {
 	enemyInvincible_ = invincible;
 	if (Enemy* enemy = GetEnemy()) {
 		ApplySettings(enemy);
 	}
 }
 
-void TrainingController::SetBehavior(TrainingBehavior behavior)
-{
+void TrainingController::SetBehavior(TrainingBehavior behavior) {
 	behavior_ = behavior;
 
 	Enemy* enemy = GetEnemy();
@@ -193,28 +175,24 @@ void TrainingController::SetBehavior(TrainingBehavior behavior)
 
 	ApplySettings(enemy);
 
-	// 棒立ちに切り替えた瞬間に攻撃モーションの途中だと、ステートが更新されないまま
-	// 判定が出しっぱなしで固まる。Idle へ移して Exit() を通し、攻撃を畳ませる
+	// 攻撃モーションの途中で固まらないよう Idle へ移す
 	if (behavior_ == TrainingBehavior::Hold && enemy->IsAlive()) {
 		enemy->ChangeState(EnemyStateName::Idle);
 	}
 }
 
-void TrainingController::CycleBehavior()
-{
+void TrainingController::CycleBehavior() {
 	const int32_t next = (static_cast<int32_t>(behavior_) + 1)
 		% static_cast<int32_t>(TrainingBehavior::Count);
 	SetBehavior(static_cast<TrainingBehavior>(next));
 }
 
-Enemy* TrainingController::GetEnemy() const
-{
+Enemy* TrainingController::GetEnemy() const {
 	if (enemyName_.empty()) return nullptr;
 	return dynamic_cast<Enemy*>(Object3dManager::GetInstance().FindObject(enemyName_));
 }
 
-const std::string& TrainingController::GetEnemyDisplayName() const
-{
+const std::string& TrainingController::GetEnemyDisplayName() const {
 	const std::vector<EnemyCatalogEntry>& entries = EnemyCatalog::GetEntries();
 	if (enemyIndex_ < 0 || enemyIndex_ >= static_cast<int32_t>(entries.size())) {
 		return kEmptyName;
@@ -222,28 +200,25 @@ const std::string& TrainingController::GetEnemyDisplayName() const
 	return entries[enemyIndex_].displayName;
 }
 
-const char* TrainingController::BehaviorLabel(TrainingBehavior behavior)
-{
+const char* TrainingController::BehaviorLabel(TrainingBehavior behavior) {
 	switch (behavior) {
-	case TrainingBehavior::Hold:     return "HOLD";
+	case TrainingBehavior::Hold: return "HOLD";
 	case TrainingBehavior::MoveOnly: return "MOVE ONLY";
-	case TrainingBehavior::Full:     return "FULL";
-	default:                         return "?";
+	case TrainingBehavior::Full: return "FULL";
+	default: return "?";
 	}
 }
 
-void TrainingController::SpawnEnemy()
-{
+void TrainingController::SpawnEnemy() {
 	const std::vector<EnemyCatalogEntry>& entries = EnemyCatalog::GetEntries();
 	if (enemyIndex_ < 0 || enemyIndex_ >= static_cast<int32_t>(entries.size())) return;
 	if (!player_) return;
 
 	const EnemyCatalogEntry& entry = entries[enemyIndex_];
 
-	// プレイヤーの正面へ置く。プレイヤーの前方向はローカル +Z（敵とは逆なので注意）。
-	// 高さは Enemy::Spawn() の中の接地処理が合わせるので大まかでよい
+	// プレイヤーの正面へ置く(プレイヤーの前方向はローカル +Z)
 	WorldTransform* playerTransform = player_->GetWorldTransform();
-	const Vector3 forward = RotateVector({ 0.0f, 0.0f, 1.0f }, playerTransform->GetRotation());
+	const Vector3 forward = RotateVector({0.0f, 0.0f, 1.0f}, playerTransform->GetRotation());
 	const Vector3 spawnPos = playerTransform->GetTranslation() + forward * entry.spawnDistance;
 
 	// 前の相手がまだ消えきっていないことがあるので名前は毎回変える
@@ -260,23 +235,19 @@ void TrainingController::SpawnEnemy()
 	enemy->Spawn();
 }
 
-void TrainingController::RemoveCurrentEnemy()
-{
+void TrainingController::RemoveCurrentEnemy() {
 	Enemy* enemy = GetEnemy();
-	// 名前は先に手放す。死亡演出の間も FindObject では見つかるので、
-	// 残したままだと「もう居ない相手」を今の相手として扱ってしまう
+	// 名前は先に手放す
 	enemyName_.clear();
 
 	if (!enemy || !enemy->IsAlive()) return;
 
-	// 死亡演出に乗せて消す。武器・ヒットボックスの後始末は
-	// 各クラスの OnDeathEffectFinished が持っているので、この経路を通すのが確実
+	// 死亡演出に乗せて消す
 	enemy->SetDeathSuppressed(false);
 	enemy->OnDeath();
 }
 
-void TrainingController::ApplySettings(Enemy* enemy)
-{
+void TrainingController::ApplySettings(Enemy* enemy) {
 	if (!enemy) return;
 
 	enemy->SetDeathSuppressed(enemyInvincible_);

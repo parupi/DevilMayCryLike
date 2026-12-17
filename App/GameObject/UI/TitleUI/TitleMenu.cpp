@@ -12,32 +12,27 @@
 namespace {
 	constexpr float kCenterX = 640.0f;
 
-	// 目標値へ一定の速さで寄せる（0～1のアルファ用）。
-	// Windows.h の min / max マクロと衝突するので、括弧で囲って呼ぶ
+	// 目標値へ一定の速さで寄せる(min / max マクロと衝突するので括弧で囲って呼ぶ)
 	float MoveToward(float current, float target, float step) {
 		if (current < target) return (std::min)(current + step, target);
 		return (std::max)(current - step, target);
 	}
 }
 
-void TitleMenu::LoadTextures()
-{
+void TitleMenu::LoadTextures() {
 	// 文字はフォントから描くので、ここで要るのは下敷きに使う絵だけ
 	TextureManager::GetInstance().LoadTexture("white.png");
 	TextureManager::GetInstance().LoadTexture("circle.png");
 	TextureManager::GetInstance().LoadTexture("SelectArrow.png");
 }
 
-void TitleMenu::Initialize()
-{
-	itemList_.Initialize("titleMenu", SpriteLayer::UI,
-		{ "GAME START", "TRAINING", "CONTROLS", "OPTION", "QUIT" },
-		{ kCenterX, kItemStartY }, kItemSpacing, kItemFontSize);
+void TitleMenu::Initialize() {
+	itemList_.Initialize("titleMenu", SpriteLayer::UI, {"GAME START", "TRAINING", "CONTROLS", "OPTION", "QUIT"}, {kCenterX, kItemStartY}, kItemSpacing, kItemFontSize);
 
 	hint_ = SpriteManager::GetInstance().CreateTextLabel(SpriteLayer::UI, "titleMenuHint");
 	hint_->SetFontSize(22.0f);
 	hint_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	hint_->SetPosition({ kCenterX, 664.0f });
+	hint_->SetPosition({kCenterX, 664.0f});
 	hint_->SetShadow(true);
 
 	controlsPanel_ = std::make_unique<ControlsPanel>();
@@ -54,8 +49,7 @@ void TitleMenu::Initialize()
 	confirmDialog_.Update(navigator_);
 }
 
-void TitleMenu::Open()
-{
+void TitleMenu::Open() {
 	if (phase_ != Phase::Hidden) return;
 
 	phase_ = Phase::Root;
@@ -63,8 +57,7 @@ void TitleMenu::Open()
 	result_ = Result::None;
 }
 
-void TitleMenu::Close()
-{
+void TitleMenu::Close() {
 	if (phase_ == Phase::Hidden) return;
 
 	controlsPanel_->Close();
@@ -73,8 +66,7 @@ void TitleMenu::Close()
 	phase_ = Phase::Closing;
 }
 
-void TitleMenu::Update()
-{
+void TitleMenu::Update() {
 	navigator_.Update();
 
 	switch (phase_) {
@@ -123,9 +115,8 @@ void TitleMenu::Update()
 	}
 }
 
-void TitleMenu::UpdateRoot()
-{
-	// 出きるまでは操作を受けない。
+void TitleMenu::UpdateRoot() {
+	// 出きるまでは操作を受けない
 	// 子パネルから戻った直後の入力を拾ってしまわないための間でもある
 	if (rootAlpha_ < 1.0f) return;
 
@@ -136,8 +127,7 @@ void TitleMenu::UpdateRoot()
 	}
 }
 
-void TitleMenu::Decide()
-{
+void TitleMenu::Decide() {
 	switch (static_cast<Item>(itemList_.GetSelectedIndex())) {
 	case Item::GameStart:
 		SoundManager::GetInstance().PlaySE(GameSound::kUIConfirm, 0.6f);
@@ -170,13 +160,11 @@ void TitleMenu::Decide()
 	}
 }
 
-void TitleMenu::RefreshRoot()
-{
+void TitleMenu::RefreshRoot() {
 	const float deltaTime = DeltaTime::GetUnscaledDeltaTime();
 	const float step = (kFadeTime > 0.0f) ? (deltaTime / kFadeTime) : 1.0f;
 
-	// 子パネルや確認ダイアログを開いている間は一覧を引っ込める。
-	// 残したままだと、確認の文言と項目が重なって読みにくい
+	// 子パネルや確認ダイアログを開いている間は一覧を引っ込める
 	const bool showRoot = (phase_ == Phase::Root);
 	rootAlpha_ = MoveToward(rootAlpha_, showRoot ? 1.0f : 0.0f, step);
 
@@ -184,7 +172,7 @@ void TitleMenu::RefreshRoot()
 
 	const bool usePad = Input::GetInstance().IsConnected();
 	hint_->SetText(usePad ? "A : DECIDE     B : BACK" : "SPACE : DECIDE     ESC : BACK");
-	hint_->SetColor({ 1.0f, 1.0f, 1.0f, rootAlpha_ * 0.8f });
+	hint_->SetColor({1.0f, 1.0f, 1.0f, rootAlpha_ * 0.8f});
 	hint_->GetRenderState().isVisible = rootAlpha_ > 0.0f;
 	hint_->Update();
 }

@@ -20,8 +20,7 @@
 class Object3d;
 class ModelRenderer;
 
-class Model : public BaseModel
-{
+class Model : public BaseModel {
 public: // メンバ関数
 	Model() = default;
 	~Model();
@@ -38,13 +37,12 @@ public: // メンバ関数
 	void DrawGBuffer() override;
 
 	void DrawShadow() override;
-	// 同じモデルを instanceCount 個まとめて描く（StaticInstanceBatcher）。
-	// 行列はルートで渡したインスタンスのバッファから読むので、ここではマテリアルとメッシュだけを積む
+	// 同じモデルを instanceCount 個まとめて描く
 	void DrawGBufferInstanced(uint32_t instanceCount);
 	void DrawShadowInstanced(uint32_t instanceCount);
 
 	std::vector<Material*> GetMaterials() override;
-	// 
+	//
 	void Bind();
 
 #ifdef _DEBUG

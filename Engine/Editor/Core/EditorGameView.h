@@ -10,29 +10,17 @@
 class DirectXManager;
 
 /// <summary>
-/// エディタ用のゲームビュー。
-///
-/// ゲーム最終画を（バックバッファではなく）このクラスが持つオフスクリーンRTへ描き、
-/// ImGui::Image でウィンドウの中に表示する。RTも表示サイズも kWidth x kHeight 固定で、
-/// 拡縮は一切しない（1ドット=1ピクセル）。ウィンドウを小さくした場合はスクロールになる。
-///
-/// 使い方（1フレーム）:
-///   Begin()      … RTへ切り替えてクリア
-///   （ゲームの最終合成・UI・トランジションを描く）
-///   End()        … SRVへ戻す
-///   DrawWindow() … ImGuiのフレーム内で呼ぶ（Begin/Endより前のフレーム位置でよい）
+/// エディタ用のゲームビュー
 /// </summary>
-class EditorGameView
-{
+class EditorGameView {
 public:
 	// ゲーム画面の描画解像度（＝表示サイズ）。エンジン側の設定をそのまま使う
 	static constexpr uint32_t kWidth = WindowManager::kGameWidth;
 	static constexpr uint32_t kHeight = WindowManager::kGameHeight;
 
 	/// <param name="srvCpu">ImGuiのSRVヒープから確保済みのCPUハンドル</param>
-	/// <param name="srvGpu">同じディスクリプタのGPUハンドル（ImTextureIDになる）</param>
-	void Initialize(DirectXManager* dxManager,
-		D3D12_CPU_DESCRIPTOR_HANDLE srvCpu, D3D12_GPU_DESCRIPTOR_HANDLE srvGpu);
+	/// <param name="srvGpu">同じディスクリプタのGPUハンドル</param>
+	void Initialize(DirectXManager* dxManager, D3D12_CPU_DESCRIPTOR_HANDLE srvCpu, D3D12_GPU_DESCRIPTOR_HANDLE srvGpu);
 	void Finalize();
 
 	// ゲーム画面用RTへの描画を開始する

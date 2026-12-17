@@ -14,43 +14,40 @@
 
 namespace {
 
-// Resource/sound にある .wav（拡張子なしの名前。Audio の API がこの形を取る）
-std::vector<std::string> g_diskSounds;
-bool g_diskSoundsScanned = false;
+	// Resource/sound にある .wav（拡張子なしの名前。Audio の API がこの形を取る）
+	std::vector<std::string> g_diskSounds;
+	bool g_diskSoundsScanned = false;
 
-// 試聴中のリソース番号。停止に使う
-int g_playingHandle = -1;
-std::string g_playingName;
-bool g_loop = false;
-float g_volume = 1.0f;
+	// 試聴中のリソース番号。停止に使う
+	int g_playingHandle = -1;
+	std::string g_playingName;
+	bool g_loop = false;
+	float g_volume = 1.0f;
 
-void ScanSounds()
-{
-	g_diskSounds.clear();
+	void ScanSounds() {
+		g_diskSounds.clear();
 
-	const std::filesystem::path root = "Resource/sound";
-	std::error_code ec;
-	if (std::filesystem::is_directory(root, ec)) {
-		for (const auto& entry : std::filesystem::directory_iterator(root, ec)) {
-			if (!entry.is_regular_file()) {
-				continue;
-			}
-			const std::filesystem::path& path = entry.path();
-			if (path.extension() == ".wav" || path.extension() == ".WAV") {
-				// Audio::SoundLoadWave は "resource/sound/<名前>.wav" を自分で組み立てるので、
-				// ここでは拡張子を落とした名前だけ持つ
-				g_diskSounds.push_back(path.stem().string());
+		const std::filesystem::path root = "Resource/sound";
+		std::error_code ec;
+		if (std::filesystem::is_directory(root, ec)) {
+			for (const auto& entry : std::filesystem::directory_iterator(root, ec)) {
+				if (!entry.is_regular_file()) {
+					continue;
+				}
+				const std::filesystem::path& path = entry.path();
+				if (path.extension() == ".wav" || path.extension() == ".WAV") {
+					// 拡張子を落とした名前だけ持つ
+					g_diskSounds.push_back(path.stem().string());
+				}
 			}
 		}
+		std::sort(g_diskSounds.begin(), g_diskSounds.end());
+		g_diskSoundsScanned = true;
 	}
-	std::sort(g_diskSounds.begin(), g_diskSounds.end());
-	g_diskSoundsScanned = true;
+
 }
 
-} // namespace
-
-void Editor::DrawAudioWindow()
-{
+void Editor::DrawAudioWindow() {
 	if (!EditorWindow::Begin("Audio", EditorWindow::Category::kEngine, 0, false)) {
 		return;
 	}
@@ -66,7 +63,7 @@ void Editor::DrawAudioWindow()
 		ScanSounds();
 	}
 
-	// --- ゲーム本編の音量（SoundManager 側。試聴の音量とは別物） ---
+	// ゲーム本編の音量（SoundManager 側。試聴の音量とは別物）
 	if (ImGui::CollapsingHeader("ゲーム音量", ImGuiTreeNodeFlags_DefaultOpen)) {
 		SoundManager& sound = SoundManager::GetInstance();
 
@@ -96,8 +93,7 @@ void Editor::DrawAudioWindow()
 		}
 	}
 
-	// 合成して作る SE はこちらのウィンドウが持っている。
-	// この一覧は Resource/sound の .wav 素材だけを扱う
+	// .wav 素材だけを扱う
 	if (ImGui::Button("Sound Editor を開く")) {
 		EditorWindow::SetVisible("Sound Editor", true);
 		ImGui::SetWindowFocus("Sound Editor");
@@ -134,8 +130,7 @@ void Editor::DrawAudioWindow()
 	const auto& loaded = audio->GetSoundDataMap();
 	ImGui::TextDisabled("ディスク上 %zu 件 / 読み込み済み %zu 件", g_diskSounds.size(), loaded.size());
 
-	if (!ImGui::BeginTable("##sounds", 4,
-		ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY)) {
+	if (!ImGui::BeginTable("##sounds", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY)) {
 		EditorWindow::End();
 		return;
 	}

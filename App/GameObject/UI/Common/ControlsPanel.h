@@ -4,14 +4,9 @@
 #include <array>
 
 /// <summary>
-/// タイトルの CONTROLS 画面。
-///
-/// 操作名を左、割り当てを右に並べた一覧を出す。
-/// 割り当てはパッドとキーボードで変わるので、接続状況を見て文字列を差し替える。
-/// 入力（閉じる操作）は TitleMenu 側が受け持つ
+/// タイトルの CONTROLS 画面
 /// </summary>
-class ControlsPanel
-{
+class ControlsPanel {
 public:
 	void Initialize();
 
@@ -26,7 +21,7 @@ public:
 	bool IsVisible() const { return state_ != State::Hidden; }
 
 private:
-	/// <summary>操作1行ぶん。割り当ての表記はパッドとキーボードで持ち替える</summary>
+	/// <summary>操作1行ぶん</summary>
 	struct ControlRow {
 		const char* action;
 		const char* pad;
@@ -46,19 +41,17 @@ private:
 	// 表示中のスプライトと文字へ今のアルファを流し込む
 	void ApplyAlpha();
 
-	Sprite* backdrop_ = nullptr;  ///< 文字を読ませるための暗幕
+	Sprite* backdrop_ = nullptr; ///< 文字を読ませるための暗幕
 	TextLabel* title_ = nullptr;
 	TextLabel* hint_ = nullptr;
 
-	std::array<TextLabel*, 8> actionLabels_{};  ///< 操作名（左寄せ）
-	std::array<TextLabel*, 8> bindLabels_{};    ///< 割り当て（右寄せ）
-	std::array<Sprite*, 8> separators_{};       ///< 行を区切る細い線
+	std::array<TextLabel*, 8> actionLabels_{}; ///< 操作名（左寄せ）
+	std::array<TextLabel*, 8> bindLabels_{}; ///< 割り当て（右寄せ）
+	std::array<Sprite*, 8> separators_{}; ///< 行を区切る細い線
 
 	float alpha_ = 0.0f;
 
-	// ==========================
 	// レイアウト
-	// ==========================
 	static constexpr float kRowStartY = 220.0f;
 	static constexpr float kRowSpacing = 52.0f;
 	static constexpr float kActionX = 300.0f;
@@ -67,6 +60,6 @@ private:
 
 	/// <summary>フェードにかける秒数</summary>
 	static constexpr float kFadeTime = 0.22f;
-	/// <summary>暗幕の濃さ。タイトルロゴはブルームで相当明るいので、かなり濃くしないと透けてくる</summary>
+	/// <summary>暗幕の濃さ</summary>
 	static constexpr float kBackdropAlpha = 0.94f;
 };

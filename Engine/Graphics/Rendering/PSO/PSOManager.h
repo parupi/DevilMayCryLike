@@ -113,7 +113,6 @@ private:
 	// オブジェクト
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> objectSignature_;
 	std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, 6> objectGraphicsPipelineState_;
-	// スキニングはCS（GetSkinningPSO）で行う。VSでスキニングするPSOは使っていないので持たない
 	// オフスクリーン
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> offScreenSignature_;
 	// OffScreenEffectType の要素数分（増やしたら合わせて広げること）
@@ -148,7 +147,7 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> csmInstancedPSO_;
 	// Trail
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> trailSignature_;
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> trailPSO_;      // 加算
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> trailPSO_; // 加算
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> trailAlphaPSO_; // 半透明
 	// AttackMarker
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> attackMarkerSignature_;

@@ -5,8 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-void AnimationPlayer::Initialize(const AnimationClipSet* clips, Skeleton* skeleton)
-{
+void AnimationPlayer::Initialize(const AnimationClipSet* clips, Skeleton* skeleton) {
 	clips_ = clips;
 	skeleton_ = skeleton;
 
@@ -19,8 +18,7 @@ void AnimationPlayer::Initialize(const AnimationClipSet* clips, Skeleton* skelet
 	CacheRootMotionEndpoints();
 }
 
-void AnimationPlayer::Play(const std::string& name, bool loop, float blendTime, bool forceRestart)
-{
+void AnimationPlayer::Play(const std::string& name, bool loop, float blendTime, bool forceRestart) {
 	if (!clips_) return;
 
 	const AnimationData* next = clips_->Find(name);
@@ -32,9 +30,7 @@ void AnimationPlayer::Play(const std::string& name, bool loop, float blendTime, 
 		return;
 	}
 
-	// 遷移する瞬間のポーズを固定してブレンド元にする。
-	// 前クリップを時刻で引き直すのではなく実際のポーズを使うので、
-	// ブレンド中にさらに別のクリップへ移っても繋がりが途切れない
+	// 遷移する瞬間のポーズを固定してブレンド元にする
 	if (blendTime > 0.0f && skeleton_ && skeleton_->GetJointCount() > 0) {
 		skeleton_->CapturePose(blendSourcePose_);
 		blending_ = true;
@@ -51,14 +47,12 @@ void AnimationPlayer::Play(const std::string& name, bool loop, float blendTime, 
 	loop_ = loop;
 	time_ = 0.0f;
 
-	// クリップが変わったので、ルートモーションの基準を取り直す。
-	// 引き継ぐと切り替えた瞬間に前クリップとの差分ぶんワープする
+	// ルートモーションの基準を取り直す(引き継ぐとワープする)
 	rootMotionPrimed_ = false;
 	CacheRootMotionEndpoints();
 }
 
-void AnimationPlayer::Update(float deltaTime)
-{
+void AnimationPlayer::Update(float deltaTime) {
 	if (!skeleton_) return;
 
 	firedEvents_.clear();
@@ -97,16 +91,16 @@ void AnimationPlayer::Update(float deltaTime)
 		}
 	}
 
-	// --- ベースレイヤー ---
+	// ベースレイヤー
 	skeleton_->ApplyClip(current_, time_);
 	if (blending_) {
 		skeleton_->BlendFromPose(blendSourcePose_, blendTimer_ / blendTime_);
 	}
 
-	// --- 上半身レイヤー（ベースの上に重ねる）---
+	// 上半身レイヤー（ベースの上に重ねる）
 	UpdateLayer(deltaTime);
 
-	// --- ルートモーション（ポーズから抜き取る）---
+	// ルートモーション（ポーズから抜き取る）
 	ExtractRootMotion(previousTime, wrapped);
 
 	skeleton_->Update();
@@ -114,10 +108,9 @@ void AnimationPlayer::Update(float deltaTime)
 	UpdateEvents(previousTime, wrapped);
 }
 
-// ---------------------------------------------------------------- イベント
+// イベント
 
-void AnimationPlayer::FireEventsInRange(float fromTime, float toTime)
-{
+void AnimationPlayer::FireEventsInRange(float fromTime, float toTime) {
 	if (!current_) return;
 
 	for (const auto& event : current_->events) {
@@ -129,13 +122,11 @@ void AnimationPlayer::FireEventsInRange(float fromTime, float toTime)
 	}
 }
 
-void AnimationPlayer::UpdateEvents(float previousTime, bool wrapped)
-{
+void AnimationPlayer::UpdateEvents(float previousTime, bool wrapped) {
 	if (!current_ || current_->events.empty()) return;
 
 	if (wrapped) {
-		// ループで巻き戻ったフレームは「前回位置〜終端」と「先頭〜今」の2区間を見る。
-		// ここを片方だけにすると、ループの継ぎ目にあるイベントが毎周落ちる
+		// ループで巻き戻ったフレームは2区間を見る(片方だけだと継ぎ目のイベントが落ちる)
 		FireEventsInRange(previousTime, current_->duration);
 		FireEventsInRange(-1.0f, time_);
 	} else if (time_ >= previousTime) {
@@ -146,15 +137,13 @@ void AnimationPlayer::UpdateEvents(float previousTime, bool wrapped)
 	}
 }
 
-bool AnimationPlayer::WasEventFired(const std::string& tag) const
-{
+bool AnimationPlayer::WasEventFired(const std::string& tag) const {
 	return std::find(firedEvents_.begin(), firedEvents_.end(), tag) != firedEvents_.end();
 }
 
-// ---------------------------------------------------------------- レイヤー
+// レイヤー
 
-void AnimationPlayer::PlayLayer(const std::string& clipName, const std::string& maskRootJoint, bool loop, float blendTime)
-{
+void AnimationPlayer::PlayLayer(const std::string& clipName, const std::string& maskRootJoint, bool loop, float blendTime) {
 	if (!clips_ || !skeleton_) return;
 
 	const AnimationData* clip = clips_->Find(clipName);
@@ -180,8 +169,7 @@ void AnimationPlayer::PlayLayer(const std::string& clipName, const std::string& 
 	if (blendTime <= 0.0f) layerWeight_ = 1.0f;
 }
 
-void AnimationPlayer::StopLayer(float blendTime)
-{
+void AnimationPlayer::StopLayer(float blendTime) {
 	if (!layerClip_) return;
 
 	layerStopping_ = true;
@@ -194,8 +182,7 @@ void AnimationPlayer::StopLayer(float blendTime)
 	}
 }
 
-void AnimationPlayer::UpdateLayer(float deltaTime)
-{
+void AnimationPlayer::UpdateLayer(float deltaTime) {
 	if (!layerClip_) return;
 
 	// ウェイトを目標値へ寄せる
@@ -233,20 +220,18 @@ void AnimationPlayer::UpdateLayer(float deltaTime)
 	}
 }
 
-// ---------------------------------------------------------------- ルートモーション
+// ルートモーション
 
-void AnimationPlayer::SetRootMotionJoint(const std::string& jointName)
-{
+void AnimationPlayer::SetRootMotionJoint(const std::string& jointName) {
 	rootMotionJoint_ = jointName;
-	rootMotionAccum_ = { 0.0f, 0.0f, 0.0f };
+	rootMotionAccum_ = {0.0f, 0.0f, 0.0f};
 	rootMotionPrimed_ = false;
 	CacheRootMotionEndpoints();
 }
 
-void AnimationPlayer::CacheRootMotionEndpoints()
-{
-	rootTranslateAtStart_ = { 0.0f, 0.0f, 0.0f };
-	rootTranslateAtEnd_ = { 0.0f, 0.0f, 0.0f };
+void AnimationPlayer::CacheRootMotionEndpoints() {
+	rootTranslateAtStart_ = {0.0f, 0.0f, 0.0f};
+	rootTranslateAtEnd_ = {0.0f, 0.0f, 0.0f};
 
 	if (rootMotionJoint_.empty() || !current_) return;
 
@@ -260,8 +245,7 @@ void AnimationPlayer::CacheRootMotionEndpoints()
 	rootTranslateAtEnd_ = SampleCurve(keyframes, current_->duration);
 }
 
-void AnimationPlayer::ExtractRootMotion(float previousTime, bool wrapped)
-{
+void AnimationPlayer::ExtractRootMotion(float previousTime, bool wrapped) {
 	if (rootMotionJoint_.empty() || !skeleton_) return;
 
 	Joint* joint = skeleton_->FindJoint(rootMotionJoint_);
@@ -274,7 +258,7 @@ void AnimationPlayer::ExtractRootMotion(float previousTime, bool wrapped)
 		previousRootTranslate_ = currentTranslate;
 		rootMotionPrimed_ = true;
 	} else if (wrapped) {
-		// ループで巻き戻った分は「終端まで」＋「先頭から今まで」で繋ぐ。
+		// ループで巻き戻った分は「終端まで」＋「先頭から今まで」で繋ぐ
 		// 素直に引き算すると1周ぶん逆向きに飛ぶ
 		rootMotionAccum_ += (rootTranslateAtEnd_ - previousRootTranslate_);
 		rootMotionAccum_ += (currentTranslate - rootTranslateAtStart_);
@@ -285,43 +269,37 @@ void AnimationPlayer::ExtractRootMotion(float previousTime, bool wrapped)
 	}
 	(void)previousTime;
 
-	// 抜き取った水平移動はポーズから消す。残すとキャラが二重に動く。
-	// 縦方向はジャンプ等をコード側で持っている前提でそのまま残す
+	// 抜き取った水平移動はポーズから消す
 	joint->transform.translate.x = joint->bindTransform.translate.x;
 	joint->transform.translate.z = joint->bindTransform.translate.z;
 }
 
-Vector3 AnimationPlayer::ConsumeRootMotion()
-{
+Vector3 AnimationPlayer::ConsumeRootMotion() {
 	const Vector3 delta = rootMotionAccum_;
-	rootMotionAccum_ = { 0.0f, 0.0f, 0.0f };
+	rootMotionAccum_ = {0.0f, 0.0f, 0.0f};
 	return delta;
 }
 
-// ---------------------------------------------------------------- 問い合わせ
+// 問い合わせ
 
-bool AnimationPlayer::IsFinished() const
-{
+bool AnimationPlayer::IsFinished() const {
 	if (!current_) return true;
 	if (loop_) return false;
 	return time_ >= current_->duration;
 }
 
-void AnimationPlayer::SetTime(float time)
-{
+void AnimationPlayer::SetTime(float time) {
 	const float duration = GetDuration();
 	time_ = (duration > 0.0f) ? std::clamp(time, 0.0f, duration) : 0.0f;
 	// 飛ばした先を基準にし直す。そうしないと次のフレームで巨大なルートモーションが出る
 	rootMotionPrimed_ = false;
 }
 
-float AnimationPlayer::GetDuration() const
-{
+float AnimationPlayer::GetDuration() const {
 	return current_ ? current_->duration : 0.0f;
 }
 
-float AnimationPlayer::GetNormalizedTime() const
-{
+float AnimationPlayer::GetNormalizedTime() const {
 	if (!current_ || current_->duration <= 0.0f) return 0.0f;
 	return std::clamp(time_ / current_->duration, 0.0f, 1.0f);
 }

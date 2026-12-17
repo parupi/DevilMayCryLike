@@ -16,11 +16,7 @@
 using namespace Microsoft::WRL;
 
 #ifdef _DEBUG
-// GPUベースの検証（GBV）を有効にするか。
-// シェーダーに検証コードを差し込む重い機能で、CommandList::Close() / ExecuteCommandLists() の
-// CPU時間が跳ね上がる（このプロジェクトでは実測 +8ms/frame ＝ Debugの40FPSの主因）。
-// 通常の開発では false のままにして、GPUクラッシュやデスクリプタ破壊を追うときだけ true にすること。
-// 通常のデバッグレイヤー（下の EnableDebugLayer）は軽いので常時有効のまま
+// GPUベースの検証(GBV)を有効にするか(重いので普段は false)
 constexpr bool kEnableGpuBasedValidation = false;
 #endif
 
@@ -68,8 +64,7 @@ void DirectXManager::Initialize(WindowManager* winManager) {
 
 	resourceManager_ = std::make_unique<ResourceManager>();
 	resourceManager_->Initialize(GetDevice());
-	// 提出の直前（前に提出したものの GPU 処理が終わった後）に、CPU 側の写しを GPU のバッファへ移す。
-	// これで「GPU が前のフレームを描いている間に CPU が次のフレームの値を書く」ことができる
+	// 提出の直前に CPU 側の写しを GPU のバッファへ移す
 	commandContext_->SetPreExecuteCallback([this]() {
 		resourceManager_->SyncUploads();
 		// SRV のマネージャはこの後で作るので、それより前の提出（初期化中のアップロード）では無い
@@ -119,8 +114,7 @@ void DirectXManager::Finalize() {
 	Logger::Log("DirectXManager finalized.\n");
 }
 
-ComPtr<ID3D12DescriptorHeap> DirectXManager::CreateDescriptorHeap(
-	D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible) {
+ComPtr<ID3D12DescriptorHeap> DirectXManager::CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible) {
 	ComPtr<ID3D12DescriptorHeap> descriptorHeap = nullptr;
 	D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{};
 	descriptorHeapDesc.Type = heapType;
@@ -135,16 +129,11 @@ ComPtr<ID3D12DescriptorHeap> DirectXManager::CreateDescriptorHeap(
 }
 
 namespace {
-// UploadScope 中に貯めてよいステージングの上限。
-// これを超えそうになったら、そこまでを確定して解放する。
-// 大きくすると GPU 待ちの回数が減る代わりにピークが増える。
-// 1枚がこれより大きいテクスチャは分割せずそのまま通すので、
-// 実際のピークは max(この値, 最大テクスチャ1枚分) になる。
-constexpr uint64_t kUploadFlushBudget = 64ull * 1024 * 1024;
-} // namespace
+	// UploadScope 中に貯めてよいステージングの上限
+	constexpr uint64_t kUploadFlushBudget = 64ull * 1024 * 1024;
+}
 
-DirectXManager::UploadScope::UploadScope(DirectXManager* dxManager)
-	: dxManager_(dxManager) {
+DirectXManager::UploadScope::UploadScope(DirectXManager* dxManager) : dxManager_(dxManager) {
 	if (dxManager_) {
 		++dxManager_->uploadScopeDepth_;
 	}
@@ -154,7 +143,7 @@ DirectXManager::UploadScope::~UploadScope() {
 	if (!dxManager_) return;
 
 	--dxManager_->uploadScopeDepth_;
-	// 一番外側を抜けるときに残りも解放する。
+	// 一番外側を抜けるときに残りも解放する
 	// ここを省くと最後のひと山が EndDraw までメモリに残ってしまう
 	if (dxManager_->uploadScopeDepth_ == 0 && dxManager_->pendingUploadBytes_ > 0) {
 		dxManager_->FlushUploads();
@@ -162,37 +151,24 @@ DirectXManager::UploadScope::~UploadScope() {
 }
 
 void DirectXManager::FlushUploads() {
-	// コマンドリストを確定して GPU の完了を待つ。
-	// 待ち終われば、そこまでのコピー元（ステージング）はもう誰も参照していないので解放できる
+	// コマンドリストを確定して GPU の完了を待つ
 	commandContext_->FlushAndWait();
 	resourceManager_->ReleasePendingUploads();
 	pendingUploadBytes_ = 0;
 }
 
-ComPtr<ID3D12Resource> DirectXManager::UploadTextureData(
-	ID3D12Resource* texture, const DirectX::ScratchImage& mipImages) {
-	return UploadTextureData(
-		texture, mipImages.GetImages(), mipImages.GetImageCount(), mipImages.GetMetadata());
+ComPtr<ID3D12Resource> DirectXManager::UploadTextureData(ID3D12Resource* texture, const DirectX::ScratchImage& mipImages) {
+	return UploadTextureData(texture, mipImages.GetImages(), mipImages.GetImageCount(), mipImages.GetMetadata());
 }
 
-ComPtr<ID3D12Resource> DirectXManager::UploadTextureData(
-	ID3D12Resource* texture, const DirectX::Image* images, size_t imageCount,
-	const DirectX::TexMetadata& metadata) {
+ComPtr<ID3D12Resource> DirectXManager::UploadTextureData(ID3D12Resource* texture, const DirectX::Image* images, size_t imageCount, const DirectX::TexMetadata& metadata) {
 	std::vector<D3D12_SUBRESOURCE_DATA> subresources;
-	DirectX::PrepareUpload(
-		GetDevice(),
-		images,
-		imageCount,
-		metadata,
-		subresources);
+	DirectX::PrepareUpload(GetDevice(), images, imageCount, metadata, subresources);
 
 	uint64_t uploadBufferSize = GetRequiredIntermediateSize(texture, 0, UINT(subresources.size()));
 
-	// ロード中は、貯まったぶんが上限を超えそうならここで一度吐き出す。
-	// 「今回のぶんを積む前」に解放するので、ピークが
-	// 「上限＋1枚」ではなく「上限と1枚の大きいほう」で収まる
-	if (uploadScopeDepth_ > 0 && pendingUploadBytes_ > 0 &&
-		pendingUploadBytes_ + uploadBufferSize > kUploadFlushBudget) {
+	// 上限を超えそうならここで一度吐き出す
+	if (uploadScopeDepth_ > 0 && pendingUploadBytes_ > 0 && pendingUploadBytes_ + uploadBufferSize > kUploadFlushBudget) {
 		FlushUploads();
 	}
 
@@ -200,13 +176,7 @@ ComPtr<ID3D12Resource> DirectXManager::UploadTextureData(
 	resourceManager_->AddPendingUpload(uploadBuffer);
 	pendingUploadBytes_ += uploadBufferSize;
 
-	UpdateSubresources(
-		GetCommandList(),
-		texture,
-		uploadBuffer.Get(),
-		0, 0,
-		UINT(subresources.size()),
-		subresources.data());
+	UpdateSubresources(GetCommandList(), texture, uploadBuffer.Get(), 0, 0, UINT(subresources.size()), subresources.data());
 
 	D3D12_RESOURCE_BARRIER barrier{};
 	barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -287,11 +257,7 @@ void DirectXManager::BeginDraw() {
 	UINT backBufferIndex = GetSwapChainManager()->GetCurrentBackBufferIndex();
 	ID3D12Resource* backBuffer = GetSwapChainManager()->GetBackBuffer(backBufferIndex);
 
-	commandContext_->TransitionResource(
-		backBuffer,
-		D3D12_RESOURCE_STATE_PRESENT,
-		D3D12_RESOURCE_STATE_RENDER_TARGET
-	);
+	commandContext_->TransitionResource(backBuffer, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
 
 	commandContext_->SetRenderTarget(rtvManager_->GetCPUDescriptorHandle(backBufferIndex));
 
@@ -310,7 +276,7 @@ void DirectXManager::Render(PSOManager* psoManager, uint32_t srvIndex) {
 	commandList->SetGraphicsRootSignature(psoManager->GetFinalCompositeRootSignature());
 	commandList->SetGraphicsRootDescriptorTable(0, srvManager_->GetGPUDescriptorHandle(srvIndex));
 	// 最終出力はそのまま写す（トーンマップはポストエフェクトの ToneMapEffect が済ませている）
-	const float passThrough[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+	const float passThrough[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 	commandList->SetGraphicsRoot32BitConstants(1, 4, passThrough, 0);
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	commandList->DrawInstanced(3, 1, 0, 0);
@@ -320,11 +286,7 @@ void DirectXManager::EndDraw() {
 	UINT backBufferIndex = swapChainManager_->GetCurrentBackBufferIndex();
 	ID3D12Resource* backBuffer = swapChainManager_->GetBackBuffer(backBufferIndex);
 
-	commandContext_->TransitionResource(
-		backBuffer,
-		D3D12_RESOURCE_STATE_RENDER_TARGET,
-		D3D12_RESOURCE_STATE_PRESENT
-	);
+	commandContext_->TransitionResource(backBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
 
 	{
 		PROF_SCOPE("Gfx:Flush(コマンド実行)");
@@ -343,8 +305,7 @@ void DirectXManager::EndDraw() {
 	}
 
 	{
-		// 次のフレームのコマンドを積み始める。今提出したフレームは GPU が描いている最中でよい
-		// （前の提出の完了待ちは Flush の中＝次のフレームの提出直前に移した）
+		// 次のフレームのコマンドを積み始める
 		PROF_SCOPE("Gfx:Begin");
 		commandContext_->Begin();
 	}
@@ -358,8 +319,7 @@ void DirectXManager::EndDraw() {
 	}
 	pendingUploadBytes_ = 0;
 
-	// 上限FPSが設定されていればここで待つ。既定は上限なしで、フレームの間隔は
-	// Present(1, 0) の vsync が決める（SetFrameRateLimit で上限を掛けられる）
+	// 上限FPSが設定されていればここで待つ
 	{
 		PROF_SCOPE("Gfx:FPS上限待ち");
 		frameTimer_->Update();

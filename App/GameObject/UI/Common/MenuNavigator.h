@@ -1,14 +1,9 @@
 #pragma once
 
 /// <summary>
-/// メニュー操作の入力をまとめる。
-///
-/// パッド（十字キー・左スティック）とキーボード（WASD・矢印）のどちらでも同じように扱い、
-/// 押しっぱなしのリピートもここで面倒を見る。
-/// 毎フレーム Update() を1回だけ呼び、その後に各問い合わせを使うこと。
+/// メニュー操作の入力をまとめる(毎フレーム Update() を1回だけ呼んでから問い合わせること)
 /// </summary>
-class MenuNavigator
-{
+class MenuNavigator {
 public:
 	void Update();
 
@@ -24,7 +19,7 @@ public:
 private:
 	/// <summary>ひと方向ぶんの押下状態</summary>
 	struct Axis {
-		bool pressed = false;   // 今フレーム倒れているか
+		bool pressed = false; // 今フレーム倒れているか
 		bool triggered = false; // この方向へ1回ぶん動かすフレームか
 		float repeatTimer = 0.0f;
 	};

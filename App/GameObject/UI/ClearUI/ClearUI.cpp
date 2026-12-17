@@ -17,85 +17,80 @@
 
 namespace {
 
-// STAGE CLEAR とランクの文字。64px で焼いた既定のフォントを大きく出すとぼやけるので、大きく焼いたものを別に持つ
-constexpr const char* kDisplayFont = "ClearDisplay";
-constexpr const char* kDisplayFontPath = "Resource/Font/Noto_Sans_JP/static/NotoSansJP-Bold.ttf";
-constexpr float kDisplayFontBakeSize = 160.0f;
-constexpr uint32_t kDisplayFontAtlasSize = 2048;
+	// STAGE CLEAR とランクの文字(ぼやけないよう大きく焼いたものを別に持つ)
+	constexpr const char* kDisplayFont = "ClearDisplay";
+	constexpr const char* kDisplayFontPath = "Resource/Font/Noto_Sans_JP/static/NotoSansJP-Bold.ttf";
+	constexpr float kDisplayFontBakeSize = 160.0f;
+	constexpr uint32_t kDisplayFontAtlasSize = 2048;
 
-constexpr const char* kGlowTexture = "SoftCircle.png";
-constexpr const char* kRingTexture = "ClearRing.png";
-constexpr const char* kLineTexture = "white.png";
+	constexpr const char* kGlowTexture = "SoftCircle.png";
+	constexpr const char* kRingTexture = "ClearRing.png";
+	constexpr const char* kLineTexture = "white.png";
 
-// 画面左の列（1280x720 の UI 座標）。プレイヤーは画面の右に立つ
-constexpr float kLeft = 92.0f;
-constexpr float kStageClearY = 150.0f;
-constexpr float kStageClearSize = 70.0f;
-constexpr float kLineY = 198.0f;
-constexpr float kScoreCaptionY = 254.0f;
-constexpr float kScoreValueY = 304.0f;
-constexpr float kScoreValueSize = 58.0f;
-constexpr float kRankCaptionY = 396.0f;
-constexpr float kRankY = 486.0f;
-constexpr float kRankSize = 150.0f;
-constexpr float kCaptionSize = 22.0f;
-constexpr float kMenuY = 640.0f;
-constexpr float kMenuSize = 34.0f;
-constexpr std::array<float, 2> kMenuX = { kLeft + 64.0f, kLeft + 250.0f };
+	// 画面左の列（1280x720 の UI 座標）。プレイヤーは画面の右に立つ
+	constexpr float kLeft = 92.0f;
+	constexpr float kStageClearY = 150.0f;
+	constexpr float kStageClearSize = 70.0f;
+	constexpr float kLineY = 198.0f;
+	constexpr float kScoreCaptionY = 254.0f;
+	constexpr float kScoreValueY = 304.0f;
+	constexpr float kScoreValueSize = 58.0f;
+	constexpr float kRankCaptionY = 396.0f;
+	constexpr float kRankY = 486.0f;
+	constexpr float kRankSize = 150.0f;
+	constexpr float kCaptionSize = 22.0f;
+	constexpr float kMenuY = 640.0f;
+	constexpr float kMenuSize = 34.0f;
+	constexpr std::array<float, 2> kMenuX = {kLeft + 64.0f, kLeft + 250.0f};
 
-const Vector4 kTextColor = { 0.97f, 0.95f, 0.90f, 1.0f };
-const Vector4 kCaptionColor = { 0.70f, 0.73f, 0.78f, 1.0f };
-const Vector4 kWarmColor = { 1.0f, 0.84f, 0.58f, 1.0f };
-const Vector4 kMenuIdleColor = { 0.52f, 0.55f, 0.60f, 1.0f };
-const Vector2 kShadowOffset = { 3.0f, 3.0f };
+	const Vector4 kTextColor = {0.97f, 0.95f, 0.90f, 1.0f};
+	const Vector4 kCaptionColor = {0.70f, 0.73f, 0.78f, 1.0f};
+	const Vector4 kWarmColor = {1.0f, 0.84f, 0.58f, 1.0f};
+	const Vector4 kMenuIdleColor = {0.52f, 0.55f, 0.60f, 1.0f};
+	const Vector2 kShadowOffset = {3.0f, 3.0f};
 
-// スコアのカウント音の間隔[秒]。毎フレーム鳴らすと連続音になって耳障り
-constexpr float kTickInterval = 0.07f;
-// スコアが確定した瞬間に数字を軽く膨らませる時間[秒]と大きさ
-constexpr float kScorePulseTime = 0.25f;
-constexpr float kScorePulseScale = 0.12f;
+	// スコアのカウント音の間隔[秒]。毎フレーム鳴らすと連続音になって耳障り
+	constexpr float kTickInterval = 0.07f;
+	// スコアが確定した瞬間に数字を軽く膨らませる時間[秒]と大きさ
+	constexpr float kScorePulseTime = 0.25f;
+	constexpr float kScorePulseScale = 0.12f;
 
-float EaseOutCubic(float t) { const float u = 1.0f - t; return 1.0f - u * u * u; }
-float EaseOutBack(float t)
-{
-	const float c1 = 1.70158f;
-	const float c3 = c1 + 1.0f;
-	const float u = t - 1.0f;
-	return 1.0f + c3 * u * u * u + c1 * u * u;
+	float EaseOutCubic(float t) { const float u = 1.0f - t; return 1.0f - u * u * u; }
+	float EaseOutBack(float t) {
+		const float c1 = 1.70158f;
+		const float c3 = c1 + 1.0f;
+		const float u = t - 1.0f;
+		return 1.0f + c3 * u * u * u + c1 * u * u;
+	}
+
+	std::mt19937& Rng() {
+		static std::mt19937 rng{ std::random_device{}() };
+		return rng;
+	}
+	float Random(float min, float max) { return std::uniform_real_distribution<float>(min, max)(Rng()); }
+
+	TextLabel* CreateLabel(const std::string& name, const std::string& text, float size, TextAlignX alignX, const char* font = "") {
+		TextLabel* label = SpriteManager::GetInstance().CreateTextLabel(SpriteLayer::UI, name, font);
+		label->SetText(text);
+		label->SetFontSize(size);
+		label->SetAlign(alignX, TextAlignY::Middle);
+		label->SetColor({1.0f, 1.0f, 1.0f, 0.0f});
+		return label;
+	}
+
+	Sprite* CreateAddSprite(const std::string& name, const std::string& texture) {
+		Sprite* sprite = SpriteManager::GetInstance().CreateSprite(SpriteLayer::UI, name, texture);
+		sprite->SetAnchorPoint({0.5f, 0.5f});
+		sprite->SetColor({1.0f, 1.0f, 1.0f, 0.0f});
+		sprite->GetRenderState().blendMode = BlendMode::kAdd;
+		return sprite;
+	}
+
+	Vector4 WithAlpha(const Vector4& color, float alpha) { return {color.x, color.y, color.z, color.w * alpha}; }
+
 }
 
-std::mt19937& Rng()
-{
-	static std::mt19937 rng{ std::random_device{}() };
-	return rng;
-}
-float Random(float min, float max) { return std::uniform_real_distribution<float>(min, max)(Rng()); }
-
-TextLabel* CreateLabel(const std::string& name, const std::string& text, float size, TextAlignX alignX, const char* font = "")
-{
-	TextLabel* label = SpriteManager::GetInstance().CreateTextLabel(SpriteLayer::UI, name, font);
-	label->SetText(text);
-	label->SetFontSize(size);
-	label->SetAlign(alignX, TextAlignY::Middle);
-	label->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
-	return label;
-}
-
-Sprite* CreateAddSprite(const std::string& name, const std::string& texture)
-{
-	Sprite* sprite = SpriteManager::GetInstance().CreateSprite(SpriteLayer::UI, name, texture);
-	sprite->SetAnchorPoint({ 0.5f, 0.5f });
-	sprite->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
-	sprite->GetRenderState().blendMode = BlendMode::kAdd;
-	return sprite;
-}
-
-Vector4 WithAlpha(const Vector4& color, float alpha) { return { color.x, color.y, color.z, color.w * alpha }; }
-
-} // namespace
-
-void ClearUI::LoadResources()
-{
+void ClearUI::LoadResources() {
 	TextureManager::GetInstance().LoadTexture(kGlowTexture);
 	TextureManager::GetInstance().LoadTexture(kRingTexture);
 	TextureManager::GetInstance().LoadTexture(kLineTexture);
@@ -103,8 +98,7 @@ void ClearUI::LoadResources()
 	FontManager::GetInstance().LoadFont(kDisplayFont, kDisplayFontPath, kDisplayFontBakeSize, kDisplayFontAtlasSize);
 }
 
-void ClearUI::Initialize()
-{
+void ClearUI::Initialize() {
 	// 光は文字の後ろに置くので先に作る（同じレイヤーの描画順は生成順）
 	stageClearGlow_ = CreateAddSprite("clearStageGlow", kGlowTexture);
 	rankGlow_ = CreateAddSprite("clearRankGlow", kGlowTexture);
@@ -117,8 +111,8 @@ void ClearUI::Initialize()
 	stageClearWidth_ = stageClear_->GetSize().x;
 
 	stageClearLine_ = SpriteManager::GetInstance().CreateSprite(SpriteLayer::UI, "clearStageLine", kLineTexture);
-	stageClearLine_->SetAnchorPoint({ 0.0f, 0.5f });
-	stageClearLine_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+	stageClearLine_->SetAnchorPoint({0.0f, 0.5f});
+	stageClearLine_->SetColor({1.0f, 1.0f, 1.0f, 0.0f});
 
 	scoreCaption_ = CreateLabel("clearScoreCaption", "TOTAL SCORE", kCaptionSize, TextAlignX::Left);
 	scoreValue_ = CreateLabel("clearScoreValue", "0", kScoreValueSize, TextAlignX::Left);
@@ -130,19 +124,18 @@ void ClearUI::Initialize()
 		sparks_[i].sprite = CreateAddSprite("clearSpark" + std::to_string(i), kGlowTexture);
 	}
 
-	const std::array<const char*, 2> menuTexts = { "RETRY", "TITLE" };
+	const std::array<const char*, 2> menuTexts = {"RETRY", "TITLE"};
 	for (size_t i = 0; i < menuItems_.size(); ++i) {
 		menuItems_[i] = CreateLabel("clearMenu" + std::to_string(i), menuTexts[i], kMenuSize, TextAlignX::Center);
-		menuItems_[i]->SetPosition({ kMenuX[i], kMenuY });
+		menuItems_[i]->SetPosition({kMenuX[i], kMenuY});
 	}
 	menuCursor_ = SpriteManager::GetInstance().CreateSprite(SpriteLayer::UI, "clearMenuCursor", kLineTexture);
-	menuCursor_->SetAnchorPoint({ 0.5f, 0.5f });
-	menuCursor_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+	menuCursor_->SetAnchorPoint({0.5f, 0.5f});
+	menuCursor_->SetColor({1.0f, 1.0f, 1.0f, 0.0f});
 	cursorX_ = kMenuX[0];
 }
 
-void ClearUI::SetResult(int32_t score, const std::string& rank)
-{
+void ClearUI::SetResult(int32_t score, const std::string& rank) {
 	targetScore_ = (std::max)(score, 0);
 	shownScore_ = -1;
 	scoreFinished_ = false;
@@ -153,12 +146,11 @@ void ClearUI::SetResult(int32_t score, const std::string& rank)
 	rankLetter_->SetText(rank_);
 	rankLetter_->SetFontSize(kRankSize);
 	rankLetter_->Update();
-	rankCenter_ = { kLeft + rankLetter_->GetSize().x * 0.5f, kRankY };
+	rankCenter_ = {kLeft + rankLetter_->GetSize().x * 0.5f, kRankY};
 	ResetEffects();
 }
 
-void ClearUI::ResetEffects()
-{
+void ClearUI::ResetEffects() {
 	rankEffectTime_ = -1.0f;
 	for (Spark& spark : sparks_) {
 		spark.life = 0.0f;
@@ -166,28 +158,25 @@ void ClearUI::ResetEffects()
 	}
 }
 
-ClearUI::RankStyle ClearUI::StyleOf(const std::string& rank)
-{
-	// S 以上は金、A は青白、B は緑、C 以下は灰（StylishScoreManager の D〜SSS に合わせる）
-	if (rank == "SSS") return { { 1.0f, 0.80f, 0.32f, 1.0f }, 1.0f, 40, true, true };
-	if (rank == "SS")  return { { 1.0f, 0.81f, 0.34f, 1.0f }, 0.95f, 34, true, true };
-	if (rank == "S")   return { { 1.0f, 0.82f, 0.36f, 1.0f }, 0.9f, 28, true, true };
-	if (rank == "A")   return { { 0.72f, 0.86f, 1.0f, 1.0f }, 0.6f, 10, true, false };
-	if (rank == "B")   return { { 0.56f, 0.90f, 0.62f, 1.0f }, 0.35f, 0, false, false };
-	if (rank == "C")   return { { 0.72f, 0.72f, 0.75f, 1.0f }, 0.15f, 0, false, false };
-	return { { 0.56f, 0.57f, 0.60f, 1.0f }, 0.08f, 0, false, false };
+ClearUI::RankStyle ClearUI::StyleOf(const std::string& rank) {
+	// ランクごとの色
+	if (rank == "SSS") return { {1.0f, 0.80f, 0.32f, 1.0f}, 1.0f, 40, true, true };
+	if (rank == "SS") return { {1.0f, 0.81f, 0.34f, 1.0f}, 0.95f, 34, true, true };
+	if (rank == "S") return { {1.0f, 0.82f, 0.36f, 1.0f}, 0.9f, 28, true, true };
+	if (rank == "A") return { {0.72f, 0.86f, 1.0f, 1.0f}, 0.6f, 10, true, false };
+	if (rank == "B") return { {0.56f, 0.90f, 0.62f, 1.0f}, 0.35f, 0, false, false };
+	if (rank == "C") return { {0.72f, 0.72f, 0.75f, 1.0f}, 0.15f, 0, false, false };
+	return { {0.56f, 0.57f, 0.60f, 1.0f}, 0.08f, 0, false, false };
 }
 
-void ClearUI::SetLabelAlpha(TextLabel* label, const Vector4& color, float alpha)
-{
+void ClearUI::SetLabelAlpha(TextLabel* label, const Vector4& color, float alpha) {
 	label->SetColor(WithAlpha(color, alpha));
 	// 暗い洞窟の上でも、明るい光の筋に重なっても読めるよう、影を濃いめに付ける
-	label->SetShadow(alpha > 0.0f, kShadowOffset, { 0.0f, 0.0f, 0.0f, 0.75f * alpha });
+	label->SetShadow(alpha > 0.0f, kShadowOffset, {0.0f, 0.0f, 0.0f, 0.75f * alpha});
 	label->Update();
 }
 
-std::string ClearUI::FormatScore(int32_t score)
-{
+std::string ClearUI::FormatScore(int32_t score) {
 	std::string digits = std::to_string(score);
 	std::string result;
 	const int length = static_cast<int>(digits.size());
@@ -201,8 +190,7 @@ std::string ClearUI::FormatScore(int32_t score)
 	return result;
 }
 
-void ClearUI::Update(const ClearSequence& sequence, float deltaTime)
-{
+void ClearUI::Update(const ClearSequence& sequence, float deltaTime) {
 	time_ += deltaTime;
 	UpdateStageClear(sequence);
 	UpdateScore(sequence, deltaTime);
@@ -210,8 +198,7 @@ void ClearUI::Update(const ClearSequence& sequence, float deltaTime)
 	UpdateMenuVisual(sequence);
 }
 
-void ClearUI::UpdateStageClear(const ClearSequence& sequence)
-{
+void ClearUI::UpdateStageClear(const ClearSequence& sequence) {
 	const ClearSequence::Params& p = sequence.GetParams();
 	const float t = sequence.Progress(p.stageClearStart, p.stageClearDuration);
 	if (sequence.Crossed(p.stageClearStart)) {
@@ -221,7 +208,7 @@ void ClearUI::UpdateStageClear(const ClearSequence& sequence)
 	// 透明から現れつつ、わずかに大きい所から通常の大きさへ縮む
 	const float alpha = EaseOutCubic(t);
 	const float scale = 1.0f + 0.12f * (1.0f - EaseOutCubic(t));
-	const Vector2 center = { kLeft + stageClearWidth_ * 0.5f, kStageClearY };
+	const Vector2 center = {kLeft + stageClearWidth_ * 0.5f, kStageClearY};
 	stageClear_->SetPosition(center);
 	stageClear_->SetFontSize(kStageClearSize * scale);
 	SetLabelAlpha(stageClear_, kTextColor, alpha);
@@ -229,23 +216,22 @@ void ClearUI::UpdateStageClear(const ClearSequence& sequence)
 	// 文字の後ろの弱い光。出た瞬間だけ少し強い
 	const float flash = t > 0.0f ? std::exp(-(sequence.GetTime() - p.stageClearStart) * 2.5f) : 0.0f;
 	stageClearGlow_->SetPosition(center);
-	stageClearGlow_->SetSize({ stageClearWidth_ * 1.6f, 170.0f });
+	stageClearGlow_->SetSize({stageClearWidth_ * 1.6f, 170.0f});
 	stageClearGlow_->SetColor(WithAlpha(kWarmColor, alpha * (0.10f + 0.20f * flash)));
 	stageClearGlow_->Update();
 
 	// 下線は左から右へ伸ばす
 	const float line = EaseOutCubic(sequence.Progress(p.stageClearStart + 0.15f, 0.5f));
-	stageClearLine_->SetPosition({ kLeft, kLineY });
-	stageClearLine_->SetSize({ stageClearWidth_ * line, 2.0f });
+	stageClearLine_->SetPosition({kLeft, kLineY});
+	stageClearLine_->SetSize({stageClearWidth_ * line, 2.0f});
 	stageClearLine_->SetColor(WithAlpha(kWarmColor, 0.7f * alpha));
 	stageClearLine_->Update();
 }
 
-void ClearUI::UpdateScore(const ClearSequence& sequence, float deltaTime)
-{
+void ClearUI::UpdateScore(const ClearSequence& sequence, float deltaTime) {
 	const ClearSequence::Params& p = sequence.GetParams();
 	const float captionAlpha = EaseOutCubic(sequence.Progress(p.scoreStart - 0.2f, 0.3f));
-	scoreCaption_->SetPosition({ kLeft + 2.0f, kScoreCaptionY });
+	scoreCaption_->SetPosition({kLeft + 2.0f, kScoreCaptionY});
 	SetLabelAlpha(scoreCaption_, kCaptionColor, captionAlpha);
 
 	// 0 から最終値まで。終わり際はゆっくりにして、確定する瞬間が分かるようにする
@@ -272,15 +258,14 @@ void ClearUI::UpdateScore(const ClearSequence& sequence, float deltaTime)
 		pulse = std::sin(3.14159265f * sinceFinish / kScorePulseTime) * kScorePulseScale;
 	}
 	scoreValue_->SetFontSize(kScoreValueSize * (1.0f + pulse));
-	scoreValue_->SetPosition({ kLeft, kScoreValueY });
+	scoreValue_->SetPosition({kLeft, kScoreValueY});
 	SetLabelAlpha(scoreValue_, kTextColor, EaseOutCubic(sequence.Progress(p.scoreStart - 0.1f, 0.2f)));
 }
 
-void ClearUI::UpdateRank(const ClearSequence& sequence, float deltaTime)
-{
+void ClearUI::UpdateRank(const ClearSequence& sequence, float deltaTime) {
 	const ClearSequence::Params& p = sequence.GetParams();
 	const float captionAlpha = EaseOutCubic(sequence.Progress(p.rankStart - 0.2f, 0.3f));
-	rankCaption_->SetPosition({ kLeft + 2.0f, kRankCaptionY });
+	rankCaption_->SetPosition({kLeft + 2.0f, kRankCaptionY});
 	SetLabelAlpha(rankCaption_, kCaptionColor, captionAlpha);
 
 	if (sequence.Crossed(p.rankStart)) {
@@ -312,20 +297,19 @@ void ClearUI::UpdateRank(const ClearSequence& sequence, float deltaTime)
 	const float glowAlpha = alpha * style_.glow * (0.32f + 0.45f * flash + breathe);
 	const float glowSize = 240.0f * (0.75f + 0.45f * style_.glow) * (1.0f + 0.25f * flash);
 	rankGlow_->SetPosition(rankCenter_);
-	rankGlow_->SetSize({ glowSize * 1.25f, glowSize });
+	rankGlow_->SetSize({glowSize * 1.25f, glowSize});
 	rankGlow_->SetColor(WithAlpha(style_.color, glowAlpha));
 	rankGlow_->Update();
 
 	// 衝撃波のリング。2枚を少しずらして広げる
 	for (size_t i = 0; i < rings_.size(); ++i) {
-		const float local = style_.shockwave && rankEffectTime_ >= 0.0f
-			? (rankEffectTime_ - 0.12f * static_cast<float>(i)) / 0.6f : -1.0f;
+		const float local = style_.shockwave && rankEffectTime_ >= 0.0f ? (rankEffectTime_ - 0.12f * static_cast<float>(i)) / 0.6f : -1.0f;
 		const bool visible = local >= 0.0f && local < 1.0f;
 		const float ease = EaseOutCubic(std::clamp(local, 0.0f, 1.0f));
 		const float size = 120.0f + 420.0f * ease;
 		const float fade = (1.0f - std::clamp(local, 0.0f, 1.0f));
 		rings_[i]->SetPosition(rankCenter_);
-		rings_[i]->SetSize({ size, size });
+		rings_[i]->SetSize({size, size});
 		rings_[i]->SetColor(WithAlpha(style_.color, visible ? 0.75f * fade * fade : 0.0f));
 		rings_[i]->Update();
 	}
@@ -335,57 +319,54 @@ void ClearUI::UpdateRank(const ClearSequence& sequence, float deltaTime)
 		if (spark.life < spark.maxLife) {
 			spark.life += deltaTime;
 			const float damping = std::exp(-3.0f * deltaTime);
-			spark.velocity = { spark.velocity.x * damping, spark.velocity.y * damping - 40.0f * deltaTime };
-			spark.position = { spark.position.x + spark.velocity.x * deltaTime, spark.position.y + spark.velocity.y * deltaTime };
+			spark.velocity = {spark.velocity.x * damping, spark.velocity.y * damping - 40.0f * deltaTime};
+			spark.position = {spark.position.x + spark.velocity.x * deltaTime, spark.position.y + spark.velocity.y * deltaTime};
 		}
 		const float life = spark.maxLife > 0.0f ? spark.life / spark.maxLife : 1.0f;
 		const float sparkAlpha = life < 1.0f ? (1.0f - life) * (std::min)(spark.life * 10.0f, 1.0f) : 0.0f;
 		spark.sprite->SetPosition(spark.position);
-		spark.sprite->SetSize({ spark.size, spark.size });
+		spark.sprite->SetSize({spark.size, spark.size});
 		spark.sprite->SetColor(WithAlpha(style_.color, sparkAlpha));
 		spark.sprite->Update();
 	}
 }
 
-void ClearUI::SpawnSparks()
-{
+void ClearUI::SpawnSparks() {
 	const int count = (std::min)(style_.sparkCount, static_cast<int>(sparks_.size()));
 	for (int i = 0; i < count; ++i) {
 		Spark& spark = sparks_[i];
 		const float angle = Random(0.0f, 6.2831853f);
 		const float speed = Random(160.0f, 420.0f);
 		const float radius = Random(10.0f, 50.0f);
-		spark.position = { rankCenter_.x + std::cos(angle) * radius, rankCenter_.y + std::sin(angle) * radius };
-		spark.velocity = { std::cos(angle) * speed, std::sin(angle) * speed };
+		spark.position = {rankCenter_.x + std::cos(angle) * radius, rankCenter_.y + std::sin(angle) * radius};
+		spark.velocity = {std::cos(angle) * speed, std::sin(angle) * speed};
 		spark.life = 0.0f;
 		spark.maxLife = Random(0.6f, 1.3f);
 		spark.size = Random(8.0f, 20.0f);
 	}
 }
 
-void ClearUI::UpdateMenuVisual(const ClearSequence& sequence)
-{
+void ClearUI::UpdateMenuVisual(const ClearSequence& sequence) {
 	const ClearSequence::Params& p = sequence.GetParams();
 	menuAppear_ = EaseOutCubic(sequence.Progress(p.menuStart, p.menuDuration));
 	const float rise = (1.0f - menuAppear_) * 20.0f;
 
 	for (size_t i = 0; i < menuItems_.size(); ++i) {
 		const bool isSelected = static_cast<int>(i) == selected_;
-		menuItems_[i]->SetPosition({ kMenuX[i], kMenuY + rise });
+		menuItems_[i]->SetPosition({kMenuX[i], kMenuY + rise});
 		SetLabelAlpha(menuItems_[i], isSelected ? kTextColor : kMenuIdleColor, menuAppear_);
 	}
 
 	// 選んでいる項目の下線。項目の間を滑らかに移る
 	cursorX_ += (kMenuX[selected_] - cursorX_) * 0.3f;
 	const float width = menuItems_[selected_]->GetSize().x + 24.0f;
-	menuCursor_->SetPosition({ cursorX_, kMenuY + 26.0f + rise });
-	menuCursor_->SetSize({ width, 3.0f });
+	menuCursor_->SetPosition({cursorX_, kMenuY + 26.0f + rise});
+	menuCursor_->SetSize({width, 3.0f});
 	menuCursor_->SetColor(WithAlpha(kWarmColor, 0.85f * menuAppear_));
 	menuCursor_->Update();
 }
 
-ClearUI::MenuResult ClearUI::UpdateMenu(const MenuNavigator& navigator)
-{
+ClearUI::MenuResult ClearUI::UpdateMenu(const MenuNavigator& navigator) {
 	// 2つしか無いので、左右でも上下でも行き来できるようにする
 	if (navigator.IsLeft() || navigator.IsRight() || navigator.IsUp() || navigator.IsDown()) {
 		selected_ = 1 - selected_;

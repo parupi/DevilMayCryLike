@@ -43,12 +43,9 @@ void TextureManager::LoadTexture(const std::string& fileName) {
 		return;
 	}
 
-	ASSERT_MSG(srvManager_->CanAllocate(),
-		"[TextureManager] Maximum number of textures reached.");
+	ASSERT_MSG(srvManager_->CanAllocate(), "[TextureManager] Maximum number of textures reached.");
 
-	// ---------------------------
 	// 1. 画像ファイル読み込み
-	// ---------------------------
 	DirectX::ScratchImage image{};
 	std::wstring filePathW = StringUtility::ConvertString(filePath);
 	HRESULT hr = 0;
@@ -60,9 +57,7 @@ void TextureManager::LoadTexture(const std::string& fileName) {
 	}
 	ASSERT_MSG(SUCCEEDED(hr), "[TextureManager] Failed to load texture file.");
 
-	// ---------------------------
 	// 2. ミップマップ生成
-	// ---------------------------
 	DirectX::ScratchImage mipImages;
 
 	if (DirectX::IsCompressed(image.GetMetadata().format)) {
@@ -72,23 +67,14 @@ void TextureManager::LoadTexture(const std::string& fileName) {
 		if (meta.width == 1 && meta.height == 1) {
 			mipImages = std::move(image);
 		} else {
-			hr = DirectX::GenerateMipMaps(
-				image.GetImages(),
-				image.GetImageCount(),
-				meta,
-				DirectX::TEX_FILTER_SRGB,
-				0,
-				mipImages
-			);
+			hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), meta, DirectX::TEX_FILTER_SRGB, 0, mipImages);
 			ASSERT_MSG(SUCCEEDED(hr), "[TextureManager] MipMap generation failed.");
 		}
 	}
 
 	const auto& meta = mipImages.GetMetadata();
 
-	// ---------------------------
 	// 3. ResourceFactory による GPU リソース作成
-	// ---------------------------
 	TextureData tex{};
 	tex.srvIndex = srvManager_->Allocate();
 	tex.metadata = meta;
@@ -96,14 +82,10 @@ void TextureManager::LoadTexture(const std::string& fileName) {
 	// GPUテクスチャ生成（初期状態 COPY_DEST）
 	tex.resource = dxManager_->GetResourceFactory()->CreateTexture2D(meta);
 
-	// ---------------------------
 	// 4. テクスチャデータアップロード
-	// ---------------------------
 	dxManager_->UploadTextureData(tex.resource.Get(), mipImages);
 
-	// ---------------------------
 	// 5. SRV 生成
-	// ---------------------------
 	tex.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(tex.srvIndex);
 	tex.srvHandleGPU = srvManager_->GetGPUDescriptorHandle(tex.srvIndex);
 
@@ -123,11 +105,7 @@ void TextureManager::LoadTexture(const std::string& fileName) {
 		srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
 	}
 
-	dxManager_->GetDevice()->CreateShaderResourceView(
-		tex.resource.Get(),
-		&srvDesc,
-		tex.srvHandleCPU
-	);
+	dxManager_->GetDevice()->CreateShaderResourceView(tex.resource.Get(), &srvDesc, tex.srvHandleCPU);
 
 	// 最終登録
 	textureData_[filePath] = std::move(tex);
@@ -189,7 +167,7 @@ uint32_t TextureManager::CreateWhiteTexture() {
 		1, // width
 		1, // height
 		1, // arraySize
-		1  // mipLevels
+		1 // mipLevels
 	);
 	assert(SUCCEEDED(hr));
 	(void)hr; // Release では assert が消えるため明示的に未使用にする
@@ -229,9 +207,7 @@ uint32_t TextureManager::CreateWhiteTexture() {
 	return texData.srvIndex;
 }
 
-// ---------------------------------------------------------------------------
 // CPU側ノイズ実装（Dissolve.hlsli の Hash21/ValueNoise と同一アルゴリズム）
-// ---------------------------------------------------------------------------
 namespace {
 	static float NoiseFrac(float v) { return v - std::floor(v); }
 
@@ -256,14 +232,11 @@ namespace {
 
 	// 3オクターブ合成（シェーダの DissolveNoise と同一）
 	static float DissolveNoiseCPU(float ux, float uy) {
-		return NoiseValue(ux * 5.f, uy * 5.f) * 0.50f
-			+ NoiseValue(ux * 10.f, uy * 10.f) * 0.30f
-			+ NoiseValue(ux * 20.f, uy * 20.f) * 0.20f;
+		return NoiseValue(ux * 5.f, uy * 5.f) * 0.50f + NoiseValue(ux * 10.f, uy * 10.f) * 0.30f + NoiseValue(ux * 20.f, uy * 20.f) * 0.20f;
 	}
-} // namespace
+}
 
-// 中心(x=0.5)が低値、左右端が高値のノイズテクスチャを生成
-// → dissolveThreshold を 0→1 と上げると中心から端へ向かって消えていく
+// 中心が低値、左右端が高値のノイズテクスチャを生成
 uint32_t TextureManager::CreateDissolveNoiseTexture() {
 	const std::string key = "__DISSOLVE_NOISE__";
 	if (textureData_.contains(key)) {
@@ -328,8 +301,7 @@ uint32_t TextureManager::CreateDissolveNoiseTexture() {
 	return texData.srvIndex;
 }
 
-// 方向性のない全面ランダムなノイズテクスチャを生成
-// → dissolveThreshold を上げると、モデル全体がランダムにちぎれるように消えていく
+// 全面ランダムなノイズテクスチャを生成
 uint32_t TextureManager::CreateRandomDissolveNoiseTexture() {
 	const std::string key = "__DISSOLVE_NOISE_RANDOM__";
 	if (textureData_.contains(key)) {
@@ -361,9 +333,7 @@ uint32_t TextureManager::CreateRandomDissolveNoiseTexture() {
 			float uvx = static_cast<float>(x) / static_cast<float>(W - 1);
 			float uvy = static_cast<float>(y) / static_cast<float>(H - 1);
 			// 高周波の3オクターブ合成（グラデーション無しの純ノイズ）
-			float noise = NoiseValue(uvx * 8.0f, uvy * 8.0f) * 0.50f
-				+ NoiseValue(uvx * 16.0f, uvy * 16.0f) * 0.30f
-				+ NoiseValue(uvx * 32.0f, uvy * 32.0f) * 0.20f;
+			float noise = NoiseValue(uvx * 8.0f, uvy * 8.0f) * 0.50f + NoiseValue(uvx * 16.0f, uvy * 16.0f) * 0.30f + NoiseValue(uvx * 32.0f, uvy * 32.0f) * 0.20f;
 			// コントラストを広げて 0〜1 の閾値スイープ全体で満遍なく消えるようにする
 			float value = std::clamp((noise - 0.2f) / 0.6f, 0.0f, 1.0f);
 			pixels[y * rowPitch + x] = static_cast<uint8_t>(value * 255.0f);
@@ -401,13 +371,9 @@ void TextureManager::LoadTextureFromMemory(const std::string& fileName, const ui
 	const std::string filePath = "Resource/Images/" + fileName;
 	if (textureData_.contains(filePath)) return;
 
-	ASSERT_MSG(srvManager_->CanAllocate(),
-		"[TextureManager] SRV スロットが満杯です。テクスチャをこれ以上登録できません。");
+	ASSERT_MSG(srvManager_->CanAllocate(), "[TextureManager] SRV スロットが満杯です。テクスチャをこれ以上登録できません。");
 
-	// ScratchImage を確保して全画素をコピーすると、ピークメモリがまるごと倍になる。
-	// GIF のアトラスは1枚で数十MBあるのでこれが効く。
-	// DirectX::Image は画素バッファを指すだけの記述子なので、
-	// 引数の pixels をそのまま参照させてコピーを省く。
+	// 画素をコピーせずにそのまま参照させる
 	DirectX::TexMetadata metadata{};
 	metadata.width = width;
 	metadata.height = height;
@@ -423,8 +389,7 @@ void TextureManager::LoadTextureFromMemory(const std::string& fileName, const ui
 	image.format = metadata.format;
 	image.rowPitch = static_cast<size_t>(width) * 4;
 	image.slicePitch = image.rowPitch * height;
-	// PrepareUpload / UpdateSubresources は読み取りしかしないが、
-	// DirectX::Image::pixels が非 const のため const_cast する
+	// pixels が非 const のため const_cast する
 	image.pixels = const_cast<uint8_t*>(pixels);
 
 	TextureData texData{};
@@ -465,8 +430,7 @@ void TextureManager::UpdateTextureFromMemory(const std::string& fileName, const 
 	metadata.width = width;
 	metadata.height = height;
 
-	// 大きさが変わったならリソースごと作り直す。SRVは同じスロットへ張り直すので、
-	// すでにこのテクスチャを指している側のハンドルはそのまま使える
+	// 大きさが変わったらリソースごと作り直す
 	const bool needsRecreate = (texData.metadata.width != width || texData.metadata.height != height);
 	if (needsRecreate) {
 		// 古いほうは前のフレームの描画で GPU がまだ読んでいるかもしれないので、提出が終わるまで生かしておく
@@ -514,9 +478,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetDissolveNoiseSrvHandleGPU() {
 }
 
 std::vector<std::string> TextureManager::GetLoadedTextureNames() const {
-	// キーは "Resource/Images/xxx.png" 形式。他のAPIはファイル名だけを受け取って
-	// 自分で接頭辞を足すので、ここでも剥がして返す（"__DISSOLVE_NOISE__" のような
-	// 内部生成テクスチャは接頭辞が無いのでそのまま）
+	// 接頭辞を剥がして返す
 	constexpr std::string_view kPrefix = "Resource/Images/";
 
 	std::vector<std::string> names;

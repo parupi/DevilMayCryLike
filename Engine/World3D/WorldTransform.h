@@ -40,7 +40,7 @@ public:
 	/// 定数バッファの取得
 	/// </summary>
 	/// <returns>定数バッファ</returns>
-	//const Microsoft::WRL::ComPtr<ID3D12Resource>& GetConstBuffer() const;
+	// const Microsoft::WRL::ComPtr<ID3D12Resource>& GetConstBuffer() const;
 
 	void BindToShader(ID3D12GraphicsCommandList* cmd, int32_t index) const;
 
@@ -57,7 +57,7 @@ public:
 	// 法線用（ワールド行列の逆転置）。TransferMatrix でワールド行列が変わったときだけ作り直される
 	const Matrix4x4& GetWorldInverseTranspose() const { return cachedWorldInverseTranspose_; }
 
-	// アクセッサ	
+	// アクセッサ
 	Vector3& GetTranslation() { return translation_; }
 	Quaternion& GetRotation() { return rotation_; }
 	Vector3& GetScale() { return scale_; }
@@ -66,9 +66,7 @@ public:
 	void DetachParent() { parent_ = nullptr; }
 
 	/// <summary>
-	/// ローカル変換と親の間に差し込む行列。ワールド行列は local * attach * 親 になる。
-	/// ボーン追従（BoneAttachment）がジョイントのスケルトン空間行列をここへ入れる。
-	/// 既定は単位行列なので、使わない限り従来どおり local * 親
+	/// ローカル変換と親の間に差し込む行列
 	/// </summary>
 	void SetAttachMatrix(const Matrix4x4& matrix) { attachMatrix_ = matrix; hasAttachMatrix_ = true; }
 	void ClearAttachMatrix() { hasAttachMatrix_ = false; }
@@ -82,13 +80,13 @@ public:
 	void SetMatWVP(const Matrix4x4& mat) { constMap->WVP = mat; }
 private:
 	// 定数バッファ
-	//Microsoft::WRL::ComPtr<ID3D12Resource> constBuffer_;
+	// Microsoft::WRL::ComPtr<ID3D12Resource> constBuffer_;
 	uint32_t bufferHandle_ = 0;
 	// マッピング済みアドレス
 	TransformationMatrix* constMap = nullptr;
 
 	// ローカルスケール
-	Vector3 scale_ = { 1, 1, 1 };
+	Vector3 scale_ = {1, 1, 1};
 	// X,Y,Z軸回りのローカル回転角
 	Quaternion rotation_;
 	// ローカル座標
@@ -104,7 +102,7 @@ private:
 	Vector3 worldPos_{};
 
 	/// <summary>
-	/// ワールド行列を組み立てる材料。前フレームとの比較用にまとめて持つ（memcmpで比較するのでPOD）
+	/// ワールド行列を組み立てる材料(memcmp で比べるのでPOD)
 	/// </summary>
 	struct TransformSource {
 		Vector3 scale{};

@@ -30,12 +30,10 @@ void ModelRenderer::Update(WorldTransform* parentTransform) {
 		localTransform_->SetParent(parentTransform);
 	}
 
-	// まとめて描くものは、カメラの VP をシェーダーで掛けるので WVP を作らない（カメラを渡さない）。
-	// ワールド行列とその逆転置はこれまでどおり変わったときだけ作り直される
+	// まとめて描くものは WVP を作らない
 	localTransform_->TransferMatrix(CanDrawInstanced() ? nullptr : camera_);
 
-	// アニメーションはゲーム時間で進める。
-	// ヒットストップ中は GetGameDelta() が 0 になるのでポーズもそこで止まる
+	// アニメーションはゲーム時間で進める
 	if (skinnedInstance_) {
 		skinnedInstance_->Update(TimeManager::GetGameDelta());
 	}
@@ -50,8 +48,7 @@ void ModelRenderer::Draw() {
 
 	if (envMapIndex >= 0) {
 		RendererManager::GetInstance().GetSrvManager()->SetGraphicsRootDescriptorTable(6, envMapIndex);
-	}
-	else {
+	} else {
 		TextureManager::GetInstance().LoadTexture("skybox_cube.dds");
 		envMapIndex = TextureManager::GetInstance().GetTextureIndexByFilePath("skybox_cube.dds");
 		RendererManager::GetInstance().GetSrvManager()->SetGraphicsRootDescriptorTable(6, envMapIndex);
@@ -68,7 +65,7 @@ void ModelRenderer::DrawGBuffer() {
 	auto* cmd = RendererManager::GetInstance().GetDxManager()->GetCommandList();
 	localTransform_->BindToShader(cmd, 1);
 
-	// レンダラー単位のDissolve上書き+エミッシブティント（b2ルート定数）。無効時も毎ドロー設定して前の値が残らないようにする
+	// レンダラー単位のDissolve上書き+エミッシブティント(前の値が残らないよう毎ドロー設定する)
 	const float dissolveConstants[12] = {
 		dissolveThreshold_, dissolveEdgeWidth_, environmentSurface_ ? 1.0f : 0.0f, 0.0f,
 		dissolveEdgeColor_.x, dissolveEdgeColor_.y, dissolveEdgeColor_.z, dissolveEdgeColor_.w,
@@ -129,7 +126,7 @@ bool ModelRenderer::GetShadowBoundingSphere(Vector3& outCenter, float& outRadius
 	// 行ベクトル規約なので、上3行がスケール込みの基底。一番伸びている軸で半径を膨らませる
 	float maxAxisScale = 0.0f;
 	for (int row = 0; row < 3; ++row) {
-		const Vector3 axis{ world.m[row][0], world.m[row][1], world.m[row][2] };
+		const Vector3 axis{world.m[row][0], world.m[row][1], world.m[row][2]};
 		maxAxisScale = (std::max)(maxAxisScale, Length(axis));
 	}
 	outRadius = Length((localMax - localMin) * 0.5f) * maxAxisScale;
@@ -140,8 +137,7 @@ void ModelRenderer::SetModel(const std::string& filePath) {
 	// モデルを検索してセットする
 	model_ = ModelManager::GetInstance().FindModel(filePath);
 
-	// スキンモデルなら、このレンダラー専用のポーズと出力頂点バッファを作る。
-	// モデルを差し替えたら前のインスタンスは捨てる（ディスクリプタもデストラクタで返る）
+	// スキンモデルならこのレンダラー専用のインスタンスを作る
 	skinnedInstance_.reset();
 	if (auto* skinned = dynamic_cast<SkinnedModel*>(model_)) {
 		skinnedInstance_ = skinned->CreateInstance();

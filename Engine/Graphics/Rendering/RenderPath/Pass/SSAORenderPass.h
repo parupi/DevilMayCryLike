@@ -8,8 +8,7 @@
 class GBufferManager;
 
 /// <summary>
-/// SSAO。GBuffer の法線とワールド座標から、物の隙間・接地部分がどれだけ周りに遮られているかを求め、
-/// 深度を見ながらぼかして AO テクスチャ（R8、1=遮られていない）にする。
+/// SSAO
 /// </summary>
 class SSAORenderPass : public IRenderPass {
 public:
@@ -43,13 +42,12 @@ private:
 	void CreateTargets();
 	void CreateRootSignature();
 	void CreatePSOs();
-	void DrawFullscreen(ID3D12PipelineState* pso, const Target& output, D3D12_GPU_VIRTUAL_ADDRESS cbv,
-		D3D12_GPU_DESCRIPTOR_HANDLE t0, D3D12_GPU_DESCRIPTOR_HANDLE t1);
+	void DrawFullscreen(ID3D12PipelineState* pso, const Target& output, D3D12_GPU_VIRTUAL_ADDRESS cbv, D3D12_GPU_DESCRIPTOR_HANDLE t0, D3D12_GPU_DESCRIPTOR_HANDLE t1);
 
 	EngineContext ctx_{};
 	GBufferManager* gBufferManager_ = nullptr;
 
-	Target ao_{};   // 計算結果（ノイズが残っている）
+	Target ao_{}; // 計算結果（ノイズが残っている）
 	Target blur_{}; // ぼかした結果。ライティングが読むのはこちら
 
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;

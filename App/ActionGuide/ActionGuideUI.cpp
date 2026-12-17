@@ -23,14 +23,14 @@ namespace {
 	constexpr uint32_t kStripWidth = 256;
 	constexpr uint32_t kStripHeight = 32;
 
-	/// <summary>横長アイコンの角の丸みの大きさ（高さに対する割合）。左端の絵の幅もこれ</summary>
+	/// <summary>横長アイコンの角の丸みの大きさ</summary>
 	constexpr float kCapRatio = static_cast<float>(kCapWidth) / static_cast<float>(kCapHeight);
-	/// <summary>帯がアイコンの左へはみ出す量（組み合わせの文字の分）[px]</summary>
+	/// <summary>帯がアイコンの左へはみ出す量[px]</summary>
 	constexpr float kStripLeftPad = 130.0f;
 
 	// 押し方の文字の色（名前と見分けるための暖色）
-	constexpr Vector4 kGestureColor = { 1.0f, 0.82f, 0.48f, 1.0f };
-	constexpr Vector4 kPrefixColor = { 0.82f, 0.82f, 0.82f, 1.0f };
+	constexpr Vector4 kGestureColor = {1.0f, 0.82f, 0.48f, 1.0f};
+	constexpr Vector4 kPrefixColor = {0.82f, 0.82f, 0.82f, 1.0f};
 
 	float SmoothStep01(float edge0, float edge1, float x) {
 		const float t = std::clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
@@ -45,7 +45,7 @@ namespace {
 		pixels[index + 3] = static_cast<uint8_t>(std::clamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
 	}
 
-	// 縁をなめらかにした白い丸。色は Sprite の SetColor で付ける
+	// 白い丸のテクスチャを作る
 	void EnsureCircleTexture() {
 		if (TextureManager::GetInstance().TryGetMetaData(kCircleTexture) != nullptr) return;
 
@@ -63,7 +63,7 @@ namespace {
 		TextureManager::GetInstance().LoadTextureFromMemory(kCircleTexture, pixels.data(), kCircleSize, kCircleSize);
 	}
 
-	// 横長アイコンの左端：左上と左下が丸い。右端は Sprite の左右反転で使い回す
+	// 横長アイコンの左端のテクスチャを作る(右端は左右反転で使い回す)
 	void EnsureCapTexture() {
 		if (TextureManager::GetInstance().TryGetMetaData(kCapTexture) != nullptr) return;
 
@@ -113,13 +113,12 @@ namespace {
 	}
 
 	Vector4 WithAlpha(const Vector4& color, float alpha) {
-		return { color.x, color.y, color.z, color.w * alpha };
+		return {color.x, color.y, color.z, color.w * alpha};
 	}
 }
 
-void ActionGuideUI::Initialize()
-{
-	// CreateSprite は登録済みの名前ならファイルを読みに行かないので、先にテクスチャを作る
+void ActionGuideUI::Initialize() {
+	// CreateSprite より先にテクスチャを作る
 	EnsureCircleTexture();
 	EnsureCapTexture();
 	EnsureStripTexture();
@@ -131,26 +130,25 @@ void ActionGuideUI::Initialize()
 
 		// 奥から順に作る（同じレイヤーでは後から作ったものが手前に出る）
 		row.strip = sprites.CreateSprite(SpriteLayer::UI, id + "Strip", kStripTexture);
-		row.strip->SetAnchorPoint({ 0.0f, 0.5f });
+		row.strip->SetAnchorPoint({0.0f, 0.5f});
 
 		row.dot = sprites.CreateSprite(SpriteLayer::UI, id + "Dot", kCircleTexture);
-		row.dot->SetAnchorPoint({ 0.5f, 0.5f });
+		row.dot->SetAnchorPoint({0.5f, 0.5f});
 
 		row.circle = sprites.CreateSprite(SpriteLayer::UI, id + "Circle", kCircleTexture);
-		row.circle->SetAnchorPoint({ 0.5f, 0.5f });
+		row.circle->SetAnchorPoint({0.5f, 0.5f});
 
 		row.capLeft = sprites.CreateSprite(SpriteLayer::UI, id + "CapL", kCapTexture);
-		row.capLeft->SetAnchorPoint({ 0.0f, 0.5f });
+		row.capLeft->SetAnchorPoint({0.0f, 0.5f});
 		row.middle = sprites.CreateSprite(SpriteLayer::UI, id + "Mid", "white.png");
-		row.middle->SetAnchorPoint({ 0.0f, 0.5f });
-		// 反転するとアンカーの反対側（左）へ伸びるので、ApplyRow では右端の位置に置く
+		row.middle->SetAnchorPoint({0.0f, 0.5f});
+		// 反転すると左へ伸びるので、ApplyRow では右端の位置に置く
 		row.capRight = sprites.CreateSprite(SpriteLayer::UI, id + "CapR", kCapTexture);
-		row.capRight->SetAnchorPoint({ 0.0f, 0.5f });
+		row.capRight->SetAnchorPoint({0.0f, 0.5f});
 		row.capRight->SetIsFlipX(true);
-		// 端の丸みの絵は、拡大すると内側の端で反対側の（半透明の）列と混ざって継ぎ目に縦線が出る。
-		// 最後の1列を使わないようにして、中の白い矩形とつながる側を不透明のままにする
-		for (Sprite* cap : { row.capLeft, row.capRight }) {
-			cap->SetTextureSize({ static_cast<float>(kCapWidth - 1), static_cast<float>(kCapHeight) });
+		// 拡大すると継ぎ目に縦線が出るので、最後の1列を使わない
+		for (Sprite* cap : {row.capLeft, row.capRight}) {
+			cap->SetTextureSize({static_cast<float>(kCapWidth - 1), static_cast<float>(kCapHeight)});
 		}
 
 		row.iconText = sprites.CreateTextLabel(SpriteLayer::UI, id + "IconText");
@@ -172,30 +170,25 @@ void ActionGuideUI::Initialize()
 	}
 }
 
-void ActionGuideUI::HideRow(Row& row)
-{
-	for (Sprite* sprite : { row.strip, row.dot, row.circle, row.capLeft, row.middle, row.capRight }) {
+void ActionGuideUI::HideRow(Row& row) {
+	for (Sprite* sprite : {row.strip, row.dot, row.circle, row.capLeft, row.middle, row.capRight}) {
 		SetVisible(sprite, false);
 	}
-	for (TextLabel* label : { row.iconText, row.prefix, row.gesture, row.name }) {
+	for (TextLabel* label : {row.iconText, row.prefix, row.gesture, row.name}) {
 		SetVisible(label, false);
 	}
 }
 
-void ActionGuideUI::Update(const ActionGuideViewModel& viewModel, const ActionGuideSettings& settings,
-	bool allowed, float raise, float deltaTime)
-{
+void ActionGuideUI::Update(const ActionGuideViewModel& viewModel, const ActionGuideSettings& settings, bool allowed, float raise, float deltaTime) {
 	allowed_ = allowed;
 	const float fadeSpeed = (settings.fadeTime > 0.0f) ? (1.0f / settings.fadeTime) : 1000.0f;
 
-	// ガイド全体の出し入れ。ポーズなどの間は暗幕の下に半端に残らないよう即座に消す
+	// ポーズなどの間は即座に消す
 	if (!allowed_) {
 		guideAlpha_ = 0.0f;
 	} else {
 		const float target = viewModel.visible ? 1.0f : 0.0f;
-		guideAlpha_ = (guideAlpha_ < target)
-			? (std::min)(target, guideAlpha_ + fadeSpeed * deltaTime)
-			: (std::max)(target, guideAlpha_ - fadeSpeed * deltaTime);
+		guideAlpha_ = (guideAlpha_ < target) ? (std::min)(target, guideAlpha_ + fadeSpeed * deltaTime) : (std::max)(target, guideAlpha_ - fadeSpeed * deltaTime);
 	}
 
 	const bool usePad = InputIconProvider::UsePad();
@@ -207,8 +200,7 @@ void ActionGuideUI::Update(const ActionGuideViewModel& viewModel, const ActionGu
 		const bool hasEntry = viewModel.visible && i < static_cast<int32_t>(viewModel.entries.size()) && i < slotCount;
 		if (hasEntry) {
 			const ActionGuideEntry& entry = viewModel.entries[i];
-			// 別の行動に入れ替わったら、フェードの始まりから出し直す
-			// 0 から始めないのは、1〜2フレームしかない受付窓で表示が遅れて情報が隠れないようにするため
+			// 別の行動に入れ替わったらフェードし直す(0 からだと短い受付窓で情報が隠れる)
 			const bool switched = !row.hasEntry || row.entry.id != entry.id || !(row.entry.binding == entry.binding);
 			if (switched) {
 				row.presence = (std::min)(row.presence, settings.fadeStartAlpha);
@@ -229,12 +221,11 @@ void ActionGuideUI::Update(const ActionGuideViewModel& viewModel, const ActionGu
 	}
 }
 
-void ActionGuideUI::ApplyRow(Row& row, int32_t index, const ActionGuideSettings& settings, float raise, bool usePad)
-{
+void ActionGuideUI::ApplyRow(Row& row, int32_t index, const ActionGuideSettings& settings, float raise, bool usePad) {
 	const ActionGuideEntry& entry = row.entry;
 	const int32_t slotCount = std::clamp(settings.maxEntries, 1, static_cast<int32_t>(rows_.size()));
 
-	// 行の位置は固定の枠。上から優先度順に詰め、件数が減っても行が上下に動かないようにする
+	// 件数が減っても行が上下に動かないよう、位置は固定の枠にする
 	const float y = settings.bottomY - raise - settings.rowSpacing * static_cast<float>(slotCount - 1 - index);
 	// 入れ替わった直後は右から少し滑り込ませる
 	const float slide = settings.slideOffset * (1.0f - row.presence);
@@ -243,21 +234,21 @@ void ActionGuideUI::ApplyRow(Row& row, int32_t index, const ActionGuideSettings&
 	const float entryAlpha = (entry.availability == ActionAvailability::Preview) ? settings.previewAlpha : settings.normalAlpha;
 	const float alpha = row.presence * entryAlpha * guideAlpha_;
 
-	// ── 帯 ──
-	row.strip->SetPosition({ iconX - kStripLeftPad, y });
-	row.strip->SetSize({ settings.backdropWidth + kStripLeftPad, settings.rowSpacing - 4.0f });
-	row.strip->SetColor({ 0.0f, 0.0f, 0.0f, settings.backdropAlpha * row.presence * guideAlpha_ });
+	// 帯
+	row.strip->SetPosition({iconX - kStripLeftPad, y});
+	row.strip->SetSize({settings.backdropWidth + kStripLeftPad, settings.rowSpacing - 4.0f});
+	row.strip->SetColor({0.0f, 0.0f, 0.0f, settings.backdropAlpha * row.presence * guideAlpha_});
 	SetVisible(row.strip, true);
 
-	// ── アイコン ──
+	// アイコン
 	const InputIcon icon = InputIconProvider::Resolve(entry.binding.action, usePad);
 	const float iconHeight = settings.iconSize;
 	const float iconWidth = (icon.shape == InputIconShape::Circle) ? iconHeight : iconHeight * icon.widthScale;
 	const float iconLeft = iconX - iconWidth * 0.5f;
 
 	if (icon.shape == InputIconShape::Circle) {
-		row.circle->SetPosition({ iconX, y });
-		row.circle->SetSize({ iconHeight, iconHeight });
+		row.circle->SetPosition({iconX, y});
+		row.circle->SetSize({iconHeight, iconHeight});
 		row.circle->SetColor(WithAlpha(icon.fillColor, alpha));
 		SetVisible(row.circle, true);
 		SetVisible(row.capLeft, false);
@@ -268,15 +259,15 @@ void ActionGuideUI::ApplyRow(Row& row, int32_t index, const ActionGuideSettings&
 		const float middleWidth = (std::max)(0.0f, iconWidth - capWidth * 2.0f);
 		const Vector4 color = WithAlpha(icon.fillColor, alpha);
 
-		row.capLeft->SetPosition({ iconLeft, y });
-		row.capLeft->SetSize({ capWidth, iconHeight });
+		row.capLeft->SetPosition({iconLeft, y});
+		row.capLeft->SetSize({capWidth, iconHeight});
 		row.capLeft->SetColor(color);
-		row.middle->SetPosition({ iconLeft + capWidth, y });
-		row.middle->SetSize({ middleWidth, iconHeight });
+		row.middle->SetPosition({iconLeft + capWidth, y});
+		row.middle->SetSize({middleWidth, iconHeight});
 		row.middle->SetColor(color);
 		// 左右反転したスプライトはアンカーから左へ伸びるので、右端の位置に置く
-		row.capRight->SetPosition({ iconLeft + capWidth * 2.0f + middleWidth, y });
-		row.capRight->SetSize({ capWidth, iconHeight });
+		row.capRight->SetPosition({iconLeft + capWidth * 2.0f + middleWidth, y});
+		row.capRight->SetSize({capWidth, iconHeight});
 		row.capRight->SetColor(color);
 
 		SetVisible(row.circle, false);
@@ -287,36 +278,36 @@ void ActionGuideUI::ApplyRow(Row& row, int32_t index, const ActionGuideSettings&
 
 	row.iconText->SetText(icon.text);
 	row.iconText->SetFontSize(iconHeight * (icon.text.size() > 2 ? 0.42f : 0.62f));
-	row.iconText->SetPosition({ iconX, y });
+	row.iconText->SetPosition({iconX, y});
 	row.iconText->SetColor(WithAlpha(icon.textColor, alpha));
 	SetVisible(row.iconText, true);
 
-	// ── 組み合わせ（アイコンの左） ──
+	// 組み合わせ（アイコンの左）
 	const std::string prefix = InputIconProvider::PrefixText(entry.binding, usePad);
 	row.prefix->SetText(prefix);
 	row.prefix->SetFontSize(settings.fontSize * 0.85f);
-	row.prefix->SetPosition({ iconLeft - settings.textGap * 0.5f, y });
+	row.prefix->SetPosition({iconLeft - settings.textGap * 0.5f, y});
 	row.prefix->SetColor(WithAlpha(kPrefixColor, alpha));
 	SetVisible(row.prefix, !prefix.empty());
 	const float prefixWidth = prefix.empty() ? 0.0f : row.prefix->GetSize().x;
 
-	// ── 先行入力済みの印（組み合わせの左） ──
+	// 先行入力済みの印（組み合わせの左）
 	if (entry.availability == ActionAvailability::Buffered && entry.queued) {
 		const float dotX = iconLeft - settings.textGap * 0.5f - prefixWidth - settings.queuedMarkSize;
-		row.dot->SetPosition({ dotX, y });
-		row.dot->SetSize({ settings.queuedMarkSize, settings.queuedMarkSize });
-		row.dot->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
+		row.dot->SetPosition({dotX, y});
+		row.dot->SetSize({settings.queuedMarkSize, settings.queuedMarkSize});
+		row.dot->SetColor({1.0f, 1.0f, 1.0f, alpha});
 		SetVisible(row.dot, true);
 	} else {
 		SetVisible(row.dot, false);
 	}
 
-	// ── 押し方と名前（アイコンの右） ──
+	// 押し方と名前（アイコンの右）
 	float textX = iconX + iconWidth * 0.5f + settings.textGap;
 	const std::string gesture = InputIconProvider::GestureText(entry.binding, settings);
 	row.gesture->SetText(gesture);
 	row.gesture->SetFontSize(settings.gestureFontSize);
-	row.gesture->SetPosition({ textX, y });
+	row.gesture->SetPosition({textX, y});
 	row.gesture->SetColor(WithAlpha(kGestureColor, alpha));
 	SetVisible(row.gesture, !gesture.empty());
 	if (!gesture.empty()) {
@@ -325,7 +316,7 @@ void ActionGuideUI::ApplyRow(Row& row, int32_t index, const ActionGuideSettings&
 
 	row.name->SetText(entry.displayName);
 	row.name->SetFontSize(settings.fontSize);
-	row.name->SetPosition({ textX, y });
-	row.name->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
+	row.name->SetPosition({textX, y});
+	row.name->SetColor({1.0f, 1.0f, 1.0f, alpha});
 	SetVisible(row.name, true);
 }

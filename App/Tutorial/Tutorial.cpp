@@ -23,8 +23,7 @@ void Tutorial::Initialize(const std::string& id, const TutorialText& text, uint3
 	text_ = text;
 	alpha_ = 0.0f;
 
-	// 説明文。以前は手順の GIF ＋ 文字入りの PNG だったが、
-	// 絵をやめて文字だけにした（操作の表記をパッド／キーボードで出し分けるためフォントから描く）
+	// 説明文
 	SpriteManager& sprites = SpriteManager::GetInstance();
 
 	commandLabel_ = sprites.CreateTextLabel(SpriteLayer::UI, "TutorialCommand" + id);
@@ -77,8 +76,7 @@ void Tutorial::Update() {
 }
 
 void Tutorial::UpdateText(float alpha) {
-	// PlayerInput と同じく「パッドが繋がっていればパッドの操作」で出し分ける。
-	// 挿し直されてもすぐ追従できるよう毎フレーム見る（文字列が変わらなければ組み直さない）
+	// パッドが繋がっていればパッドの操作を出す
 	const bool usePad = Input::GetInstance().IsConnected();
 	// 消えている間は描画自体を止める
 	const bool visible = alpha > 0.0f;

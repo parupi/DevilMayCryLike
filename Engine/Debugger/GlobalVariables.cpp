@@ -39,10 +39,10 @@ GlobalVariables::json GlobalVariables::ExportGroup(const std::string& groupName)
 			object[itemName] = get<float>(item.value);
 		} else if (holds_alternative<Vector3>(item.value)) {
 			const Vector3 value = get<Vector3>(item.value);
-			object[itemName] = json::array({ value.x, value.y, value.z });
+			object[itemName] = json::array({value.x, value.y, value.z});
 		} else if (holds_alternative<Vector4>(item.value)) {
 			const Vector4 value = get<Vector4>(item.value);
-			object[itemName] = json::array({ value.x, value.y, value.z, value.w });
+			object[itemName] = json::array({value.x, value.y, value.z, value.w});
 		} else if (holds_alternative<bool>(item.value)) {
 			object[itemName] = get<bool>(item.value);
 		} else if (holds_alternative<std::string>(item.value)) {
@@ -67,9 +67,9 @@ void GlobalVariables::ImportGroup(const std::string& groupName, const json& obje
 		} else if (itItem->is_number_float()) {
 			SetValue(groupName, itemName, static_cast<float>(itItem->get<double>()));
 		} else if (itItem->is_array() && itItem->size() == 3) {
-			SetValue(groupName, itemName, Vector3{ itItem->at(0), itItem->at(1), itItem->at(2) });
+			SetValue(groupName, itemName, Vector3{itItem->at(0), itItem->at(1), itItem->at(2)});
 		} else if (itItem->is_array() && itItem->size() == 4) {
-			SetValue(groupName, itemName, Vector4{ itItem->at(0), itItem->at(1), itItem->at(2), itItem->at(3) });
+			SetValue(groupName, itemName, Vector4{itItem->at(0), itItem->at(1), itItem->at(2), itItem->at(3)});
 		} else if (itItem->is_boolean()) {
 			SetValue(groupName, itemName, itItem->get<bool>());
 		} else if (itItem->is_string()) {

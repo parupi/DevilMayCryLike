@@ -5,8 +5,7 @@
 #endif // DEBUG
 #include "SpriteManager.h"
 
-Sprite::Sprite(const std::string& spriteName, const std::string& textureFilePath, SpriteLayer spriteLayer)
-{
+Sprite::Sprite(const std::string& spriteName, const std::string& textureFilePath, SpriteLayer spriteLayer) {
 	name_ = spriteName;
 
 	// テクスチャを設定
@@ -26,13 +25,12 @@ Sprite::Sprite(const std::string& spriteName, const std::string& textureFilePath
 	AdjustTextureSize();
 }
 
-void Sprite::Update()
-{
+void Sprite::Update() {
 	SetSpriteData();
 
-	transform_.translate = { position_.x, position_.y, 0.0f };
-	transform_.rotate = { 0.0f, 0.0f, rotation_ };
-	transform_.scale = { size_.x, size_.y, 1.0f };
+	transform_.translate = {position_.x, position_.y, 0.0f};
+	transform_.rotate = {0.0f, 0.0f, rotation_};
+	transform_.scale = {size_.x, size_.y, 1.0f};
 
 	// Transform情報を作る
 	Matrix4x4 worldMatrix = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
@@ -42,9 +40,9 @@ void Sprite::Update()
 	transformationMatrixData_->World = worldViewProjectionMatrix;
 	transformationMatrixData_->WVP = worldViewProjectionMatrix;
 
-	uvTransform_.translate = { uvPosition_.x, uvPosition_.y, 0.0f };
-	uvTransform_.rotate = { 0.0f, 0.0f, uvRotation_ };
-	uvTransform_.scale = { uvSize_.x, uvSize_.y, 1.0f };
+	uvTransform_.translate = {uvPosition_.x, uvPosition_.y, 0.0f};
+	uvTransform_.rotate = {0.0f, 0.0f, uvRotation_};
+	uvTransform_.scale = {uvSize_.x, uvSize_.y, 1.0f};
 
 	// Transform情報を作る
 	Matrix4x4 uvTransformMatrix = MakeIdentity4x4();
@@ -54,8 +52,7 @@ void Sprite::Update()
 	materialData_->uvTransform = uvTransformMatrix;
 }
 
-void Sprite::Draw()
-{
+void Sprite::Draw() {
 	auto* resourceManager = spriteManager_->GetDxManager()->GetResourceManager();
 	auto* commandList = spriteManager_->GetDxManager()->GetCommandList();
 
@@ -69,12 +66,11 @@ void Sprite::Draw()
 	commandList->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance().GetSrvHandleGPU(textureFilePath_));
 	commandList->SetGraphicsRootDescriptorTable(3, TextureManager::GetInstance().GetDissolveNoiseSrvHandleGPU());
 
-	// 描画!（DrawCall/ドローコール）。6インデックス(2三角形)で1つのスプライトを描画。
+	// 描画!（DrawCall/ドローコール）。6インデックス(2三角形)で1つのスプライトを描画
 	commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 }
 
-void Sprite::CreateVertexResource()
-{
+void Sprite::CreateVertexResource() {
 	auto* rm = spriteManager_->GetDxManager()->GetResourceManager();
 
 	// ハンドル版 UploadBuffer を作成（CPUアクセス可能）
@@ -93,8 +89,7 @@ void Sprite::CreateVertexResource()
 	vertexBufferView_.StrideInBytes = sizeof(VertexData);
 }
 
-void Sprite::CreateIndexResource()
-{
+void Sprite::CreateIndexResource() {
 	auto* rm = spriteManager_->GetDxManager()->GetResourceManager();
 
 	indexHandle_ = rm->CreateUploadBuffer(sizeof(uint32_t) * 6, L"SpriteIndex");
@@ -110,24 +105,22 @@ void Sprite::CreateIndexResource()
 	indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 }
 
-void Sprite::CreateMaterialResource()
-{
+void Sprite::CreateMaterialResource() {
 	// Sprite用のマテリアルリソースを作る
 	materialHandle_ = spriteManager_->GetDxManager()->GetResourceManager()->CreateUploadBuffer(sizeof(SpriteMaterial), L"SpriteMaterial");
 	// 書き込むためのアドレスを取得
 	void* ptr = spriteManager_->GetDxManager()->GetResourceManager()->Map(materialHandle_);
 	assert(ptr);
 	materialData_ = reinterpret_cast<SpriteMaterial*>(ptr);
-	materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	materialData_->color = {1.0f, 1.0f, 1.0f, 1.0f};
 	materialData_->uvTransform = MakeIdentity4x4();
 	materialData_->dissolveThreshold = -1.0f;
 	materialData_->dissolveEdgeWidth = 0.05f;
 	materialData_->radialFill = -1.0f;
-	materialData_->dissolveEdgeColor = { 1.0f, 0.3f, 0.0f, 8.0f };
+	materialData_->dissolveEdgeColor = {1.0f, 0.3f, 0.0f, 8.0f};
 }
 
-void Sprite::CreateTransformationResource()
-{
+void Sprite::CreateTransformationResource() {
 	auto* resourceManager = spriteManager_->GetDxManager()->GetResourceManager();
 	// Sprite用のTransformationMatrix用のリソースを作る。Matrix4x4 1つ分のサイズを用意する
 	transformHandle_ = resourceManager->CreateUploadBuffer(sizeof(TransformationMatrix), L"SpriteTransform");
@@ -140,8 +133,7 @@ void Sprite::CreateTransformationResource()
 	transformationMatrixData_->WVP = MakeIdentity4x4();
 }
 
-void Sprite::SetSpriteData()
-{
+void Sprite::SetSpriteData() {
 	float left = 0.0f - anchorPoint_.x;
 	float right = 1.0f - anchorPoint_.x;
 	float top = 0.0f - anchorPoint_.y;
@@ -165,17 +157,17 @@ void Sprite::SetSpriteData()
 	float tex_bottom = (textureLeftTop_.y + textureSize_.y) / metadata.height;
 
 	// 左下
-	vertexData_[0].position = { left, bottom, 0.0f, 1.0f };
-	vertexData_[0].texcoord = { tex_left, tex_bottom };
+	vertexData_[0].position = {left, bottom, 0.0f, 1.0f};
+	vertexData_[0].texcoord = {tex_left, tex_bottom};
 	// 左上
-	vertexData_[1].position = { left, top, 0.0f, 1.0f };
-	vertexData_[1].texcoord = { tex_left, tex_top };
+	vertexData_[1].position = {left, top, 0.0f, 1.0f};
+	vertexData_[1].texcoord = {tex_left, tex_top};
 	// 右下
-	vertexData_[2].position = { right, bottom, 0.0f, 1.0f };
-	vertexData_[2].texcoord = { tex_right, tex_bottom };
+	vertexData_[2].position = {right, bottom, 0.0f, 1.0f};
+	vertexData_[2].texcoord = {tex_right, tex_bottom};
 	// 右上
-	vertexData_[3].position = { right, top, 0.0f, 1.0f };
-	vertexData_[3].texcoord = { tex_right, tex_top };
+	vertexData_[3].position = {right, top, 0.0f, 1.0f};
+	vertexData_[3].texcoord = {tex_right, tex_top};
 
 	indexData_[0] = 0;
 	indexData_[1] = 1;
@@ -185,8 +177,7 @@ void Sprite::SetSpriteData()
 	indexData_[5] = 2;
 }
 
-void Sprite::AdjustTextureSize()
-{
+void Sprite::AdjustTextureSize() {
 	// テクスチャメタデータを取得
 	const DirectX::TexMetadata& metadata = TextureManager::GetInstance().GetMetaData(textureFilePath_);
 

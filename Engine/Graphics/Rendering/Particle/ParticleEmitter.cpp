@@ -5,8 +5,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-void ParticleEmitter::Initialize(ParticleManager* particleManager, const std::string& name, const std::string& dataName)
-{
+void ParticleEmitter::Initialize(ParticleManager* particleManager, const std::string& name, const std::string& dataName) {
 	particleManager_ = particleManager;
 
 	emitter.name = name;
@@ -27,8 +26,7 @@ void ParticleEmitter::Initialize(ParticleManager* particleManager, const std::st
 	}
 }
 
-void ParticleEmitter::Update(float deltaTime)
-{
+void ParticleEmitter::Update(float deltaTime) {
 	emitter.isActive = GlobalVariables::GetInstance().GetValueRef<bool>(emitter.name, "IsActive");
 
 	emitter.frequency = GlobalVariables::GetInstance().GetValueRef<float>(emitter.name, "Frequency");
@@ -65,9 +63,8 @@ void ParticleEmitter::Update(float deltaTime)
 	}
 }
 
-void ParticleEmitter::Emit()
-{
-	// ── メッシュ形状エミット ──
+void ParticleEmitter::Emit() {
+	// メッシュ形状エミット
 	// 形状モデルが設定されていれば、モデルのメッシュ表面からパーティクルを発生させる
 	if (!shapeModelName_.empty()) {
 		Matrix4x4 worldMatrix;
@@ -76,22 +73,20 @@ void ParticleEmitter::Emit()
 			worldMatrix = transform_->GetParent()->GetMatWorld();
 		} else {
 			Vector3 position = GlobalVariables::GetInstance().GetValueRef<Vector3>(emitter.name, "EmitPosition");
-			worldMatrix = MakeAffineMatrix(Vector3{ 1.0f, 1.0f, 1.0f }, Vector3{ 0.0f, 0.0f, 0.0f }, position);
+			worldMatrix = MakeAffineMatrix(Vector3{1.0f, 1.0f, 1.0f}, Vector3{0.0f, 0.0f, 0.0f}, position);
 		}
 
-		for (auto& p : particles_)
-		{
+		for (auto& p : particles_) {
 			int finalCount = static_cast<int>(p.count * p.spawnRate);
 
-			if (finalCount > 0)
-			{
+			if (finalCount > 0) {
 				particleManager_->EmitFromMesh(p.name, shapeModelName_, worldMatrix, finalCount);
 			}
 		}
 		return;
 	}
 
-	// ── 通常の点エミット ──
+	// 通常の点エミット
 	Vector3 position = transform_->GetWorldPos();
 
 	if (!transform_->GetParent()) {
@@ -103,23 +98,18 @@ void ParticleEmitter::Emit()
 	EmitAt(position, nullptr, 1.0f);
 }
 
-void ParticleEmitter::PlayOneShot(const Vector3& position, float countScale)
-{
+void ParticleEmitter::PlayOneShot(const Vector3& position, float countScale) {
 	EmitAt(position, nullptr, countScale);
 }
 
-void ParticleEmitter::PlayOneShot(const Vector3& position, const Vector3& direction, float countScale)
-{
+void ParticleEmitter::PlayOneShot(const Vector3& position, const Vector3& direction, float countScale) {
 	EmitAt(position, &direction, countScale);
 }
 
-void ParticleEmitter::EmitAt(const Vector3& position, const Vector3* direction, float countScale)
-{
-	// 形状モデルが設定されている場合はメッシュ表面から発生させる。
-	// この経路では発生位置がメッシュ表面で決まるため direction は使わない。
+void ParticleEmitter::EmitAt(const Vector3& position, const Vector3* direction, float countScale) {
+	// 形状モデルがあればメッシュ表面から発生させる
 	if (!shapeModelName_.empty()) {
-		const Matrix4x4 worldMatrix = MakeAffineMatrix(
-			Vector3{ 1.0f, 1.0f, 1.0f }, Vector3{ 0.0f, 0.0f, 0.0f }, position);
+		const Matrix4x4 worldMatrix = MakeAffineMatrix(Vector3{1.0f, 1.0f, 1.0f}, Vector3{0.0f, 0.0f, 0.0f}, position);
 
 		for (auto& p : particles_) {
 			const int finalCount = static_cast<int>(p.count * p.spawnRate * countScale);
@@ -130,8 +120,7 @@ void ParticleEmitter::EmitAt(const Vector3& position, const Vector3* direction, 
 		return;
 	}
 
-	for (auto& p : particles_)
-	{
+	for (auto& p : particles_) {
 		const int finalCount = static_cast<int>(p.count * p.spawnRate * countScale);
 		if (finalCount <= 0) {
 			continue;
@@ -145,8 +134,7 @@ void ParticleEmitter::EmitAt(const Vector3& position, const Vector3* direction, 
 	}
 }
 
-void ParticleEmitter::AddParticle(const std::string& name)
-{
+void ParticleEmitter::AddParticle(const std::string& name) {
 	EmitterParticle p;
 	p.name = name;
 	p.count = 1;
@@ -155,23 +143,19 @@ void ParticleEmitter::AddParticle(const std::string& name)
 	particles_.push_back(p);
 }
 
-void ParticleEmitter::RemoveParticle(size_t index)
-{
-	if (index < particles_.size())
-	{
+void ParticleEmitter::RemoveParticle(size_t index) {
+	if (index < particles_.size()) {
 		particles_.erase(particles_.begin() + index);
 	}
 }
 
-void ParticleEmitter::Save(const std::string& path)
-{
+void ParticleEmitter::Save(const std::string& path) {
 	namespace fs = std::filesystem;
 
 	fs::path filePath(path);
 	fs::path directory = filePath.parent_path();
 
-	if (!directory.empty() && !fs::exists(directory))
-	{
+	if (!directory.empty() && !fs::exists(directory)) {
 		fs::create_directories(directory);
 	}
 
@@ -182,26 +166,23 @@ void ParticleEmitter::Save(const std::string& path)
 	j["IsActive"] = emitter.isActive;
 	j["ShapeModel"] = shapeModelName_;
 
-	// ===== Transform 保存 =====
-	j["Transform"]["Position"] =
-	{
+	// Transform 保存
+	j["Transform"]["Position"] = {
 		emitter.transform.translate.x,
 		emitter.transform.translate.y,
 		emitter.transform.translate.z
 	};
 
-	j["Transform"]["Scale"] =
-	{
+	j["Transform"]["Scale"] = {
 		emitter.transform.scale.x,
 		emitter.transform.scale.y,
 		emitter.transform.scale.z
 	};
 
-	// ===== Particles =====
+	// Particles
 	j["Particles"] = nlohmann::json::array();
 
-	for (auto& p : particles_)
-	{
+	for (auto& p : particles_) {
 		nlohmann::json particleJson;
 		particleJson["ParticleName"] = p.name;
 		particleJson["Count"] = p.count;
@@ -216,8 +197,7 @@ void ParticleEmitter::Save(const std::string& path)
 	file << j.dump(4);
 }
 
-void ParticleEmitter::Load(const std::string& path)
-{
+void ParticleEmitter::Load(const std::string& path) {
 	std::ifstream file(path);
 	if (!file.is_open()) return;
 
@@ -228,33 +208,28 @@ void ParticleEmitter::Load(const std::string& path)
 	emitter.isActive = j.value("IsActive", true);
 	shapeModelName_ = j.value("ShapeModel", "");
 
-	// ===== Transform 読み込み =====
-	if (j.contains("Transform"))
-	{
+	// Transform 読み込み
+	if (j.contains("Transform")) {
 		auto& t = j["Transform"];
 
-		if (t.contains("Position"))
-		{
+		if (t.contains("Position")) {
 			emitter.transform.translate.x = t["Position"][0];
 			emitter.transform.translate.y = t["Position"][1];
 			emitter.transform.translate.z = t["Position"][2];
 		}
 
-		if (t.contains("Scale"))
-		{
+		if (t.contains("Scale")) {
 			emitter.transform.scale.x = t["Scale"][0];
 			emitter.transform.scale.y = t["Scale"][1];
 			emitter.transform.scale.z = t["Scale"][2];
 		}
 	}
 
-	// ===== Particles =====
+	// Particles
 	particles_.clear();
 
-	if (j.contains("Particles"))
-	{
-		for (auto& particleJson : j["Particles"])
-		{
+	if (j.contains("Particles")) {
+		for (auto& particleJson : j["Particles"]) {
 			EmitterParticle p;
 
 			p.name = particleJson.value("ParticleName", "");

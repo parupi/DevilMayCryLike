@@ -25,21 +25,17 @@ namespace {
 	}
 
 	/// <summary>
-	/// 技ごとの振りの音。見た目の種類（AttackVfxStyle）と同じ分け方にしてある。
-	///
-	/// 音だけ別の基準で分けると、金色の大振りエフェクトなのに軽い風切りが鳴る、といった
-	/// ちぐはぐが起きる。演出の分類を1つに寄せておけば、攻撃エディタで VFX Style を
-	/// 変えるだけで音も付いてくる
+	/// 技ごとの振りの音(VFX Style と同じ分け方)
 	/// </summary>
 	const char* SwingSoundFor(AttackVfxStyle style) {
 		switch (style) {
-		case AttackVfxStyle::Heavy:  return GameSound::kSwordSlashHeavy;
+		case AttackVfxStyle::Heavy: return GameSound::kSwordSlashHeavy;
 		case AttackVfxStyle::Thrust: return GameSound::kSwordStinger;
 		case AttackVfxStyle::Launch: return GameSound::kSwordLaunch;
-		case AttackVfxStyle::Slam:   return GameSound::kSwordSlam;
+		case AttackVfxStyle::Slam: return GameSound::kSwordSlam;
 		case AttackVfxStyle::Slash:
 		case AttackVfxStyle::Auto:
-		default:                     return GameSound::kSwordSlash;
+		default: return GameSound::kSwordSlash;
 		}
 	}
 
@@ -57,14 +53,14 @@ PlayerStateAttack::PlayerStateAttack(std::string attackName) {
 
 	gv->AddItem(name_, "PointCount", int32_t()); // 制御点の数
 	// 移動系
-	gv->AddItem(name_, "MoveSpeed", Vector3());          // 攻撃中にどれくらい移動するか
+	gv->AddItem(name_, "MoveSpeed", Vector3()); // 攻撃中にどれくらい移動するか
 
 	// タイマー系
-	gv->AddItem(name_, "TotalDuration", float());      // 攻撃全体にかかる時間
-	gv->AddItem(name_, "PreDelay", float());           // 予備動作の時間
-	gv->AddItem(name_, "AttackDuration", float());     // 攻撃にかかる時間
-	gv->AddItem(name_, "PostDelay", float());          // 技後の硬直時間
-	gv->AddItem(name_, "NextAttackDelay", float());    // 次の攻撃が出せるまでの時間
+	gv->AddItem(name_, "TotalDuration", float()); // 攻撃全体にかかる時間
+	gv->AddItem(name_, "PreDelay", float()); // 予備動作の時間
+	gv->AddItem(name_, "AttackDuration", float()); // 攻撃にかかる時間
+	gv->AddItem(name_, "PostDelay", float()); // 技後の硬直時間
+	gv->AddItem(name_, "NextAttackDelay", float()); // 次の攻撃が出せるまでの時間
 
 	// その他
 	gv->AddItem(name_, "DrawDebugControlPoints", bool()); // 制御点のデバッグ描画フラグ
@@ -90,7 +86,7 @@ PlayerStateAttack::PlayerStateAttack(std::string attackName) {
 	// 攻撃の強さ（0=Light, 1=Medium, 2=Heavy）。未設定の攻撃は従来通り完全停止のHeavy
 	gv->AddItem(name_, "HitStopStrength", int32_t(static_cast<int32_t>(HitStopStrength::Heavy)));
 
-	// ── 攻撃を受けた側に送るノックバック情報 ──
+	// 攻撃を受けた側に送るノックバック情報
 	// 既定値はどれも、作り直す前と同じ挙動になる値にしてある
 	gv->AddItem(name_, "ReactionType", int32_t(0));
 	// ノックバック＆打ち上げ共通
@@ -104,7 +100,7 @@ PlayerStateAttack::PlayerStateAttack(std::string attackName) {
 	gv->AddItem(name_, "KnockbackDuration", float());
 	gv->AddItem(name_, "KnockbackDeceleration", 1.0f);
 	gv->AddItem(name_, "KnockbackMaxSpeed", float());
-	// 向きと、連続ヒット時の合成方法（§8）
+	// 向きと、連続ヒット時の合成方法
 	gv->AddItem(name_, "KnockbackDirection", int32_t(static_cast<int32_t>(KnockbackDirection::AwayFromAttacker)));
 	gv->AddItem(name_, "KnockbackBlend", int32_t(static_cast<int32_t>(KnockbackBlend::Override)));
 	gv->AddItem(name_, "KnockbackOverrideVelocity", bool(true));
@@ -118,15 +114,15 @@ PlayerStateAttack::PlayerStateAttack(std::string attackName) {
 	gv->AddItem(name_, "IsAir", bool(false));
 	gv->AddItem(name_, "DirIndex", int32_t(0));
 
-	// ── ここから強攻撃用。既定値はどれも、今までの攻撃の挙動を変えない値にしてある ──
+	// ここから強攻撃用。既定値はどれも、今までの攻撃の挙動を変えない値にしてある
 
 	// ジャスト回避の直後（カウンター受付中）だけ出せる攻撃にするか
 	gv->AddItem(name_, "CounterFlag", bool(false));
 
 	// 多段ヒット・当たり判定
-	gv->AddItem(name_, "HitCount", int32_t(1));          // 攻撃判定が出ている間に何回当たるか
-	gv->AddItem(name_, "HitboxScale", 1.0f);             // 武器の当たり判定の大きさの倍率
-	gv->AddItem(name_, "HasHitbox", bool(true));         // 攻撃判定を出すか（納刀モーションなど見た目だけの動きは OFF）
+	gv->AddItem(name_, "HitCount", int32_t(1)); // 攻撃判定が出ている間に何回当たるか
+	gv->AddItem(name_, "HitboxScale", 1.0f); // 武器の当たり判定の大きさの倍率
+	gv->AddItem(name_, "HasHitbox", bool(true)); // 攻撃判定を出すか
 	// 最終段だけ別の性能にする（HitCount が2以上のときだけ使う）
 	gv->AddItem(name_, "UseFinalHit", bool(false));
 	gv->AddItem(name_, "FinalDamage", float());
@@ -139,12 +135,12 @@ PlayerStateAttack::PlayerStateAttack(std::string attackName) {
 
 	// 溜め
 	gv->AddItem(name_, "IsCharge", bool(false));
-	gv->AddItem(name_, "ChargeMinTime", 0.2f);           // これより短く離すと溜め無し
-	gv->AddItem(name_, "ChargeMaxTime", 1.0f);           // ここで最大
-	gv->AddItem(name_, "ChargeDamageScale", 1.0f);       // 最大まで溜めたときのダメージ倍率
-	gv->AddItem(name_, "ChargeImpulseScale", 1.0f);      // 同・吹き飛ばしの強さの倍率
-	gv->AddItem(name_, "ChargeHitStopScale", 1.0f);      // 同・ヒットストップの長さの倍率
-	gv->AddItem(name_, "ChargeRumbleScale", 1.0f);       // 同・振動の強さの倍率
+	gv->AddItem(name_, "ChargeMinTime", 0.2f); // これより短く離すと溜め無し
+	gv->AddItem(name_, "ChargeMaxTime", 1.0f); // ここで最大
+	gv->AddItem(name_, "ChargeDamageScale", 1.0f); // 最大まで溜めたときのダメージ倍率
+	gv->AddItem(name_, "ChargeImpulseScale", 1.0f); // 同・吹き飛ばしの強さの倍率
+	gv->AddItem(name_, "ChargeHitStopScale", 1.0f); // 同・ヒットストップの長さの倍率
+	gv->AddItem(name_, "ChargeRumbleScale", 1.0f); // 同・振動の強さの倍率
 
 	// 振動。既定の 0 は「震えない」（今までの挙動を変えない値）
 	gv->AddItem(name_, "RumbleLow", float());
@@ -165,10 +161,9 @@ PlayerStateAttack::PlayerStateAttack(std::string attackName) {
 	// 見た目の種類（AttackVfxStyle）。0 = Auto は攻撃の性能から決める
 	gv->AddItem(name_, "VfxStyle", int32_t(0));
 
-	// ── アニメーション（攻撃ごとに体のモーションを変える）──
-	// 空 / 0 / 1.0 はどれも「今まで通り」を意味する値にしてある
-	gv->AddItem(name_, "AnimClip", std::string(""));   // 空なら共通の斬りクリップ
-	gv->AddItem(name_, "AnimImpactRatio", float());    // 0 なら Player の既定値
+	// アニメーション
+	gv->AddItem(name_, "AnimClip", std::string("")); // 空なら共通の斬りクリップ
+	gv->AddItem(name_, "AnimImpactRatio", float()); // 0 なら Player の既定値
 	gv->AddItem(name_, "AnimSpeedScale", 1.0f);
 	gv->AddItem(name_, "AnimBlendTime", 0.05f);
 	// ボーン補正。枠は使う個数ぶんだけ攻撃エディタが足す（既定は0個＝補正なし）
@@ -176,8 +171,7 @@ PlayerStateAttack::PlayerStateAttack(std::string attackName) {
 	gv->AddItem(name_, "PoseFadeIn", 0.25f);
 	gv->AddItem(name_, "PoseFadeOut", 0.3f);
 
-	// ── アクションガイド（画面右下の操作案内）での見せ方 ──
-	// 空なら攻撃名をそのまま出す。納刀モーションのように操作で出さないものは GuideVisible を切る
+	// アクションガイドでの見せ方
 	gv->AddItem(name_, "GuideName", std::string(""));
 	gv->AddItem(name_, "GuideVisible", bool(true));
 }
@@ -192,9 +186,7 @@ void PlayerStateAttack::Enter(Player& player) {
 	attackChangeTimer_.max = attackData_.nextAttackDelay;
 	attackChangeTimer_.current = 0.0f;
 
-	// 足すのではなく数を合わせてから入れる。以前は push_back で毎回後ろに足しており、
-	// 毎フレームの UpdateAttackData() の resize が切り詰めていたので表に出ていなかった
-	// （読み直しを編集中の攻撃だけにしたので、ここで揃えないと出すたびに制御点が後ろへ増え続け、スプラインが壊れる）
+	// 数を合わせてから入れる(後ろに足すと制御点が増え続ける)
 	attackData_.controlPoints.resize(attackData_.pointCount);
 	attackData_.controlRotations.resize(attackData_.pointCount);
 	for (int32_t i = 0; i < attackData_.pointCount; i++) {
@@ -221,9 +213,7 @@ void PlayerStateAttack::Enter(Player& player) {
 		player.GrantAttackInvincibility(attackData_.invincibleTime);
 	}
 
-	// 振り始めに剣風の音を鳴らす。
-	// 納刀モーションも同じ仕組みで流れてくるので、そちらは専用の音に振り分ける。
-	// 溜め攻撃は構えで止まるので、振り始める ReleaseCharge で鳴らす
+	// 振り始めに剣風の音を鳴らす
 	if (name_ == "Sheathe") {
 		SoundManager::GetInstance().PlaySE(GameSound::kPlayerSheathe, 0.6f);
 	} else if (!attackData_.isCharge) {
@@ -255,16 +245,14 @@ void PlayerStateAttack::Update(Player& player, float deltaTime) {
 
 	// フェーズごとの処理を追加
 	switch (attackPhase_) {
-	case AttackPhase::Startup:
-	{
+	case AttackPhase::Startup: {
 		UpdateStartup(player, deltaTime);
 		break;
 	}
 	case AttackPhase::Charge:
 		// 溜め中は UpdateCharge が受け持つので、ここへは来ない
 		break;
-	case AttackPhase::Active:
-	{
+	case AttackPhase::Active: {
 		UpdateActive(player, deltaTime);
 		UpdateHitSegment(player);
 		break;
@@ -299,8 +287,7 @@ void PlayerStateAttack::Exit(Player& player) {
 	hasPendingBuffer_ = false;
 	pendingRequest_ = {};
 
-	// 溜めの途中で中断された（回避・被弾）ときに、溜めた状態を次へ持ち越さない。
-	// 唸りはループなので、ここを通らないと中断したまま鳴り続ける
+	// 溜めの途中で中断されたら溜めを持ち越さない(唸りのループも止める)
 	StopChargeSound();
 	chargeTime_ = 0.0f;
 	chargeRatio_ = 0.0f;
@@ -318,15 +305,14 @@ void PlayerStateAttack::UpdateDive(Player& player, float deltaTime) {
 	const float activeEnd = attackData_.preDelay + attackData_.attackDuration;
 	if (stateTime_.current < activeStart) return;
 
-	// 着地した（または落ちすぎた）ら、止めていた振りの残りをそのまま流す。
-	// 振りの最後 diveLandTime ぶんは着地後に残してあるので、地面を叩く瞬間に判定と振り抜きが重なる
+	// 着地したら止めていた振りの残りを流す
 	diveTime_ += deltaTime;
 	if (player.GetOnGround() || diveTime_ >= attackData_.diveMaxTime) {
 		diveLanded_ = true;
 		return;
 	}
 
-	// まだ空中なら、振りの最後の手前で時間を止めて落ち続ける（速度は UpdateActive が MoveSpeed で毎フレーム入れる）
+	// まだ空中なら振りの最後の手前で時間を止めて落ち続ける
 	const float holdTime = activeEnd - (std::min)(attackData_.diveLandTime, attackData_.attackDuration * 0.5f);
 	if (stateTime_.current > holdTime) {
 		stateTime_.current = (std::max)(holdTime, activeStart);
@@ -347,9 +333,7 @@ AttackRequestData PlayerStateAttack::BuildRequestFromNode(Player& player, InputB
 const std::string* PlayerStateAttack::SelectBranch(const PlayerCombat& combat, InputButton button, float elapsed) const {
 	const AttackNode& node = combat.GetAttackNode(name_);
 
-	// 押したボタンで出せる派生先だけを候補にして、その中から入力のタイミングで選ぶ。
-	// 以前は全派生先をタイミングだけで選んでからボタンで弾いていたので、
-	// 「Y の派生と X の派生を両方持つ攻撃」を作っても、タイミング次第で X が出なかった
+	// 押したボタンで出せる派生先の中から、入力のタイミングで選ぶ
 	std::vector<const std::string*> candidates;
 	for (const std::string& nextAttack : node.nextAttacks) {
 		if (AcceptsButton(combat.GetAttackNode(nextAttack), button)) {
@@ -367,8 +351,7 @@ const std::string* PlayerStateAttack::SelectBranch(const PlayerCombat& combat, I
 }
 
 std::string PlayerStateAttack::PeekBranch(const PlayerCombat& combat, InputButton button) const {
-	// Cancel 前に押した入力は、Cancel に入った瞬間（受付の経過時間 0）に選ばれる。
-	// 受付の経過時間は Cancel の間しか進まないので、どちらも今の値で選べば実際に出るものと一致する
+	// Cancel 前に押した入力は Cancel に入った瞬間に選ばれる
 	const std::string* next = SelectBranch(combat, button, attackChangeTimer_.current);
 	return next ? *next : std::string();
 }
@@ -406,8 +389,7 @@ AttackRequestData PlayerStateAttack::ExecuteCommand(Player& player, const Player
 	req.type = AttackRequest::None;
 
 	if (command.action == PlayerAction::Attack) {
-		// どの派生先にも割り当てていないボタンは無視する。
-		// 先行入力に積むと、先に押した正しいボタンの入力を上書きして消してしまうため
+		// どの派生先にも割り当てていないボタンは無視する
 		if (!CanBranchWith(player, command.button)) {
 			return req;
 		}
@@ -418,8 +400,7 @@ AttackRequestData PlayerStateAttack::ExecuteCommand(Player& player, const Player
 			return req;
 		}
 		return BuildRequestFromNode(player, command.button);
-	}
-	else if (command.action == PlayerAction::Jump) {
+	} else if (command.action == PlayerAction::Jump) {
 		if (!CanJumpCancel()) {
 			return req;
 		}
@@ -439,7 +420,7 @@ KnockbackData PlayerStateAttack::LoadKnockback(const std::string& prefix) const 
 	KnockbackData knockback;
 	knockback.type = static_cast<ReactionType>(gv->GetValueRef<int32_t>(name_, prefix + "ReactionType"));
 	knockback.power = gv->GetValueRef<float>(name_, prefix + "ImpulseForce");
-	// UpwardRatio は「水平の強さに対する上方向の割合」。KnockbackData は速度で持つのでここで掛ける
+	// 上方向の速度
 	knockback.verticalPower = knockback.power * gv->GetValueRef<float>(name_, prefix + "UpwardRatio");
 	knockback.torque = gv->GetValueRef<float>(name_, prefix + "TorqueForce");
 	knockback.stunTime = gv->GetValueRef<float>(name_, prefix + "StunTime");
@@ -486,9 +467,7 @@ void PlayerStateAttack::UpdateAttackData() {
 
 	attackData_.hitStopStrength = HitStop::ToStrength(GlobalVariables::GetInstance().GetValueRef<int32_t>(name_, "HitStopStrength"));
 
-	// ── 攻撃を受けた側に送るノックバック情報 ──
-	// エディタの調整値は ImpulseForce（水平の強さ）と UpwardRatio（それに対する上方向の割合）のまま。
-	// KnockbackData は速度[m/s]で持つので、ここで掛けて verticalPower にする
+	// 攻撃を受けた側に送るノックバック情報
 	attackData_.knockback = LoadKnockback("");
 	attackData_.isFinisher = gv->GetValueRef<bool>(name_, "IsFinisher");
 
@@ -527,10 +506,9 @@ void PlayerStateAttack::UpdateAttackData() {
 	attackData_.diveMaxTime = (std::max)(0.0f, gv->GetValueRef<float>(name_, "DiveMaxTime"));
 
 	// 見た目の種類（範囲外の値は Auto に落とさず端へ寄せる）
-	attackData_.vfxStyle = static_cast<AttackVfxStyle>(std::clamp(gv->GetValueRef<int32_t>(name_, "VfxStyle"),
-		0, static_cast<int32_t>(AttackVfxStyle::Count) - 1));
+	attackData_.vfxStyle = static_cast<AttackVfxStyle>(std::clamp(gv->GetValueRef<int32_t>(name_, "VfxStyle"), 0, static_cast<int32_t>(AttackVfxStyle::Count) - 1));
 
-	// ── アニメーション ──
+	// アニメーション
 	attackData_.animClip = gv->GetValueRef<std::string>(name_, "AnimClip");
 	attackData_.animImpactRatio = std::clamp(gv->GetValueRef<float>(name_, "AnimImpactRatio"), 0.0f, 1.0f);
 	attackData_.animSpeedScale = gv->GetValueRef<float>(name_, "AnimSpeedScale");
@@ -561,7 +539,7 @@ void PlayerStateAttack::DrawControlPoints(Player& player) {
 
 	// 制御点の位置に球を描画
 	for (int32_t i = 0; i < attackData_.pointCount; ++i) {
-		PrimitiveLineDrawer::GetInstance().DrawWireSphere(player.GetWorldTransform()->GetTranslation() + attackData_.controlPoints[i], 0.05f, { 1, 1, 1, 1 }, 24);
+		PrimitiveLineDrawer::GetInstance().DrawWireSphere(player.GetWorldTransform()->GetTranslation() + attackData_.controlPoints[i], 0.05f, {1, 1, 1, 1}, 24);
 	}
 
 	// 曲線がどんな感じになるか計算
@@ -575,7 +553,7 @@ void PlayerStateAttack::DrawControlPoints(Player& player) {
 	}
 	// 計算した曲線を描画
 	for (size_t i = 0; i < curvePoints.size() - 1; i++) {
-		PrimitiveLineDrawer::GetInstance().DrawLine(player.GetWorldTransform()->GetTranslation() + curvePoints[i], player.GetWorldTransform()->GetTranslation() + curvePoints[i + 1], { 1.0f, 1.0f, 1.0f, 1.0f });
+		PrimitiveLineDrawer::GetInstance().DrawLine(player.GetWorldTransform()->GetTranslation() + curvePoints[i], player.GetWorldTransform()->GetTranslation() + curvePoints[i + 1], {1.0f, 1.0f, 1.0f, 1.0f});
 	}
 }
 
@@ -664,8 +642,7 @@ void PlayerStateAttack::ReleaseCharge(Player& player) {
 	// 溜め中のループを止める。ここを飛ばすと唸りが鳴りっぱなしになる
 	StopChargeSound();
 
-	// 溜め攻撃の剣風は、構えた瞬間ではなく振り始めに鳴らす。
-	// 溜めきっていれば音も大きくする（見た目のエフェクトも同じ基準で強くなる）
+	// 溜め攻撃の剣風は振り始めに鳴らす
 	const AttackVfxStyle style = PlayerAttackEffect::ResolveStyle(name_, attackData_);
 	SoundManager::GetInstance().PlaySE(SwingSoundFor(style), SwingVolumeFor(style) + chargeRatio_ * 0.25f);
 }
@@ -682,9 +659,7 @@ void PlayerStateAttack::UpdateHitSegment(Player& player) {
 	if (hitCount <= 1) return;
 
 	// Attack Duration を Hit Count 等分して、今が何段目かを出す
-	const float t = (attackData_.attackDuration > 0.0f)
-		? std::clamp((stateTime_.current - attackData_.preDelay) / attackData_.attackDuration, 0.0f, 1.0f)
-		: 1.0f;
+	const float t = (attackData_.attackDuration > 0.0f) ? std::clamp((stateTime_.current - attackData_.preDelay) / attackData_.attackDuration, 0.0f, 1.0f) : 1.0f;
 	const int32_t index = (std::min)(static_cast<int32_t>(t * static_cast<float>(hitCount)), hitCount - 1);
 	if (index == hitIndex_) return;
 	hitIndex_ = index;
@@ -710,8 +685,7 @@ void PlayerStateAttack::ApplyHitData(Player& player) {
 		data.rumbleDuration = attackData_.finalRumbleDuration;
 	}
 
-	// コンボの締めは最終段だけ。止まり方を完全停止にして、停止 → 衝撃 → 吹き飛び の区切りをはっきりさせる
-	// （敵は停止が明けるまで動かず、明けた瞬間に初速のまま吹き飛ぶ。Enemy::Update 参照）
+	// コンボの締めは最終段だけ
 	data.isFinisher = attackData_.isFinisher && isFinalSegment;
 	if (data.isFinisher) {
 		data.hitStopStrength = HitStopStrength::Heavy;
@@ -737,14 +711,11 @@ void PlayerStateAttack::ApplyHitData(Player& player) {
 void PlayerStateAttack::UpdatePhase(float time) {
 	if (time < attackData_.preDelay) {
 		attackPhase_ = AttackPhase::Startup;
-	}
-	else if (time < attackData_.preDelay + attackData_.attackDuration) {
+	} else if (time < attackData_.preDelay + attackData_.attackDuration) {
 		attackPhase_ = AttackPhase::Active;
-	}
-	else if (time < attackData_.preDelay + attackData_.attackDuration + attackData_.postDelay) {
+	} else if (time < attackData_.preDelay + attackData_.attackDuration + attackData_.postDelay) {
 		attackPhase_ = AttackPhase::Recovery;
-	}
-	else {
+	} else {
 		attackPhase_ = AttackPhase::Cancel;
 	}
 }
@@ -768,8 +739,7 @@ void PlayerStateAttack::UpdateStartup(Player& player, float deltaTime) {
 	// 武器の位置を更新
 	player.GetWeapon()->GetWorldTransform()->GetTranslation() = currentPos;
 
-	// 向きも構えへ寄せる。位置だけ合わせていた頃は、剣を手に持たせると
-	// 「手の向きのまま構えの位置まで動いて、振り始めた瞬間に回転だけ飛ぶ」ことになる
+	// 向きも構えへ寄せる
 	if (!attackData_.controlRotations.empty()) {
 		Quaternion& rotation = player.GetWeapon()->GetWorldTransform()->GetRotation();
 		rotation = Slerp(rotation, EulerDegree(attackData_.controlRotations[0]), t);
@@ -789,7 +759,7 @@ void PlayerStateAttack::UpdateActive(Player& player, float deltaTime) {
 	player.GetVelocity() = worldVelocity;
 	// 急降下で着地した後は止める。振りの残りの間も降下速度を入れ続けると、床に押し戻される前に突き抜ける
 	if (attackData_.diveUntilLanding && diveLanded_) {
-		player.GetVelocity() = { 0.0f, 0.0f, 0.0f };
+		player.GetVelocity() = {0.0f, 0.0f, 0.0f};
 	} else if (attackData_.diveUntilLanding && deltaTime > 0.0f) {
 		// 1フレームで落ちる距離に上限を付ける。フレームレートが落ちると床をすり抜けるため（60fps なら効かない）
 		Vector3& velocity = player.GetVelocity();
@@ -814,5 +784,5 @@ void PlayerStateAttack::UpdateActive(Player& player, float deltaTime) {
 void PlayerStateAttack::UpdateRecovery(Player& player) {
 	player.GetWeapon()->SetIsAttack(false);
 
-	player.GetVelocity() = { 0.0f, 0.0f, 0.0f };
+	player.GetVelocity() = {0.0f, 0.0f, 0.0f};
 }

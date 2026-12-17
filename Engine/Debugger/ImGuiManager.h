@@ -7,8 +7,7 @@
 #include <memory>
 #include <mutex>
 #include <vector>
-class ImGuiManager
-{
+class ImGuiManager {
 private:
 	ImGuiManager() = default;
 	ImGuiManager(const ImGuiManager&) = delete;
@@ -33,18 +32,14 @@ public:
 
 	EditorGameView& GetGameView() { return gameView_; }
 
-	// ImGui用SRVヒープからディスクリプタを1つ確保する。
-	// ここで得たGPUハンドルの ptr をそのまま ImTextureID として ImGui::Image に渡せる
+	// ImGui用SRVヒープからディスクリプタを1つ確保する
 	bool AllocateSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu);
 	void FreeSrvDescriptor(D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu);
 
 private:
-	// ImGui 1.92 のフォントアトラスは実行中に作り直されるため、
-	// バックエンドから何度でもディスクリプタを取り／返せるようにしておく必要がある
-	static void SrvDescriptorAlloc(struct ImGui_ImplDX12_InitInfo* info,
-		D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu);
-	static void SrvDescriptorFree(struct ImGui_ImplDX12_InitInfo* info,
-		D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu);
+	// フォントアトラスは実行中に作り直されるので何度でも取り／返せるようにする
+	static void SrvDescriptorAlloc(struct ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE* outCpu, D3D12_GPU_DESCRIPTOR_HANDLE* outGpu);
+	static void SrvDescriptorFree(struct ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE gpu);
 
 private:
 	WindowManager* winManager_ = nullptr;

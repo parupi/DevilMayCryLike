@@ -10,8 +10,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg
 #endif // IMGUI
 
 // ウィンドウプロシージャ
-LRESULT CALLBACK WindowManager::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
-{
+LRESULT CALLBACK WindowManager::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
 #ifdef _DEBUG
 	if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
 		return true;
@@ -43,8 +42,7 @@ LRESULT CALLBACK WindowManager::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, L
 	return DefWindowProc(hwnd, msg, wparam, lparam);
 }
 
-void WindowManager::Initialize()
-{
+void WindowManager::Initialize() {
 	// COMの初期化をする
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 
@@ -60,30 +58,29 @@ void WindowManager::Initialize()
 	// カーソル
 	wndClass_.hCursor = LoadCursor(nullptr, IDC_ARROW);
 
-	//ウィンドウクラスを登録する
+	// ウィンドウクラスを登録する
 	RegisterClass(&wndClass_);
 
 	// ウィンドウサイズを表す構造体にクライアント領域を入れる
-	RECT wrc = { 0, 0, kClientWidth, kClientHeight };
+	RECT wrc = {0, 0, kClientWidth, kClientHeight};
 
 	// クライアント領域をもとに実際のサイズにwrcを変更してもらう
 	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, false);
 
 	// ウィンドウの生成
 	hwnd_ = CreateWindow(
-		wndClass_.lpszClassName,			//利用するクラス名
-		L"Eclipser with GuchisEngine",						//タイトルバーの文字(なんでもいい)
-		WS_OVERLAPPEDWINDOW,		//よく見るウィンドウスタイル
-		// クライアント1920x1080は枠を足すとデスクトップ(1920x1080)より大きい。
-		// OS任せのカスケード配置だと右下が大きくはみ出すので、左上に固定して被害を減らす
-		0,							//表示X座標
-		0,							//表示Y座標
-		wrc.right - wrc.left,		//ウィンドウ横幅
-		wrc.bottom - wrc.top,		//ウィンドウ縦幅
-		nullptr,					//親ウィンドウハンドル
-		nullptr,					//メニューハンドル
-		wndClass_.hInstance,				//インスタンスハンドル
-		nullptr						//オプション
+		wndClass_.lpszClassName, // 利用するクラス名
+		L"Eclipser with GuchisEngine", // タイトルバーの文字(なんでもいい)
+		WS_OVERLAPPEDWINDOW, // よく見るウィンドウスタイル
+		// ウィンドウを左上に固定する
+		0, // 表示X座標
+		0, // 表示Y座標
+		wrc.right - wrc.left, // ウィンドウ横幅
+		wrc.bottom - wrc.top, // ウィンドウ縦幅
+		nullptr, // 親ウィンドウハンドル
+		nullptr, // メニューハンドル
+		wndClass_.hInstance, // インスタンスハンドル
+		nullptr // オプション
 	);
 
 	// ウィンドウを表示する
@@ -93,17 +90,15 @@ void WindowManager::Initialize()
 	timeBeginPeriod(1);
 }
 
-void WindowManager::ToggleFullscreen()
-{
+void WindowManager::ToggleFullscreen() {
 	if (!hwnd_) return;
 
 	const LONG style = GetWindowLong(hwnd_, GWL_STYLE);
 
 	if (!isFullscreen_) {
 		// 戻すときのために今の位置とサイズを覚えておく
-		MONITORINFO monitorInfo{ sizeof(MONITORINFO) };
-		if (!GetWindowPlacement(hwnd_, &windowedPlacement_) ||
-			!GetMonitorInfo(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitorInfo)) {
+		MONITORINFO monitorInfo{sizeof(MONITORINFO)};
+		if (!GetWindowPlacement(hwnd_, &windowedPlacement_) || !GetMonitorInfo(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitorInfo)) {
 			return;
 		}
 
@@ -120,14 +115,12 @@ void WindowManager::ToggleFullscreen()
 		// 枠を戻して、覚えておいた位置とサイズに復帰する
 		SetWindowLong(hwnd_, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
 		SetWindowPlacement(hwnd_, &windowedPlacement_);
-		SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0,
-			SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+		SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
 		isFullscreen_ = false;
 	}
 }
 
-bool WindowManager::ProcessMessage()
-{
+bool WindowManager::ProcessMessage() {
 	// ゲーム側（タイトルの QUIT など）からの終了要求
 	if (quitRequested_) {
 		return true;
@@ -143,8 +136,7 @@ bool WindowManager::ProcessMessage()
 	return false;
 }
 
-void WindowManager::Finalize()
-{
+void WindowManager::Finalize() {
 	if (hwnd_) {
 		// DestroyWindowでWM_DESTROYが送られ、PostQuitMessageが呼ばれるのが理想
 		DestroyWindow(hwnd_);

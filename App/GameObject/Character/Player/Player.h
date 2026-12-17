@@ -41,15 +41,11 @@ class PlayerStateAttack;
 struct PlayerCommand;
 
 /// <summary>
-/// プレイヤーキャラクターを制御するクラス  
-/// 
-/// モデル描画、状態遷移、移動、攻撃、ロックオン、スコア加算、  
-/// エフェクトやヒットストップなど、プレイヤーの全挙動を管理する。
+/// プレイヤー
 /// </summary>
 class Player : public Object3d {
 public:
-	/// 見た目のモデル。Resource/models/Player/Alien/Alien.obj を指す
-	/// （ヘルメット付きにするなら "Player/Alien_Helmet" に変えるだけでよい）
+	/// 見た目のモデル
 	static constexpr const char* kModelName = "Player/Alien";
 	/// 素の高さ約2.9m を約1.1m にするスケール。大きさを変えるならここ
 	static constexpr float kModelScale = 0.38f;
@@ -62,8 +58,7 @@ public:
 	static constexpr float kTrailTopOffsetY = 0.7f;
 	static constexpr float kTrailBottomOffsetY = -0.45f;
 
-	// ── アニメーションクリップ名（Alien.gltf が持つ15種のうち使うもの）──
-	// 差し替えは Player::UpdateAnimation() の対応表と合わせて見ること
+	// アニメーションクリップ名
 	static constexpr const char* kClipIdle = "Alien_Idle";
 	static constexpr const char* kClipMove = "Alien_Run";
 	static constexpr const char* kClipJump = "Alien_Jump";
@@ -82,9 +77,7 @@ public:
 	/// ダッシュ中の走りモーションの速回し倍率
 	static constexpr float kDashClipSpeed = 1.5f;
 
-	/// Alien_SwordSlash(1.04秒)で振り切る瞬間の位置。
-	/// gltf のキーフレームで Palm.R / Torso の角速度ピークが 0.458秒＝44%だった。
-	/// クリップを差し替えたら測り直すこと
+	/// 振り切る瞬間の位置(クリップを差し替えたら測り直すこと)
 	static constexpr float kAttackClipImpactRatio = 0.44f;
 	/// 攻撃の再生速度の上下限。0.15秒しかない空中攻撃で倍率が跳ね上がって残像になるのを防ぐ
 	static constexpr float kAttackSpeedMin = 0.75f;
@@ -97,16 +90,13 @@ public:
 	static constexpr float kDeathHitStopTime = 0.18f;
 	static constexpr float kDeathHitStopIntensity = 0.15f;
 
-	// ── 被弾時のヒットストップ──
-	// 敵を殴ったときと同じく「一度止まってから動く」を作る。
-	// プレイヤーは拘束を嫌うので、敵に与える長さより短くしてある
+	// 被弾時のヒットストップ
 	static constexpr float kLightHitStopTime = 0.04f;
 	static constexpr float kHeavyHitStopTime = 0.09f;
 	static constexpr float kHitStopIntensity = 0.12f;
 
 	/// <summary>
-	/// これ以上のノックバックを受けたら「強被弾」として扱う速度[m/s]。
-	/// 軽い攻撃はすぐ操作へ戻し、強い攻撃だけ長めに拘束する
+	/// これ以上のノックバックを受けたら強被弾として扱う速度[m/s]
 	/// </summary>
 	static constexpr float kHeavyHitPowerThreshold = 14.0f;
 
@@ -115,9 +105,7 @@ public:
 	static constexpr float kHeavyHitInvincibleTime = 1.2f;
 
 	/// <summary>
-	/// プレイヤーのノックバック耐性
-	/// 打ち上げだけ禁止にしてある。プレイヤーには空中被弾のステートが無いので、
-	/// 打ち上げられると落ちるまで操作できない時間が伸びて §23 ⑦に反する
+	/// プレイヤーのノックバック耐性(空中被弾のステートが無いので打ち上げだけ禁止)
 	/// </summary>
 	static constexpr KnockbackResistance kPlayerKnockbackResistance{0.0f, true, true, false,};
 
@@ -125,59 +113,51 @@ public:
 	~Player() override = default;
 
 	/// <summary>
-	/// プレイヤーの初期化処理  
-	/// モデル、ステート、エフェクト、武器、スコアなどを初期化する。
+	/// 初期化処理
 	/// </summary>
 	void Initialize() override;
 
 	/// <summary>
-	/// プレイヤーの更新処理  
-	/// 入力、移動、状態遷移、攻撃、ロックオンなどの制御を行う。
+	/// 更新処理
 	/// </summary>
 	void Update(float deltaTime) override;
 
 	/// <summary>
-	/// プレイヤーの描画処理  
-	/// モデルや武器などの3D描画を実行する。
+	/// 描画処理
 	/// </summary>
 	void Draw() override;
 
 	/// <summary>
-	/// エフェクト描画処理  
-	/// 攻撃時エフェクトやヒット演出などを描画する。
+	/// エフェクト描画処理
 	/// </summary>
 	void DrawEffect();
 	// UI描画処理
 	void DrawUI();
 
 	/// <summary>
-	/// 衝突開始時の処理  
-	/// 他オブジェクトとの初回接触時に呼ばれる。
+	/// 衝突開始時の処理
 	/// </summary>
 	void OnCollisionEnter([[maybe_unused]] BaseCollider* other) override;
 
 	/// <summary>
-	/// 衝突中の処理  
-	/// 毎フレーム呼ばれ、接触継続中の処理を行う。
+	/// 衝突中の処理
 	/// </summary>
 	void OnCollisionStay([[maybe_unused]] BaseCollider* other) override;
 
 	/// <summary>
-	/// 衝突終了時の処理  
-	/// 接触が解除されたときに呼ばれる。
+	/// 衝突終了時の処理
+	/// 接触が解除されたときに呼ばれる
 	/// </summary>
 	void OnCollisionExit([[maybe_unused]] BaseCollider* other) override;
 
 #ifdef _DEBUG
 	/// <summary>
-	/// デバッグ用GUI描画処理  
-	/// ImGuiを用いて内部情報（速度・ステートなど）を可視化する。
+	/// デバッグ用GUI描画処理
 	/// </summary>
 #endif // _DEBUG
 
 	/// <summary>
-	/// プレイヤーの状態を切り替える。  
-	/// 攻撃、移動、待機などのステート遷移を管理する。
+	/// ステートを切り替える
 	/// </summary>
 	/// <param name="stateName">遷移先のステート名</param>
 	void ChangeState(const std::string& stateName);
@@ -185,27 +165,19 @@ public:
 	void ExecuteCommand(const PlayerCommand& command);
 
 	/// <summary>
-	/// 地面に接地しているかどうかを取得する。
+	/// 地面に接地しているかどうかを取得する
 	/// </summary>
 	bool GetOnGround() const { return onGround_; }
 	/// <summary>
-	/// このフレームのコマンド（攻撃・回避の入力）を処理したときの接地。
-	/// onGround_ は Player::Update の最後で切られ、その後の当たり判定で立て直されるので、
-	/// プレイヤーの更新が終わった後（アクションガイドなど）に GetOnGround() を読むと常に false になる。
-	/// 更新後に「入力がどう扱われるか」を問い合わせるときはこちらを使う
+	/// このフレームの入力を処理したときの接地(更新後に GetOnGround() を読むと常に false になるのでこちらを使う)
 	/// </summary>
 	bool IsGroundedForActions() const { return groundedForActions_; }
 
-	// プレイヤーの移動方向を取得する。
+	// プレイヤーの移動方向を取得する
 	Vector3 GetMoveDirection() const;
 
 	/// <summary>
-	/// 体が向いている水平方向（正規化済み）。ノックバックの向き指定などに使う。
-	///
-	/// プレイヤーの前方向はローカル +Z だが、Rotate/LockOn が LookRotation へ渡す前に
-	/// X を反転しているため、ワールド行列から取り出した +Z も X が反転している。
-	/// ここで戻さないと、左右が逆の「正面」が返る。
-	/// 向きが取れないときは +Z を返す。
+	/// 体が向いている水平方向(ワールド行列の +Z は X が反転しているので戻して返す)
 	/// </summary>
 	Vector3 GetForward();
 	// プレイヤーの移動処理
@@ -217,9 +189,7 @@ public:
 	/// ロックオン処理
 	void LockOn();
 
-	// ======================
 	// 回避・ダッシュ
-	// ======================
 
 	/// 調整値（GlobalVariables の PlayerDodge グループ）
 	const PlayerDodgeParams& GetDodgeParams() const { return dodgeParams_; }
@@ -227,18 +197,15 @@ public:
 	PlayerDodgeRuntime& GetDodgeRuntime() { return dodgeRuntime_; }
 
 	/// <summary>
-	/// 今このフレームに回避を始められるか。
-	/// 死亡・クリア・ノックバック中、クールダウン中、空中では回避できない
+	/// 今このフレームに回避を始められるか
 	/// </summary>
 	bool CanStartDodge() const { return CanStartDodge(onGround_); }
-	/// <summary>接地を指定して判定する（更新後に問い合わせるときは IsGroundedForActions() を渡す）</summary>
+	/// <summary>接地を指定して判定する</summary>
 	bool CanStartDodge(bool onGround) const;
 
 	/// <summary>
-	/// 回避方向を決める。スティック入力があればその方向（カメラ基準）、無ければキャラクターの前方向。
-	/// 返るのは水平の単位ベクトル
+	/// 回避方向を決める(水平の単位ベクトル)
 	/// </summary>
-	/// <remarks>ワールド行列を引くため const にはできない（Object3d::GetWorldTransform が非const）</remarks>
 	Vector3 CalcDodgeDirection();
 
 	/// 回避開始時の共通処理（無敵とクールダウンの開始・SE・残像の開始・足元の砂埃）
@@ -258,9 +225,7 @@ public:
 	bool IsJustDodgeSlow() const { return justDodgeSlowTimer_ > 0.0f; }
 
 	/// <summary>
-	/// 攻撃の出始めの無敵を与える。回避の無敵と同じ枠で数える
-	/// （ジャスト回避は成立させず、通常の被弾より先に弾く、という扱いが同じなので）。
-	/// 残っている無敵の方が長ければそちらを残す
+	/// 攻撃の出始めの無敵を与える(回避の無敵と同じ枠で数える)
 	/// </summary>
 	void GrantAttackInvincibility(float seconds) {
 		if (seconds > dodgeInvincibleTimer_) {
@@ -269,8 +234,7 @@ public:
 	}
 
 	/// <summary>
-	/// 世界（敵・イベント）に掛けてほしい時間倍率。
-	/// ジャスト回避のスロー中だけ1未満を返す。適用するのは GameSceneStatePlay
+	/// 世界に掛けてほしい時間倍率(ジャスト回避のスロー中だけ1未満)
 	/// </summary>
 	float GetWorldTimeScale() const;
 
@@ -279,23 +243,19 @@ public:
 	StylishScoreManager* GetScoreManager() { return scoreManager.get(); }
 	PlayerStateMachine* GetStateMachine() { return stateMachine_.get(); }
 
-	// ======================
 	// アクセッサ
-	// ======================
 
 	Vector3& GetVelocity() { return velocity_; } ///< 現在の速度ベクトルを取得
 	Vector3& GetAcceleration() { return acceleration_; } ///< 現在の加速度ベクトルを取得
 
 	/// <summary>
-	/// ノックバックの速度を持つ部品。敵と同じ減衰・合成の式を使う。
-	/// 移動の速度（velocity_）とは分けて持ち、Player::Update が両方を足して位置へ反映する
+	/// ノックバックの速度を持つ部品
 	/// </summary>
 	KnockbackComponent& GetKnockback() { return knockback_; }
 	const KnockbackComponent& GetKnockback() const { return knockback_; }
 
 	/// <summary>
-	/// 直前の被弾が「強被弾」だったか
-	/// 軽い攻撃はすぐ操作へ戻し、強い攻撃だけ長めに拘束する
+	/// 直前の被弾が強被弾だったか
 	/// </summary>
 	bool IsHeavyHit() const { return heavyHit_; }
 	PlayerWeapon* GetWeapon() { return weapon_.get(); } ///< プレイヤーの武器クラス取得
@@ -303,33 +263,29 @@ public:
 	void SetAttackData(const AttackData& attackData) { attackData_ = attackData; } ///< 攻撃データを設定
 
 	/// <summary>
-	/// 現在ロックオンしているかどうかを取得する。
+	/// 現在ロックオンしているかどうかを取得する
 	/// </summary>
 	bool IsLockOn() const { return lockOn_->IsLockOn(); }
 
 	HitStop* GetHitStop() const { return hitStop_.get(); }
 	/// <summary>
-	/// 攻撃ヒット時のポストエフェクト（放射状ブラー・色収差・フラッシュ）を取得する。
+	/// 攻撃ヒット時のポストエフェクトを取得する
 	/// </summary>
 	HitPostEffect* GetHitPostEffect() const { return hitPostEffect_.get(); }
 	bool IsAttack() const { return combat_->IsAttacking(); }
 
 	/// <summary>
-	/// 剣を攻撃モーション（制御点）で振っている最中か。
-	/// IsAttack() と違い、エディタの攻撃プレビュー中も true を返す。
-	/// 剣を手に持たせるかどうかの判断に使う
+	/// 剣を攻撃モーションで振っている最中か(エディタのプレビュー中も true)
 	/// </summary>
 	bool IsSwinging() const;
 
 	/// <summary>
-	/// 剣の持ち方を決める。振っている間は制御点、コンボの合間は手、それ以外は背中。
-	/// 背中へは納刀モーション(Sheathe)が運ぶので、それを振り終えたらもう手には戻さない
+	/// 剣の持ち方を決める
 	/// </summary>
 	PlayerWeapon::HoldMode ResolveWeaponHold() const;
 
 	/// <summary>
-	/// プレイヤーに追従するポイントライトを取得する。
-	/// 攻撃ヒット時に Flash() を呼ぶとひときわ強く光る。
+	/// プレイヤーに追従するポイントライトを取得する
 	/// </summary>
 	CharacterLight* GetCharacterLight() const { return characterLight_.get(); }
 
@@ -339,42 +295,35 @@ public:
 
 	int32_t GetHp() const { return hp_; }
 	int32_t GetMaxHp() const { return maxHp_; }
-	/// <summary>HPを直接設定する（トレーニングのリセット用）。0以下にしても死亡処理は走らない</summary>
+	/// <summary>HPを直接設定する（トレーニングのリセット用）</summary>
 	void SetHp(int32_t hp) { hp_ = hp; }
 
 	/// <summary>
-	/// true の間、被弾しない（TakeDamage が何もしない）。
-	/// 敵の攻撃モーションを何度も見たいときに使う、トレーニング用のスイッチ
+	/// true の間、被弾しない(トレーニング用)
 	/// </summary>
 	void SetInvincible(bool invincible) { invincible_ = invincible; }
 	bool IsInvincible() const { return invincible_; }
 
 	/// <summary>
-	/// 死亡演出が終わったことを知らせる。PlayerStateDeath から呼ぶ。
-	///
-	/// シーンを切り替えるのはプレイヤーの仕事ではないので、
-	/// ここで印を付けておいて GameScene 側に拾ってもらう
+	/// 死亡演出が終わったことを知らせる
 	/// </summary>
 	void NotifyDeathFinished() { isDeathFinished_ = true; }
 	bool IsDeathFinished() const { return isDeathFinished_; }
 
 	/// <summary>
-	/// 死亡演出中か（Death ステートにいるか）。演出が終わってもステートは Death のままなので、
-	/// ゲームオーバーの選択中も true を返す。
-	/// 世界の時間を止める・HUDを引っ込める、といった判断に使う
+	/// 死亡演出中か(ゲームオーバーの選択中も true)
 	/// </summary>
 	bool IsDying() const;
 
-	/// <summary>体のアニメーション再生窓口。静的モデルを使っている間は nullptr が返る</summary>
+	/// <summary>体のアニメーション再生窓口(静的モデルなら nullptr)</summary>
 	AnimationPlayer* GetAnimationPlayer();
 
 	/// <summary>
-	/// アニメーションの上から掛けるボーン補正の窓口。静的モデルなら nullptr。
-	/// 攻撃ごとのモーションの差はここへ積む（中身は Player::UpdateAttackPose）
+	/// ボーン補正の窓口(静的モデルなら nullptr)
 	/// </summary>
 	BoneModifier* GetBoneModifier();
 
-	/// <summary>振り中に腕を剣へ向ける IK。調整UIは Player ウィンドウから開く</summary>
+	/// <summary>振り中に腕を剣へ向ける IK</summary>
 	PlayerArmIK* GetArmIK() { return &armIk_; }
 
 	/// <summary>死亡演出の画面効果（グレースケール＋暗転ビネット）</summary>
@@ -382,7 +331,7 @@ public:
 	/// <summary>死亡演出の消滅（ディゾルブ＋黒いもや）</summary>
 	DissolveOutEffect* GetDeathDissolve() const { return deathDissolve_.get(); }
 
-	/// <summary>HUD（ハート）の不透明度。死亡演出でフェードアウトさせるのに使う</summary>
+	/// <summary>HUD（ハート）の不透明度</summary>
 	void SetHudAlpha(float alpha) { hudAlpha_ = alpha; }
 
 	void SetInput(PlayerInput* input) { input_ = input; }
@@ -390,11 +339,11 @@ public:
 	void SetTutorialService(TutorialService* tutorialService) { tutorialService_ = tutorialService; }
 	TutorialService* GetTutorialService() const { return tutorialService_; }
 
-	// 移動可能範囲(水平方向)を設定する。強制戦闘イベントなどでプレイヤーをエリア内に閉じ込めるのに使う。
+	// 移動可能範囲(水平方向)を設定する。強制戦闘イベントなどでプレイヤーをエリア内に閉じ込めるのに使う
 	void SetMovementBounds(const MovementBounds& bounds) {
 		movementBounds_ = bounds; hasMovementBounds_ = true;
 	}
-	// 移動可能範囲の制限を解除する。
+	// 移動可能範囲の制限を解除する
 	void ClearMovementBounds() { hasMovementBounds_ = false; }
 private:
 	// 地形コライダーとのめり込みを解消する（OnCollisionEnter/Stay共通処理）
@@ -406,14 +355,12 @@ private:
 	void UpdateAnimation();
 
 	/// <summary>
-	/// 攻撃ごとのボーン補正を流し込む。attack が nullptr なら補正を外す。
-	/// 斬りクリップが1本しかないので、技ごとの見た目の違いはここで作っている
+	/// 攻撃ごとのボーン補正を流し込む(nullptr なら補正を外す)
 	/// </summary>
 	void UpdateAttackPose(const PlayerStateAttack* attack, const AttackData& motion);
 
 	/// <summary>
-	/// ステートが自分で鳴らさない音（足音・HPが少ないときの心音）を面倒みる。
-	/// どちらも「状態を見て勝手に鳴る」類なので、ステート側には置かずここでまとめる
+	/// 足音と心音を鳴らす
 	/// </summary>
 	void UpdateMovementSound();
 
@@ -435,7 +382,7 @@ private:
 
 	std::unique_ptr<StylishScoreManager> scoreManager; ///< スタイリッシュスコア管理クラス
 
-	Vector3 velocity_{}; ///< プレイヤーの速度（移動。ノックバックはここには混ぜない）
+	Vector3 velocity_{}; ///< プレイヤーの速度(ノックバックは混ぜない)
 	Vector3 acceleration_{0.0f, 0.0f, 0.0f}; ///< プレイヤーの加速度
 
 	/// ノックバックの速度。敵と同じ部品を使う
@@ -490,18 +437,17 @@ private:
 	// HUD（ハート）の不透明度。死亡演出で 1 → 0 にする
 	float hudAlpha_ = 1.0f;
 
-	// 移動可能範囲(水平方向)。強制戦闘イベント発動中などに有効化される。
+	// 移動可能範囲(水平方向)。強制戦闘イベント発動中などに有効化される
 	bool hasMovementBounds_ = false;
 	MovementBounds movementBounds_{};
 
 	// 振り中に腕を剣へ向ける IK。剣は動かさず、腕だけが剣に合わせに行く
 	PlayerArmIK armIk_{};
 
-	// ── 回避・ダッシュ ──
+	// 回避・ダッシュ
 	PlayerDodgeParams dodgeParams_{};
 	PlayerDodgeRuntime dodgeRuntime_{};
-	// 回避の無敵の残り時間。被弾直後の invincibleTimer_ とは別枠で持つ
-	// （ジャスト回避判定より後・通常被弾より先に見るため）
+	// 回避の無敵の残り時間
 	float dodgeInvincibleTimer_ = 0.0f;
 	// 次に回避できるようになるまでの残り時間
 	float dodgeCooldownTimer_ = 0.0f;
@@ -519,6 +465,6 @@ private:
 	std::unique_ptr<PlayerAttackEffect> attackEffect_;
 
 public:
-	/// <summary>剣の攻撃演出。武器のヒット処理が刃先の速度と見た目の種類を読む</summary>
+	/// <summary>剣の攻撃演出</summary>
 	PlayerAttackEffect* GetAttackEffect() const { return attackEffect_.get(); }
 };

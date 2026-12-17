@@ -24,7 +24,7 @@
 void RenderPipeline::Initialize(const EngineContext& ctx) {
 	ctx_ = ctx;
 
-	// --- 共有リソースの生成 ---
+	// 共有リソースの生成
 	auto* rtvManager = ctx_.dxManager->GetRtvManager();
 	auto* srvManager = ctx_.dxManager->GetSrvManager();
 
@@ -63,21 +63,19 @@ void RenderPipeline::Initialize(const EngineContext& ctx) {
 	// 描画パスごとの GPU 処理時間
 	GpuProfiler::GetInstance().Initialize(ctx_.dxManager);
 
-	// --- GBufferManager ---
+	// GBufferManager
 	gBufferManager_ = std::make_unique<GBufferManager>();
 	gBufferManager_->Initialize(ctx_.dxManager);
 
-	// ソフトパーティクル用。パーティクルは Forward パスで描かれ、その時点の GBuffer は読める状態にある
+	// ソフトパーティクル用
 	if (ctx_.particleManager) {
-		ctx_.particleManager->SetSceneWorldPositionSrv(
-			gBufferManager_->GetSRVHandle(GBufferManager::GBufferType::WorldPos));
+		ctx_.particleManager->SetSceneWorldPositionSrv(gBufferManager_->GetSRVHandle(GBufferManager::GBufferType::WorldPos));
 	}
 	// 上部の霧の層も、壁や岩と交わる所を薄くするのに同じものを読む
 	UpperFogRenderer::GetInstance().Initialize(ctx_.dxManager);
-	UpperFogRenderer::GetInstance().SetSceneWorldPositionSrv(
-		gBufferManager_->GetSRVHandle(GBufferManager::GBufferType::WorldPos));
+	UpperFogRenderer::GetInstance().SetSceneWorldPositionSrv(gBufferManager_->GetSRVHandle(GBufferManager::GBufferType::WorldPos));
 
-	// --- パスを順番に登録 ---
+	// パスを順番に登録
 	{
 		// スキニングは影とGBufferの両方が結果を読むので必ず先頭
 		auto pass = std::make_unique<SkinningRenderPass>();
@@ -122,8 +120,7 @@ void RenderPipeline::Finalize() {
 }
 
 void RenderPipeline::Execute() {
-	// このフレームで新しく出てきた文字をアトラスへ上げる。
-	// アトラスを読む描画より前で、かつフレームに1回で済むのがここ
+	// 新しく出てきた文字をアトラスへ上げる
 	FontManager::GetInstance().FlushAtlases();
 
 	// 前のフレームの GPU 処理時間を読み、このフレームの計測を始める
@@ -133,7 +130,7 @@ void RenderPipeline::Execute() {
 	ctx_.object3dManager->BeginRenderFrame();
 
 	// 各描画パスを順番に実行
-	static const char* kPassNames[] = { "Pass:Skinning", "Pass:Shadow", "Pass:GBuffer", "Pass:SSAO", "Pass:Lighting", "Pass:Forward" };
+	static const char* kPassNames[] = {"Pass:Skinning", "Pass:Shadow", "Pass:GBuffer", "Pass:SSAO", "Pass:Lighting", "Pass:Forward"};
 	for (size_t i = 0; i < passes_.size(); ++i) {
 		const char* name = i < std::size(kPassNames) ? kPassNames[i] : "Pass:?";
 		PROF_SCOPE(name);
@@ -152,8 +149,7 @@ void RenderPipeline::Execute() {
 	}
 
 #ifdef _DEBUG
-	// エディタ中はゲームの絵をバックバッファではなく専用のオフスクリーン(1280x720固定)へ描き、
-	// ImGuiのGameウィンドウに ImGui::Image で表示する
+	// エディタ中はゲームの絵を専用のオフスクリーンへ描く
 	ctx_.imGuiManager->BeginGameViewRender();
 #else
 	ctx_.dxManager->BeginDraw();
@@ -163,8 +159,7 @@ void RenderPipeline::Execute() {
 	{
 		PROF_SCOPE("UI/Sprite");
 		GpuProfileScope gpuScope("UI/Sprite");
-		// UIはポストエフェクトの影響を受けないよう、合成後のバックバッファへ直接描く。
-		// フェードはPersistentレイヤーのスプライトとして DrawUILayers() 内で描かれる。
+		// UIは合成後のバックバッファへ直接描く
 		ctx_.spriteManager->DrawUILayers();
 		// スプライトを使わないトランジション用のフック
 		ctx_.transitionManager->Draw();

@@ -10,13 +10,9 @@ public:
 	TutorialSystem() = default;
 	~TutorialSystem() = default;
 	/// <summary>
-	/// 初期化。
+	/// 初期化
 	/// </summary>
-	/// <param name="enabled">
-	/// チュートリアルを流すか。false を渡すと **表示物を1つも作らない**（最初から完了扱いになる）。
-	/// アルファ0で隠す方式にしていた頃は、OPTION で切っていても画面左に出てしまうことがあり、
-	/// 使わない説明文も6項目ぶん作ることになっていた。作らなければどちらも起きない
-	/// </param>
+	/// <param name="enabled">チュートリアルを流すか(false なら表示物を作らない)</param>
 	void Initialize(bool enabled);
 	// 更新
 	void Update();
@@ -47,8 +43,7 @@ private:
 	Tutorial* currentTutorial_ = nullptr;
 	// 全チュートリアルを完了したか（最後の種類まで進み切り、表示も消えきったら true）
 	bool isAllFinished_ = false;
-	// 最後の種類まで進み切って、表示のフェードアウト待ちか（Update で完了へ移す）。
-	// この間は IsAllFinished() が false のままなので、TutorialDummy はまだ倒せない
+	// フェードアウト待ちか
 	bool isFinishing_ = false;
 	// 装飾表示用のクラス
 	std::unique_ptr<TutorialDecoration> decoration_ = nullptr;

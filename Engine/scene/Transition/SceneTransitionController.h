@@ -2,8 +2,7 @@
 #include <string>
 #include <mutex>
 #include <memory>
-class SceneTransitionController
-{
+class SceneTransitionController {
 private:
 	SceneTransitionController() = default;
 	SceneTransitionController(const SceneTransitionController&) = delete;
@@ -14,18 +13,11 @@ public:
 	// シーンの切り替えをリクエスト
 	void RequestSceneChange(const std::string& nextScene, bool useTransition = true);
 	/// <summary>
-	/// シーン切り替えを伴わないフェードインだけを始める。
-	///
-	/// 起動直後の最初のシーンは RequestSceneChange を通らないので、暗転からの明けが無く
-	/// いきなり画面が出てしまう。そのシーンの Initialize から呼ぶと同じ入り方に揃う。
-	/// 切り替えの最中(Idle以外)なら何もしないので、通常のシーン遷移と二重には走らない。
+	/// フェードインだけを始める
 	/// </summary>
 	void BeginFadeIn();
 	/// <summary>
-	/// アプリの終了を要求する。タイトルの QUIT から呼ぶ。
-	///
-	/// 暗転しきってからウィンドウを閉じるので、シーン切り替えと同じ見え方になる。
-	/// 暗転が終わったあとはメインループが自然に抜けて、通常の終了処理を通る
+	/// アプリの終了を要求する
 	/// </summary>
 	void RequestApplicationQuit();
 	// 更新処理

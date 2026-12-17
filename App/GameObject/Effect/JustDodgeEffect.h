@@ -4,14 +4,7 @@
 class HitFlashEffect;
 
 /// <summary>
-/// ジャスト回避成功時の演出を1か所にまとめたクラス。
-///
-/// 内訳は「白フラッシュ（ポストエフェクト）／円形の衝撃波（VFX）／専用SE／カメラシェイク」。
-/// スローモーションだけは世界全体の時間に関わるので Player が持っている。
-///
-/// 攻撃ヒット時の HitPostEffect とは意図的に別のパスにしてある。
-/// あちらは暖色の弱いフラッシュで「当てた」を伝えるもので、
-/// こちらは純白の強いフラッシュで「避けた」を伝えるもの。同じ物にすると差が出ない。
+/// ジャスト回避成功時の演出をまとめたクラス
 /// </summary>
 class JustDodgeEffect {
 public:
@@ -23,17 +16,14 @@ public:
 	/// ポストエフェクトのパスを登録する（Player::Initialize から）
 	void Initialize();
 
-	/// <param name="deltaTime">
-	/// スローモーションの影響を受けない実時間を渡すこと。
-	/// スケール済みの時間を渡すと、スロー中にフラッシュが焼き付いたまま止まる
-	/// </param>
+	/// <param name="deltaTime">実時間を渡すこと(スケール済みだとスロー中にフラッシュが止まる)</param>
 	void Update(float deltaTime);
 
 	/// <summary>
-	/// 演出を発生させる。
+	/// 演出を発生させる
 	/// </summary>
-	/// <param name="position">プレイヤーの位置（衝撃波の中心）</param>
-	/// <param name="attackDirection">攻撃してきた方向（衝撃波の向き）</param>
+	/// <param name="position">プレイヤーの位置</param>
+	/// <param name="attackDirection">攻撃してきた方向</param>
 	/// <param name="shakeTrauma">カメラに加えるトラウマ量</param>
 	void Play(const Vector3& position, const Vector3& attackDirection, float shakeTrauma);
 

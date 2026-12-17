@@ -6,8 +6,7 @@
 class SrvManager;
 class DirectXManager;
 
-class Material
-{
+class Material {
 public:
 	Material();
 	~Material();
@@ -50,7 +49,7 @@ private:
 	// テクスチャ密度を維持するためのスケール値
 	float textureDensityScale_ = 1.0f;
 
-	/// <summary>UV行列を作る材料。前フレームとの比較用（memcmpするのでPOD）</summary>
+	/// <summary>UV行列を作る材料</summary>
 	struct UVSource {
 		UVData uv{};
 		Vector3 objectScale{};

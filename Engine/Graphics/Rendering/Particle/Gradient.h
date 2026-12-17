@@ -9,18 +9,13 @@ struct GradientKey {
 };
 
 /// <summary>
-/// 時間による色の変化を表すグラデーション。
-///
-/// 「白 → 黄 → オレンジ → 透明」のような火花の色遷移を表現するために使う。
-/// キーが無い場合は「未設定」とみなして白(1,1,1,1)を返すので、
-/// 呼び出し側は IsEmpty() で従来挙動へフォールバックできる。
+/// 時間による色の変化を表すグラデーション(キーが無ければ白を返す)
 /// </summary>
-class Gradient
-{
+class Gradient {
 public:
 	Gradient() = default;
 
-	/// <summary>t(0〜1)における色を取得する。キーが無い場合は白</summary>
+	/// <summary>t(0〜1)における色を取得する</summary>
 	Vector4 Evaluate(float t) const;
 
 	/// <summary>キーが1つも無い（＝未設定）か</summary>

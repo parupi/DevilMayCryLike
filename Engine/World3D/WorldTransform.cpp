@@ -11,10 +11,10 @@
 
 WorldTransform::~WorldTransform() {
 	//// GPUリソースの解放
-	//if (constBuffer_) {
+	// if (constBuffer_) {
 	//	constBuffer_->Unmap(0, nullptr);
 	//	constBuffer_.Reset();
-	//}
+	// }
 
 #ifdef _DEBUG
 	Logger::Log("WorldTransform resources released.\n");
@@ -46,9 +46,7 @@ void WorldTransform::CreateConstBuffer() {
 }
 
 void WorldTransform::TransferMatrix(BaseCamera* camera) {
-	// ワールド行列の材料（SRT・ボーン追従・親）をまとめて前フレームと突き合わせる。
-	// 動かないオブジェクトでは行列の合成も逆行列も丸ごと省ける。
-	// SRTは参照で公開していてどこからでも書き換わるので、フラグではなく値の比較で見る
+	// ワールド行列の材料を前フレームと比べる(SRT はどこからでも書き換わるので値で比べる)
 	TransformSource source{};
 	source.scale = scale_;
 	source.rotation = rotation_;
@@ -89,9 +87,7 @@ void WorldTransform::TransferMatrix(BaseCamera* camera) {
 		}
 	}
 
-	// WVPはカメラが動くたびに変わるので毎フレーム更新する。
-	// 渡されたカメラをそのまま使うこと。ここで CameraManager から引き直すと、
-	// オブジェクトの数だけ名前でのmap検索が走る
+	// WVPは毎フレーム更新する
 	if (constMap != nullptr && camera) {
 		constMap->WVP = matWorld_ * camera->GetViewProjectionMatrix();
 	}
@@ -119,7 +115,7 @@ void WorldTransform::DebugGui() {
 
 	ImGui::DragFloat3("translate", &translation_.x, 0.01f);
 	ImGui::DragFloat3("scale", &scale_.x, 0.01f);
-	Vector3 rotate = { 0.0f, 0.0f, 0.0f };
+	Vector3 rotate = {0.0f, 0.0f, 0.0f};
 	ImGui::DragFloat3("rotation", &rotate.x, 0.1f);
 	rotation_ = (rotation_ * Normalize(EulerDegree(rotate)));
 }

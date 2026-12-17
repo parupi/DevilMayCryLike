@@ -16,81 +16,78 @@
 #endif
 
 namespace {
-constexpr float kPi = 3.14159265358979323846f;
+	constexpr float kPi = 3.14159265358979323846f;
 
-// [-1,1]^3 内の乱数方向ベクトル（カメラシェイクのオフセット方向用）
-Vector3 RandomUnitVec() {
-	static std::mt19937 rng(std::random_device{}());
-	static std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
-	Vector3 v{ dist(rng), dist(rng), dist(rng) };
-	float len = Length(v);
-	if (len < 1e-5f) return Vector3(0.0f, 0.0f, 0.0f);
-	return v * (1.0f / len);
-}
-
-// 長さ0のベクトルでもNaNにならない正規化。
-// Engine側の Normalize は 0除算をガードしていないので、方向が潰れうる場所ではこちらを使う
-Vector3 NormalizeSafe(const Vector3& v, const Vector3& fallback) {
-	float len = Length(v);
-	if (len < 1e-4f) return fallback;
-	return v * (1.0f / len);
-}
-
-// 角度差を[-π, π]へ畳む
-float ShortestAngleDiff(float delta) {
-	float diff = std::fmod(delta, 2.0f * kPi);
-	if (diff > kPi) diff -= 2.0f * kPi;
-	if (diff < -kPi) diff += 2.0f * kPi;
-	return diff;
-}
-
-// 角度a→bを最短経路で補間する（±πの折り返しを考慮）
-float LerpAngleShortest(float a, float b, float t) {
-	return a + ShortestAngleDiff(b - a) * t;
-}
-
-// 最短経路の補間に加えて、1回の回転量を maxDelta で制限する
-float LerpAngleClamped(float a, float b, float t, float maxDelta) {
-	float step = ShortestAngleDiff(b - a) * t;
-	return a + std::clamp(step, -maxDelta, maxDelta);
-}
-
-// 0→1へ滑らかに立ち上がる重み（境界で微分が0になるので切り替わりが目立たない）
-float SmoothStep01(float x) {
-	x = std::clamp(x, 0.0f, 1.0f);
-	return x * x * (3.0f - 2.0f * x);
-}
-
-// 線分(origin + dir*t, t∈(0, tMax])と原点中心スラブ領域(±halfExtents)の交差判定（スラブ法）
-// origin/dir は判定対象のローカル空間に変換済みであること。dir は単位ベクトル前提（tは距離）
-bool IntersectSegmentSlabs(const Vector3& origin, const Vector3& dir, float tMax, const Vector3& halfExtents, float& tHit) {
-	float tEnter = 0.0f;
-	float tExit = tMax;
-	const float o[3] = { origin.x, origin.y, origin.z };
-	const float d[3] = { dir.x, dir.y, dir.z };
-	const float h[3] = { halfExtents.x, halfExtents.y, halfExtents.z };
-	for (int i = 0; i < 3; ++i) {
-		if (std::abs(d[i]) < 1e-6f) {
-			// 軸に平行: スラブ範囲外なら交差しない
-			if (o[i] < -h[i] || o[i] > h[i]) return false;
-			continue;
-		}
-		float t1 = (-h[i] - o[i]) / d[i];
-		float t2 = (h[i] - o[i]) / d[i];
-		if (t1 > t2) std::swap(t1, t2);
-		tEnter = (std::max)(tEnter, t1);
-		tExit = (std::min)(tExit, t2);
-		if (tEnter > tExit) return false;
+	// [-1,1]^3 内の乱数方向ベクトル（カメラシェイクのオフセット方向用）
+	Vector3 RandomUnitVec() {
+		static std::mt19937 rng(std::random_device{}());
+		static std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
+		Vector3 v{dist(rng), dist(rng), dist(rng)};
+		float len = Length(v);
+		if (len < 1e-5f) return Vector3(0.0f, 0.0f, 0.0f);
+		return v * (1.0f / len);
 	}
-	// 始点がすでに内部にある場合は引き寄せ先が無いので対象外
-	if (tEnter <= 0.0f) return false;
-	tHit = tEnter;
-	return true;
-}
-} // namespace
 
-GameCamera::GameCamera(std::string cameraName)
-	: BaseCamera(cameraName) {
+	// 長さ0のベクトルでもNaNにならない正規化
+	Vector3 NormalizeSafe(const Vector3& v, const Vector3& fallback) {
+		float len = Length(v);
+		if (len < 1e-4f) return fallback;
+		return v * (1.0f / len);
+	}
+
+	// 角度差を[-π, π]へ畳む
+	float ShortestAngleDiff(float delta) {
+		float diff = std::fmod(delta, 2.0f * kPi);
+		if (diff > kPi) diff -= 2.0f * kPi;
+		if (diff < -kPi) diff += 2.0f * kPi;
+		return diff;
+	}
+
+	// 角度a→bを最短経路で補間する（±πの折り返しを考慮）
+	float LerpAngleShortest(float a, float b, float t) {
+		return a + ShortestAngleDiff(b - a) * t;
+	}
+
+	// 最短経路の補間に加えて、1回の回転量を maxDelta で制限する
+	float LerpAngleClamped(float a, float b, float t, float maxDelta) {
+		float step = ShortestAngleDiff(b - a) * t;
+		return a + std::clamp(step, -maxDelta, maxDelta);
+	}
+
+	// 0→1へ滑らかに立ち上がる重み（境界で微分が0になるので切り替わりが目立たない）
+	float SmoothStep01(float x) {
+		x = std::clamp(x, 0.0f, 1.0f);
+		return x * x * (3.0f - 2.0f * x);
+	}
+
+	// 線分とスラブ領域の交差判定(dir は単位ベクトル前提)
+	bool IntersectSegmentSlabs(const Vector3& origin, const Vector3& dir, float tMax, const Vector3& halfExtents, float& tHit) {
+		float tEnter = 0.0f;
+		float tExit = tMax;
+		const float o[3] = {origin.x, origin.y, origin.z};
+		const float d[3] = {dir.x, dir.y, dir.z};
+		const float h[3] = {halfExtents.x, halfExtents.y, halfExtents.z};
+		for (int i = 0; i < 3; ++i) {
+			if (std::abs(d[i]) < 1e-6f) {
+				// 軸に平行: スラブ範囲外なら交差しない
+				if (o[i] < -h[i] || o[i] > h[i]) return false;
+				continue;
+			}
+			float t1 = (-h[i] - o[i]) / d[i];
+			float t2 = (h[i] - o[i]) / d[i];
+			if (t1 > t2) std::swap(t1, t2);
+			tEnter = (std::max)(tEnter, t1);
+			tExit = (std::min)(tExit, t2);
+			if (tEnter > tExit) return false;
+		}
+		// 始点がすでに内部にある場合は引き寄せ先が無いので対象外
+		if (tEnter <= 0.0f) return false;
+		tHit = tEnter;
+		return true;
+	}
+}
+
+GameCamera::GameCamera(std::string cameraName) : BaseCamera(cameraName) {
 }
 
 void GameCamera::Initialize(Player* player, LockOnSystem* lockOn, CameraInput* cameraInput) {
@@ -265,12 +262,12 @@ void GameCamera::AddShake(float trauma) {
 }
 
 void GameCamera::UpdateShake(float dt) {
-	// ===== トリガー検出（既存システムへの結合を避け、Player状態の差分で判定） =====
+	// トリガー検出（既存システムへの結合を避け、Player状態の差分で判定）
 	if (player_) {
 		// 被弾：HPが減ったフレーム
 		int32_t hp = player_->GetHp();
 		if (hp < prevHp_) {
-			// 攻撃の強さで揺れを段階的に変える。
+			// 攻撃の強さで揺れを段階的に変える
 			// 軽い攻撃まで大きく揺らすと画面が揺れっぱなしになり、強い一撃が埋もれる
 			AddShake(player_->IsHeavyHit() ? shakeHitTrauma_ : shakeHitTrauma_ * kLightHitShakeScale);
 		}
@@ -287,10 +284,10 @@ void GameCamera::UpdateShake(float dt) {
 		prevFallSpeed_ = fallSpeed;
 	}
 
-	// ===== 減衰 =====
+	// 減衰
 	shakeTrauma_ = std::clamp(shakeTrauma_ - shakeDecayRate_ * dt, 0.0f, 1.0f);
 
-	// ===== オフセット算出（揺れはtrauma^2に比例させ、小さな揺れを抑える） =====
+	// オフセット算出（揺れはtrauma^2に比例させ、小さな揺れを抑える）
 	float amp = shakeMaxOffset_ * shakeTrauma_ * shakeTrauma_;
 	shakeOffset_ = (amp > 1e-5f) ? RandomUnitVec() * amp : Vector3(0.0f, 0.0f, 0.0f);
 }
@@ -320,8 +317,7 @@ void GameCamera::UpdateFovAndZoom(float dt) {
 
 void GameCamera::UpdateCameraState(float dt) {
 	// ロックオン中、または画面内に敵が見えていればBattle
-	bool inBattle = battleStateEnabled_ &&
-		(lockOn_->IsLockOn() || lockOn_->GetBestVisibleTarget() != nullptr);
+	bool inBattle = battleStateEnabled_ && (lockOn_->IsLockOn() || lockOn_->GetBestVisibleTarget() != nullptr);
 	state_ = inBattle ? State::Battle : State::Normal;
 
 	// ブレンド値を滑らかに寄せる（急な距離/FOV変化を避ける）
@@ -334,11 +330,10 @@ void GameCamera::SetMode(Mode mode) {
 	if (mode_ == mode) return;
 
 	Vector3 playerPos = player_->GetWorldTransform()->GetTranslation();
-	// 補間の状態は衝突補正前の位置で持っているので、構図の逆算にもそちらを使う。
-	// 表示位置（壁で引き寄せられた位置）から逆算すると、壁際でモードを切り替えたときに構図が飛ぶ
+	// 補間の状態は衝突補正前の位置で持っているので、構図の逆算にもそちらを使う
 	Vector3 camPos = idealPosInitialized_ ? idealPos_ : GetTranslate();
 
-	// ===== LockOn → Free =====
+	// LockOn → Free
 	if (mode_ == Mode::LockOn && mode == Mode::Free) {
 		Vector3 toCam = camPos - playerPos;
 
@@ -353,10 +348,9 @@ void GameCamera::SetMode(Mode mode) {
 		smoothedLookOffset_ = Vector3(0.0f, 0.0f, 0.0f);
 	}
 
-	// ===== Free → LockOn =====
+	// Free → LockOn
 	if (mode_ == Mode::Free && mode == Mode::LockOn) {
-		// yaw_ は「プレイヤーから見たカメラの方位」で両モード共通なので、そのまま引き継げばOK。
-		// LockOn側がここから敵の反対側へ回していく
+		// yaw_ は両モード共通なのでそのまま引き継ぐ
 	}
 
 	mode_ = mode;
@@ -369,18 +363,14 @@ void GameCamera::ApplyFollowPosition(const Vector3& pivot, const Vector3& desire
 		idealPosInitialized_ = true;
 	}
 
-	// ピボットの移動分を先に加えてから、残差だけを補間する（フィードフォワード）。
-	// 指数補間だけだと「目標の速度 / lagSpeed」の定常誤差がずっと残るため、
-	// 後退中や敵を打ち上げた時にカメラが置いていかれ、プレイヤーが画面外へ抜けていた
+	// ピボットの移動分を先に加えてから、残差だけを補間する
 	idealPos_ += (pivot - prevPivot_) * followFeedForward_;
 	prevPivot_ = pivot;
 
 	float t = 1.0f - std::exp(-lagSpeed * dt);
 	idealPos_ = Lerp(idealPos_, desiredPos, t);
 
-	// 壁にめり込まないよう手前へ引き寄せる。
-	// 補正結果は表示位置にだけ効かせ、補間の状態(idealPos_)には書き戻さない。
-	// 書き戻すと「壁の奥へ補間する→手前へ引き戻される」を毎フレーム繰り返して壁際でガタつく
+	// 壁にめり込まないよう手前へ引き寄せる(補間の状態に書き戻すと壁際でガタつく)
 	const Vector3 seg = idealPos_ - pivot;
 	const float segLen = Length(seg);
 	if (segLen < 1e-4f) {
@@ -389,8 +379,7 @@ void GameCamera::ApplyFollowPosition(const Vector3& pivot, const Vector3& desire
 	}
 	const Vector3 dir = seg * (1.0f / segLen);
 
-	// 寄せ具合は「割合」で持って非対称に補間する。遮蔽されたら即座に寄り、晴れたらゆっくり戻す。
-	// 位置そのものを平滑化すると、理想距離が変わったときの追従まで鈍ってしまう
+	// 遮蔽されたら即座に寄り、晴れたらゆっくり戻す
 	const float allowedRatio = CalcAllowedDistance(pivot, dir, segLen) / segLen;
 	const float speed = (allowedRatio < collisionRatio_) ? collisionInSpeed_ : collisionOutSpeed_;
 	collisionRatio_ += (allowedRatio - collisionRatio_) * (1.0f - std::exp(-speed * dt));
@@ -410,8 +399,7 @@ void GameCamera::ApplySmoothLookAt(const Vector3& lookTarget) {
 		smoothedLookTarget_ = Lerp(smoothedLookTarget_, lookTarget, t);
 	}
 
-	// カメラと注視点が重なると LookAt の正規化がNaNになり、以降カメラが壊れる。
-	// その1フレームは向きを据え置く
+	// カメラと注視点が重なるとNaNになるので、そのフレームは向きを据え置く
 	if (Length(smoothedLookTarget_ - GetTranslate()) < 1e-3f) return;
 
 	LookAt(smoothedLookTarget_);
@@ -420,8 +408,7 @@ void GameCamera::ApplySmoothLookAt(const Vector3& lookTarget) {
 float GameCamera::CalcAllowedDistance(const Vector3& pivot, const Vector3& dir, float maxDist) const {
 	if (maxDist < 1e-4f) return maxDist;
 
-	// カメラの当たり半径ぶん壁を膨らませて判定する（点のレイのままだと、壁の角をかすめる度に
-	// ヒット/ノーヒットが入れ替わって引き寄せ距離がバタつく）
+	// カメラの当たり半径ぶん壁を膨らませて判定する
 	const Vector3 radius(collisionRadius_, collisionRadius_, collisionRadius_);
 
 	float nearestT = maxDist;
@@ -447,8 +434,8 @@ float GameCamera::CalcAllowedDistance(const Vector3& pivot, const Vector3& dir, 
 			if (!obb->GetColliderData().isActive) continue;
 			// OBBのローカル空間に射影してスラブ判定（axesは正規直交なのでtは距離のまま）
 			Vector3 rel = pivot - obb->GetCenter();
-			Vector3 localOrigin{ Dot(rel, obb->GetAxis(0)), Dot(rel, obb->GetAxis(1)), Dot(rel, obb->GetAxis(2)) };
-			Vector3 localDir{ Dot(dir, obb->GetAxis(0)), Dot(dir, obb->GetAxis(1)), Dot(dir, obb->GetAxis(2)) };
+			Vector3 localOrigin{Dot(rel, obb->GetAxis(0)), Dot(rel, obb->GetAxis(1)), Dot(rel, obb->GetAxis(2))};
+			Vector3 localDir{Dot(dir, obb->GetAxis(0)), Dot(dir, obb->GetAxis(1)), Dot(dir, obb->GetAxis(2))};
 			if (IntersectSegmentSlabs(localOrigin, localDir, nearestT, obb->GetWorldHalfExtents() + radius, tHit)) {
 				nearestT = tHit;
 				hit = true;
@@ -476,10 +463,9 @@ float GameCamera::CalcFramingDistanceAdd(const Vector3& camPos, const Vector3& l
 	const float tanH = std::tan(halfFovX * framingSafeRatio_);
 	if (tanV < 1e-4f || tanH < 1e-4f) return 0.0f;
 
-	// 視線に沿って delta だけ下がると、横のずれはそのままで奥行きだけ delta 増える。
-	// |ずれ| / (奥行き + delta) <= tan(安全画角) を満たす最小の delta を全アンカーぶん求める
+	// 全アンカーが安全画角に収まる最小の delta を求める
 	float need = 0.0f;
-	const Vector3 anchors[2] = { anchorA, anchorB };
+	const Vector3 anchors[2] = {anchorA, anchorB};
 	for (const Vector3& anchor : anchors) {
 		const Vector3 v = anchor - camPos;
 		const float depth = Dot(v, fwd);
@@ -492,10 +478,8 @@ float GameCamera::CalcFramingDistanceAdd(const Vector3& camPos, const Vector3& l
 }
 
 namespace {
-// プレイヤーの原点（コライダーの中心）から足元までの高さ。Player::kModelOffsetY と同じ値。
-// 構図の「プレイヤーが画面に収まっているか」は、注視の基準点（lookHeight_ 上＝頭よりさらに上）に加えて
-// この足元でも確かめる
-constexpr float kPlayerFootOffsetY = -0.5f;
+	// プレイヤーの原点から足元までの高さ(Player::kModelOffsetY と同じ値)
+	constexpr float kPlayerFootOffsetY = -0.5f;
 }
 
 void GameCamera::ClampIntoView(const Vector3& anchor) {
@@ -561,9 +545,7 @@ void GameCamera::Update() {
 		break;
 	}
 
-	// 地面すれすれ・地面の下へ潜らないよう、プレイヤーの足元から最低の高さを確保する。
-	// 地形との衝突は ApplyFollowPosition（注視点 → カメラのスイープ）が先に寄せているので、ここは最後の保険。
-	// 補間の状態（idealPos_）には書き戻さないので、次フレームの追従へは効き戻らない
+	// プレイヤーの足元から最低の高さを確保する
 	{
 		const float minY = player_->GetWorldTransform()->GetTranslation().y + kPlayerFootOffsetY + minCameraHeight_;
 		if (GetTranslate().y < minY) {
@@ -571,19 +553,15 @@ void GameCamera::Update() {
 		}
 	}
 
-	// ⑥ 最終保証：構図がどれだけ遅れても、プレイヤーだけは画面内に残るよう向きを詰める。
-	// smoothedLookTarget_ には触らないので、この補正が次フレームの補間へ効き戻ることはない
+	// ⑥ 最終保証：プレイヤーだけは画面内に残るよう向きを詰める
 	if (framingSafetyEnabled_) {
 		const Vector3 playerPos = player_->GetWorldTransform()->GetTranslation();
 		ClampIntoView(playerPos + Vector3(0.0f, lookHeight_, 0.0f));
-		// 足元も入れる。上の点（プレイヤーの頭よりさらに上）だけだと、敵を打ち上げて注視点が上がったときに
-		// その点は画面の下端に残っても体が画面の外へ抜けていた（縦の画角が狭いので数mで外れる）。
-		// 足元を後に詰めるので、両方が収まらないときは体の方を優先する
+		// 足元も入れる(両方が収まらないときは体の方を優先する)
 		ClampIntoView(playerPos + Vector3(0.0f, kPlayerFootOffsetY, 0.0f));
 	}
 
-	// ⑩ シェイクを反映。補間の連続性を保つため、揺れは行列生成の瞬間だけ加え、
-	// 実体の位置(clean)はシェイクを含めない値に戻す（次フレームの補間へ揺れが蓄積しない）
+	// ⑩ シェイクを反映(揺れは行列生成の瞬間だけ加える)
 	UpdateShake(DeltaTime::GetDeltaTime());
 	const Vector3 cleanPos = GetTranslate();
 	GetTranslate() = cleanPos + shakeOffset_;
@@ -621,8 +599,7 @@ void GameCamera::SnapToFollow(const Vector3& playerForward) {
 
 	const Vector3 playerPos = player_->GetWorldTransform()->GetTranslation();
 
-	// 追従位置は playerPos + (sin(yaw), *, cos(yaw)) * distance なので、
-	// 背後（-forward）を向くような yaw を逆算する
+	// 背後を向くような yaw を逆算する
 	Vector3 forward = playerForward;
 	forward.y = 0.0f;
 	if (Length(forward) > 1e-4f) {
@@ -667,17 +644,14 @@ void GameCamera::UpdateFree() {
 
 	Vector2 stick = cameraInput_->GetStickDirection();
 
-	// 感度と上下反転はタイトルの OPTION から触れる。
-	// GlobalVariables 側の sensitivityX_ / Y_ はカメラの作り込みの値なので、
-	// プレイヤーの好みはそこへ掛ける倍率として持たせている
+	// 感度と上下反転は OPTION の倍率を掛ける
 	const GameSettings& settings = GameSettings::GetInstance();
 	const float sensitivityScale = settings.GetCameraSensitivity();
 	const float verticalSign = settings.IsInvertCameraY() ? -1.0f : 1.0f;
 
 	const float dt = DeltaTime::GetDeltaTime();
 
-	// 旋回は左右だけ。上下入力では pitch を変えず、固定の俯角へ寄せる
-	// （ロックオン解除の直後など、別の理由でずれた分も滑らかに戻す）
+	// 旋回は左右だけ。上下は固定の俯角へ寄せる
 	yaw_ += stick.x * sensitivityX_ * sensitivityScale;
 	if (pitchInputEnabled_) {
 		pitch_ -= stick.y * sensitivityY_ * sensitivityScale * verticalSign;
@@ -759,10 +733,7 @@ void GameCamera::UpdateLockOn() {
 	// 構図は足元を基準に組む（下で lookHeight_ を足す。体の中心だと大きい敵ほど注視点が上がる）
 	Vector3 enemyPos = lockOn_->GetCurrentTarget()->GetFootPosition();
 
-	// ===== 方位(yaw)の更新 =====
-	// 敵の真下・真上を通ると水平距離が0に近づき、そこから作った方向ベクトルが暴れる
-	// （Normalizeはゼロ除算でNaNになる）。毎フレーム方向から構図を作り直すのをやめ、
-	// yaw_ を状態として持ち、減速つきで目標方位へ寄せる
+	// 方位(yaw)の更新(敵の真下・真上で暴れないよう減速つきで寄せる)
 	Vector3 flat = enemyPos - playerPos;
 	flat.y = 0.0f;
 	const float horizDist = Length(flat);
@@ -778,17 +749,15 @@ void GameCamera::UpdateLockOn() {
 		yaw_ = LerpAngleClamped(yaw_, targetYaw, t, lockOnYawMaxSpeed_ * dt);
 	}
 
-	// ロックオン中の基準の仰角は0（高さは lockOnHeight_ が受け持つ）。
-	// Freeから引き継いだ傾きはここで滑らかに戻す
+	// ロックオン中の基準の仰角
 	pitch_ += (0.0f - pitch_) * (1.0f - std::exp(-lockOnYawSpeed_ * dt));
 
-	// ===== フレーミング =====
+	// フレーミング
 	// この2点が画面に収まっていればよい
 	const Vector3 anchorPlayer = playerPos + Vector3(0.0f, lookHeight_, 0.0f);
 	const Vector3 anchorTarget = enemyPos + Vector3(0.0f, lookHeight_, 0.0f);
 
-	// 注視点。中点そのままだと敵を打ち上げた時に注視点だけ上がってプレイヤーが下へ押し出されるので、
-	// プレイヤーから離れられる距離に上限をつける
+	// 注視点(プレイヤーから離れられる距離に上限をつける)
 	Vector3 lookTarget = Lerp(anchorPlayer, anchorTarget, framingLookWeight_);
 	const Vector3 lookOffset = lookTarget - anchorPlayer;
 	const float lookOffsetLen = Length(lookOffset);
@@ -802,15 +771,11 @@ void GameCamera::UpdateLockOn() {
 	distance *= actionZoomScale_;
 
 	if (framingEnabled_) {
-		// 基準距離での構図を試算し、2点が安全枠に収まるまで必要なぶんだけ下がる。
-		// 下がった量は次フレームの計算に持ち越さない（毎フレーム作り直すので発散しない）
+		// 2点が安全枠に収まるまで下がる
 		const Vector3 probe = CalcOrbitPosition(playerPos, yaw_, pitch_, distance, lockOnHeight_, lockOnRightOffset_);
-		// プレイヤーは基準点（頭より上）と足元の両方を入れる。基準点だけだと、
-		// 敵を打ち上げて注視点が上がったときに体が画面の下へ抜けても「収まっている」と判定していた
+		// プレイヤーは基準点と足元の両方を入れる
 		const Vector3 playerFoot = playerPos + Vector3(0.0f, kPlayerFootOffsetY, 0.0f);
-		distance += (std::max)(
-			CalcFramingDistanceAdd(probe, lookTarget, anchorPlayer, anchorTarget),
-			CalcFramingDistanceAdd(probe, lookTarget, playerFoot, anchorTarget));
+		distance += (std::max)(CalcFramingDistanceAdd(probe, lookTarget, anchorPlayer, anchorTarget), CalcFramingDistanceAdd(probe, lookTarget, playerFoot, anchorTarget));
 	}
 
 	// Free と同じ極座標の状態として持つ（モードをまたいでも構図が連続する）

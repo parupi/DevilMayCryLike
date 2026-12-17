@@ -16,10 +16,7 @@ namespace {
 	Vector3 CatmullRomPoint(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t) {
 		const float t2 = t * t;
 		const float t3 = t2 * t;
-		return (p1 * 2.0f
-			+ (p2 - p0) * t
-			+ (p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3) * t2
-			+ (p1 * 3.0f - p0 - p2 * 3.0f + p3) * t3) * 0.5f;
+		return (p1 * 2.0f + (p2 - p0) * t + (p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3) * t2 + (p1 * 3.0f - p0 - p2 * 3.0f + p3) * t3) * 0.5f;
 	}
 
 	// 前の点とこれより近ければ積まない[m]。ヒットストップで止まっている間に同じ点で埋まって軌跡が縮むのを防ぐ
@@ -106,9 +103,7 @@ void WeaponTrail::Draw() {
 	cmd->DrawInstanced(vertexCount_, 1, 0, 0);
 }
 
-// ─────────────────────────────────────────
 // private
-// ─────────────────────────────────────────
 
 void WeaponTrail::WriteVertex(uint32_t index, uint32_t total, const Vector3& tip, const Vector3& hilt, float age) {
 	const float u = (total > 1) ? (static_cast<float>(index) / static_cast<float>(total - 1)) : 1.0f;
@@ -119,14 +114,14 @@ void WeaponTrail::WriteVertex(uint32_t index, uint32_t total, const Vector3& tip
 	// tip 頂点 (v = 0)
 	mappedVB_[index * 2 + 0] = {
 		tip,
-		{ u, 0.0f },
-		{ 1.0f, 1.0f, 1.0f, alpha }
+		{u, 0.0f},
+		{1.0f, 1.0f, 1.0f, alpha}
 	};
 	// hilt 頂点 (v = 1)
 	mappedVB_[index * 2 + 1] = {
 		hilt,
-		{ u, 1.0f },
-		{ 1.0f, 1.0f, 1.0f, alpha }
+		{u, 1.0f},
+		{1.0f, 1.0f, 1.0f, alpha}
 	};
 }
 
@@ -137,8 +132,7 @@ void WeaponTrail::BuildMesh() {
 		return;
 	}
 
-	// 隣り合う点の間を Catmull-Rom で分割して、速い振りでも滑らかな弧にする。
-	// 端の区間は、存在しない外側の点を端の点で代用する
+	// 隣り合う点の間を Catmull-Rom で分割する
 	const uint32_t steps = subdivisions_;
 	const uint32_t total = (n - 1) * steps + 1;
 	uint32_t out = 0;
@@ -151,10 +145,7 @@ void WeaponTrail::BuildMesh() {
 
 		for (uint32_t s = 0; s < steps; ++s) {
 			const float t = static_cast<float>(s) / static_cast<float>(steps);
-			WriteVertex(out++, total,
-				CatmullRomPoint(p0.tip, p1.tip, p2.tip, p3.tip, t),
-				CatmullRomPoint(p0.hilt, p1.hilt, p2.hilt, p3.hilt, t),
-				p1.age + (p2.age - p1.age) * t);
+			WriteVertex(out++, total, CatmullRomPoint(p0.tip, p1.tip, p2.tip, p3.tip, t), CatmullRomPoint(p0.hilt, p1.hilt, p2.hilt, p3.hilt, t), p1.age + (p2.age - p1.age) * t);
 		}
 	}
 	const TrailPoint& last = points_.back();
@@ -192,12 +183,10 @@ void WeaponTrail::CreateTrailTexture() {
 	constexpr UINT W = 64, H = 8;
 
 	// グラデーション画像を CPU 上で生成
-	// U 方向: 0(古い端) → 1(新しい端) でアルファ増加
-	// V 方向: 中央 (0.5) が最も明るく、端に向かってソフト減衰
 	DirectX::ScratchImage img;
 	HRESULT hr = img.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, W, H, 1, 1);
 	assert(SUCCEEDED(hr));
-	(void)hr; // Release では assert が消えるため明示的に未使用にする
+	(void)hr; // Release では assert が消えるため
 
 	uint8_t* pix = img.GetPixels();
 	for (UINT y = 0; y < H; y++) {
@@ -220,9 +209,7 @@ void WeaponTrail::CreateTrailTexture() {
 	// GPU テクスチャリソースを作成 (COPY_DEST 状態で開始)
 	trailTexture_ = dxManager->GetResourceFactory()->CreateTexture2D(img.GetMetadata());
 
-	// Upload ヒープ経由でコピー。
-	// UploadTextureData は内部で COPY_DEST → GENERIC_READ へバリアを張るため
-	// ここで追加バリアは不要。戻り値の upload buffer は deferred release で管理。
+	// Upload ヒープ経由でコピー(バリアは UploadTextureData が張る)
 	auto uploadBuf = dxManager->UploadTextureData(trailTexture_.Get(), img);
 	dxManager->GetResourceManager()->AddPendingUpload(uploadBuf);
 

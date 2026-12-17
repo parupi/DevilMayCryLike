@@ -4,11 +4,10 @@
 #include <map>
 
 /// <summary>
-/// イベント全体を管理するクラス  
+/// イベント全体を管理するクラス
 /// イベントの登録・検索・終了処理などを行う
 /// </summary>
-class EventManager
-{
+class EventManager {
 private:
 	EventManager() = default;
 	~EventManager() = default;
@@ -27,12 +26,12 @@ public:
 	void Finalize();
 
 	/// <summary>
-	/// イベントの登録。BaseEvent のコンストラクタが自分で呼ぶ
+	/// イベントの登録
 	/// </summary>
 	void AddEvent(BaseEvent* event);
 
 	/// <summary>
-	/// イベントの登録解除。BaseEvent のデストラクタが自分で呼ぶ
+	/// イベントの登録解除
 	/// </summary>
 	void RemoveEvent(BaseEvent* event);
 
@@ -42,8 +41,7 @@ public:
 	BaseEvent* FindEvent(std::string eventName);
 
 	/// <summary>
-	/// 種類からイベントを検索（最初に見つかったもの）。
-	/// ステージ上のイベント名はエディタで自由に付けられるので、決まった役割のイベントはこちらで引く
+	/// 種類からイベントを検索
 	/// </summary>
 	BaseEvent* FindEventByType(EventType type);
 

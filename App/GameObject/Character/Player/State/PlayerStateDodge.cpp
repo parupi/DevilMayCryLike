@@ -10,8 +10,7 @@ namespace {
 void PlayerStateDodge::Enter(Player& player) {
 	PlayerDodgeRuntime& runtime = player.GetDodgeRuntime();
 
-	// ジャスト回避から戻ってきた場合は、方向も経過時間もそのまま引き継ぐ。
-	// ここでやり直すと「回避 → 停止 → 回避」に見えてしまう
+	// ジャスト回避から戻ってきた場合は方向も経過時間も引き継ぐ
 	if (!runtime.resuming) {
 		runtime.direction = player.CalcDodgeDirection();
 		runtime.elapsed = 0.0f;
@@ -23,7 +22,7 @@ void PlayerStateDodge::Enter(Player& player) {
 	}
 	runtime.resuming = false;
 
-	player.GetAcceleration() = { 0.0f, 0.0f, 0.0f };
+	player.GetAcceleration() = {0.0f, 0.0f, 0.0f};
 }
 
 void PlayerStateDodge::Update(Player& player, float deltaTime) {
@@ -32,7 +31,7 @@ void PlayerStateDodge::Update(Player& player, float deltaTime) {
 
 	runtime.elapsed += deltaTime;
 
-	// 回避中は通常の移動入力で方向を変えない。
+	// 回避中は通常の移動入力で方向を変えない
 	// 「入力した方向へ素早く移動する」明確なアクションとして扱うため
 	Vector3& velocity = player.GetVelocity();
 	const float fallSpeed = velocity.y;
@@ -61,11 +60,9 @@ void PlayerStateDodge::Update(Player& player, float deltaTime) {
 }
 
 void PlayerStateDodge::Exit(Player&) {
-	// 速度はダッシュ／ジャスト回避がそのまま引き継ぐので、ここでは触らない。
-	// 通常状態へ戻る経路（ノックバック・死亡）は、遷移先が自分で速度を設定する
+	// 速度は次のステートが引き継ぐので触らない
 }
 
 void PlayerStateDodge::ExecuteCommand(Player&, const PlayerCommand&) {
-	// 回避中は他の行動を受け付けない。0.25秒で終わるので入力の取りこぼしにはならない。
-	// 回避の入力だけは Player::ExecuteCommand が直接処理する（攻撃中でもキャンセルできるようにするため）
+	// 回避中は他の行動を受け付けない
 }

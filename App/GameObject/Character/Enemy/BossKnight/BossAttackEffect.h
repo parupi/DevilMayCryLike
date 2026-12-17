@@ -14,26 +14,23 @@ class RadialBlurEffect;
 class SpeedLineEffect;
 class HeatDistortionEffect;
 
-/// <summary>今どの行動をしているか。BossKnight がステートから判定して渡す</summary>
+/// <summary>今どの行動をしているか</summary>
 enum class BossActionKind {
-	None,   // 待機・移動など（移動の砂埃と着地だけ見る）
-	Bite,   // 噛みつき（BossStateSlash）
-	Slam,   // 叩きつけ（BossStateHeavySword）
-	Rush,   // 突進（BossStateRush）
-	Breath, // 火炎ブレス。見た目は BossBreathEffect が持つので、ここでは被弾の閃光だけ
-	Roar,   // 咆哮
+	None, // 待機・移動など（移動の砂埃と着地だけ見る）
+	Bite, // 噛みつき（BossStateSlash）
+	Slam, // 叩きつけ（BossStateHeavySword）
+	Rush, // 突進（BossStateRush）
+	Breath, // 火炎ブレス
+	Roar, // 咆哮
 };
 
 /// <summary>
-/// ボスの近接攻撃（噛みつき・叩きつけ・突進）と、咆哮・移動・着地の演出（DragonAttackVFX.md）。
-///
-/// 攻撃の段階（溜め → 判定が出た瞬間 → 判定が出ている間 → 判定が消えた瞬間）は
-/// EnemyBoneAttackComponent の状態をそのまま見て判断するので、各攻撃ステートは何も呼ばなくてよい。
+/// ボスの近接攻撃と咆哮・移動・着地の演出(攻撃の段階は攻撃コンポーネントから読む)
 /// </summary>
 class BossAttackEffect {
 public:
-	// ── VFX（Resource/VFX/<名前>.vfx.json）──
-	/// 足元の土煙＋小石。溜め・突進中・移動に使い回す
+	// VFX
+	/// 足元の土煙＋小石
 	static constexpr const char* kDustVfx = "BossDust";
 	/// 爪が地面を擦る火花と土煙
 	static constexpr const char* kClawScrapeVfx = "BossClawScrape";
@@ -56,13 +53,13 @@ public:
 	void Initialize(const std::string& ownerName);
 
 	/// <summary>
-	/// 毎フレーム。ポーズ更新（Enemy::Update）の後に呼ぶこと（爪・頭・翼のジョイント位置を使うため）
+	/// 更新処理(ポーズ更新の後に呼ぶこと)
 	/// </summary>
-	/// <param name="action">今の行動。出現・死亡演出中は None を渡す</param>
-	/// <param name="attack">攻撃の段階を読むコンポーネント（噛みつき・叩きつけ・突進が共有している）</param>
+	/// <param name="action">今の行動</param>
+	/// <param name="attack">攻撃の段階を読むコンポーネント</param>
 	void Update(Enemy& enemy, float deltaTime, BossActionKind action, const EnemyBoneAttackComponent& attack);
 
-	/// <summary>軌跡（噛みつきの風切り・突進の翼の軌跡）を描く。BossKnight::DrawEffect から呼ぶ</summary>
+	/// <summary>軌跡を描く</summary>
 	void Draw();
 
 private:
@@ -90,20 +87,20 @@ private:
 
 	std::string ownerName_;
 
-	// ── 軌跡 ──
-	std::unique_ptr<WeaponTrail> biteTrail_;      // 噛みつきの風切り（鼻先〜首）
-	std::unique_ptr<WeaponTrail> wingTrailLeft_;  // 突進の翼の軌跡（翼の先〜肩）
+	// 軌跡
+	std::unique_ptr<WeaponTrail> biteTrail_; // 噛みつきの風切り（鼻先〜首）
+	std::unique_ptr<WeaponTrail> wingTrailLeft_; // 突進の翼の軌跡（翼の先〜肩）
 	std::unique_ptr<WeaponTrail> wingTrailRight_;
 	bool biteTrailActive_ = false;
 	bool wingTrailActive_ = false;
 
-	// ── 画面効果（所有権は OffScreenManager。シーンをまたいで残る）──
-	HitFlashEffect* hitFlash_ = nullptr;             // プレイヤーに当たった瞬間の白い閃光
-	RadialBlurEffect* radialBlur_ = nullptr;         // 振り抜き・衝撃のモーションブラー
-	SpeedLineEffect* speedLine_ = nullptr;           // 突進の集中線
+	// 画面効果（所有権は OffScreenManager。シーンをまたいで残る）
+	HitFlashEffect* hitFlash_ = nullptr; // プレイヤーに当たった瞬間の白い閃光
+	RadialBlurEffect* radialBlur_ = nullptr; // 振り抜き・衝撃のモーションブラー
+	SpeedLineEffect* speedLine_ = nullptr; // 突進の集中線
 	HeatDistortionEffect* roarDistortion_ = nullptr; // 咆哮の空気の歪み
 
-	// ── 行動の段階 ──
+	// 行動の段階
 	BossActionKind action_ = BossActionKind::None;
 	bool prevHitActive_ = false;
 	bool windupStarted_ = false;
@@ -114,7 +111,7 @@ private:
 	float roarTimer_ = 0.0f;
 	bool roarBurst_ = false;
 
-	// ── 被弾・移動・着地 ──
+	// 被弾・移動・着地
 	int32_t prevPlayerHp_ = -1;
 	bool prevOnGround_ = true;
 	float prevVelocityY_ = 0.0f;
@@ -122,7 +119,7 @@ private:
 	// 羽ばたきの音の間隔用。待機中も飛んでいるので、行動していなくても刻む
 	float wingbeatTimer_ = 0.0f;
 
-	// ── 画面効果の残り時間 ──
+	// 画面効果の残り時間
 	float hitFlashTimer_ = 0.0f;
 	float hitFlashIntensity_ = 0.0f;
 	float radialBlurTimer_ = 0.0f;
@@ -134,7 +131,7 @@ private:
 	float roarDistortionTimer_ = 0.0f;
 	Vector3 roarCenter_{};
 
-	// ── 毎フレーム取り直す位置 ──
+	// 毎フレーム取り直す位置
 	Vector3 foot_{};
 	Vector3 forward_{0.0f, 0.0f, 1.0f};
 	Vector3 right_{1.0f, 0.0f, 0.0f};

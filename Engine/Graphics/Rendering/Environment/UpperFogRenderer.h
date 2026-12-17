@@ -6,7 +6,7 @@
 class DirectXManager;
 
 /// <summary>
-/// 上部の霧の層を描く。
+/// 上部の霧の層を描く
 /// </summary>
 class UpperFogRenderer {
 public:
@@ -15,7 +15,7 @@ public:
 	void Initialize(DirectXManager* dxManager);
 	void Finalize();
 
-	/// <summary>GBuffer のワールド座標の SRV。RenderPipeline が渡す</summary>
+	/// <summary>GBuffer のワールド座標の SRV</summary>
 	void SetSceneWorldPositionSrv(D3D12_GPU_DESCRIPTOR_HANDLE srv) { sceneWorldPosSrv_ = srv; }
 
 	/// <summary>フォワードパスの中（不透明物の後）で呼ぶ。RT と深度は設定済みの前提</summary>
@@ -29,12 +29,12 @@ private:
 	void CreateRootSignature();
 	void CreatePSO();
 
-	// HLSL の FogLayerCB と並びを合わせること（FogLayer.hlsli）。1層ぶんを256バイト境界に置く
+	// HLSL の FogLayerCB と並びを合わせること
 	struct FogLayerCB {
 		float viewProj[16];
 		float center[3];
 		float halfSize;
-		float color[3];   // リニア
+		float color[3]; // リニア
 		float opacity;
 		float cameraPos[3];
 		float time;
@@ -42,7 +42,7 @@ private:
 		float noiseScale;
 		float softDistance;
 		float edgeFade;
-		float layerSeed;  // 層ごとにノイズの模様をずらす
+		float layerSeed; // 層ごとにノイズの模様をずらす
 		float grazingFade; // 1 なら視線が水平に近いほど薄くする
 		float _pad;
 	};

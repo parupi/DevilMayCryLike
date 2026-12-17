@@ -11,8 +11,7 @@ enum class CollisionShapeType {
 
 class Object3d;
 
-class BaseCollider
-{
+class BaseCollider {
 public:
 	virtual void Initialize() = 0;
 	virtual void Update() = 0;
@@ -20,13 +19,11 @@ public:
 	virtual CollisionShapeType GetShapeType() const = 0;
 	virtual void SetOwner(Object3d* owner) { owner_ = owner; }
 
-	// 判定の有効・無効。実体は形状ごとのデータ(AABBData/SphereData/OBBData)の isActive。
-	// 形状を知らないまま切りたい場面（未出現の敵の判定を止める等）のために口を出しておく
+	// 判定の有効・無効
 	virtual void SetColliderActive(bool active) = 0;
 	virtual bool IsColliderActive() const = 0;
 
-	// 既定は None。所有者クラスが Initialize() で設定し忘れても、
-	// 未初期化の値が Ground などに化けて「見えない壁」にならないようにする
+	// 既定は None
 	CollisionCategory category_ = CollisionCategory::None;
 	std::string name_;
 	Object3d* owner_ = nullptr;

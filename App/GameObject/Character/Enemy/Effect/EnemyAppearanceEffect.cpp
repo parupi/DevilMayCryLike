@@ -26,8 +26,7 @@ void EnemyAppearanceEffect::StartDeath() {
 	timer_ = 0.0f;
 	emitTimer_ = 0.0f;
 	BeginDeathStage(DeathStage::Launch);
-	// ここではまだディゾルブを掛けない。
-	// 掛けてしまうと「やられた瞬間から消え始める」ように見えるため、Dissolve 段階まで実体のままにする
+	// ここではまだディゾルブを掛けない
 }
 
 void EnemyAppearanceEffect::BeginDeathStage(DeathStage stage) {
@@ -76,8 +75,7 @@ void EnemyAppearanceEffect::Update(float deltaTime) {
 	}
 }
 
-// 死亡演出は「吹き飛び → 死亡モーション → 黒いもや → ディゾルブ」の4段階。
-// 段階が変わるのは時間だけで、動き（吹き飛びの慣性・重力・着地）は所有者側が見る
+// 死亡演出
 void EnemyAppearanceEffect::UpdateDeath(float deltaTime) {
 	stageTimer_ += deltaTime;
 	// 段階をまたいでも発生間隔が崩れないよう、毎フレーム進めておく

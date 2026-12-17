@@ -29,8 +29,7 @@ void Prop::Initialize() {
 	RendererManager::GetInstance().AddRenderer(std::make_unique<ModelRenderer>(name_, GetModelName()));
 	AddRenderer(RendererManager::GetInstance().FindRender(name_));
 
-	// コライダーはステージデータで付けた場合のみ存在する。
-	// 付いていればGroundカテゴリにして、プレイヤーが通り抜けないようにする
+	// コライダーが付いていればGroundカテゴリにする
 	for (BaseCollider* collider : GetColliders()) {
 		collider->category_ = CollisionCategory::Ground;
 	}
@@ -66,7 +65,7 @@ void Prop::ApplyLightParams() {
 		return;
 	}
 	// 位置は Update() がトランスフォームから毎フレーム入れるのでここでは触らない
-	light_->SetColor({ lightColor_.x, lightColor_.y, lightColor_.z, 1.0f });
+	light_->SetColor({lightColor_.x, lightColor_.y, lightColor_.z, 1.0f});
 	light_->SetIntensity(lightIntensity_);
 	light_->SetRadius(lightRadius_);
 	light_->SetDecay(lightDecay_);

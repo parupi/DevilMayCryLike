@@ -10,8 +10,8 @@
 #include "Animation/AnimationClipSet.h"
 
 namespace {
-	// mtl(や glTF/FBX のマテリアル)からKa/Kd/Ks/Ns/Ni/dを読み取る。
-	// 項目が無いモデルもあるので、取得できなかったものはMaterialDataの既定値のままにする。
+	// mtl(や glTF/FBX のマテリアル)からKa/Kd/Ks/Ns/Ni/dを読み取る
+	// 項目が無いモデルもあるので、取得できなかったものはMaterialDataの既定値のままにする
 	void ReadMaterialParameters(const aiMaterial* material, MaterialData& matData) {
 		aiColor3D color;
 		if (material->Get(AI_MATKEY_COLOR_AMBIENT, color) == AI_SUCCESS) {
@@ -35,12 +35,9 @@ namespace {
 		}
 	}
 
-	// 拡散色をmtlから採用してよいマテリアルの判定。
-	// AssimpはKdの記述が無いmtlにも既定色(0.6のグレー)を返すため、そのまま使うと
-	// これまで白かったモデル(Kdを書いていないmtl)が勝手に暗くなってしまう。
-	// そこでobjの場合だけ、mtlに実際にKdが書かれているマテリアルに限定する。
+	// 拡散色をmtlから採用してよいマテリアルの判定
 	struct DiffuseColorFilter {
-		bool restrictToExplicit = false;	// objのときのみtrue
+		bool restrictToExplicit = false; // objのときのみtrue
 		std::set<std::string> explicitNames;
 
 		bool Allows(const std::string& materialName) const {
@@ -118,10 +115,7 @@ namespace {
 		return filter;
 	}
 
-	// シェーダーに渡す基本色を決める。
-	// テクスチャ付きマテリアルはBlenderが既定で Kd 0.8 を書き出してしまい、
-	// 掛けるとテクスチャが暗くなるだけなので白のままにする。
-	// テクスチャを持たないマテリアルはKdが唯一の色情報なのでそれを採用する。
+	// シェーダーに渡す基本色を決める
 	void ResolveBaseColor(MaterialData& matData, const DiffuseColorFilter& filter) {
 		if (matData.hasTexture || !filter.Allows(matData.name)) {
 			matData.baseColor = {1.0f, 1.0f, 1.0f, matData.d};
@@ -165,7 +159,7 @@ ModelData ModelLoader::LoadModelFile(const std::string& filename) {
 	const aiScene* scene = importer.ReadFile(filePath.c_str(), aiProcess_FlipWindingOrder | aiProcess_FlipUVs | aiProcess_Triangulate);
 	ASSERT_MSG(scene && scene->HasMeshes(), ("[ModelLoader] モデルの読み込みに失敗しました。\n  パス: " + filePath + "\n  Assimp: " + importer.GetErrorString()).c_str());
 
-	// --- マテリアルの読み込み ---
+	// マテリアルの読み込み
 	const DiffuseColorFilter diffuseFilter = MakeDiffuseColorFilter(filePath);
 	modelData.materials.resize(scene->mNumMaterials);
 	for (uint32_t i = 0; i < scene->mNumMaterials; ++i) {
@@ -180,8 +174,7 @@ ModelData ModelLoader::LoadModelFile(const std::string& filename) {
 			material->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
 			texPath = textureFilePath.C_Str();
 
-			// 壊れたマテリアル対策: 空・"." や Resource/Images に実在しないテクスチャは白にフォールバックする
-			// （Blenderが画像を持たないテクスチャノードを "map_Kd ." として書き出すことがある）
+			// 壊れたマテリアル対策
 			if (texPath.empty() || !std::filesystem::is_regular_file("Resource/Images/" + texPath)) {
 				Logger::Log("[ModelLoader] 無効なテクスチャパスのため white.png を使用します: \"" + texPath + "\" (" + filename + ")\n");
 				texPath.clear();
@@ -201,7 +194,7 @@ ModelData ModelLoader::LoadModelFile(const std::string& filename) {
 		modelData.materials[i] = matData;
 	}
 
-	// --- メッシュの読み込み ---
+	// メッシュの読み込み
 	modelData.meshes.resize(scene->mNumMeshes);
 	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
 		MeshData meshData;
@@ -241,7 +234,7 @@ ModelData ModelLoader::LoadModelFile(const std::string& filename) {
 			}
 		}
 
-		// --- マテリアルとの紐付け ---
+		// マテリアルとの紐付け
 		meshData.materialIndex = mesh->mMaterialIndex;
 
 		modelData.meshes[meshIndex] = meshData;
@@ -259,8 +252,7 @@ SkinnedModelData ModelLoader::LoadSkinnedModel(const std::string& filename, Anim
 
 	Logger::Log("[ModelLoader] Loading skinned: " + filePath);
 	const aiScene* scene = importer.ReadFile(filePath.c_str(), aiProcess_FlipWindingOrder | aiProcess_FlipUVs);
-	ASSERT_MSG(scene && scene->HasMeshes(),
-		("[ModelLoader] スキンモデルの読み込みに失敗しました。\n  パス: " + filePath + "\n  Assimp: " + importer.GetErrorString()).c_str());
+	ASSERT_MSG(scene && scene->HasMeshes(), ("[ModelLoader] スキンモデルの読み込みに失敗しました。\n  パス: " + filePath + "\n  Assimp: " + importer.GetErrorString()).c_str());
 
 	// 同じ scene からアニメーションも取る。ここで取らないと gltf をもう一度開くことになる
 	if (outClips) {
@@ -269,7 +261,7 @@ SkinnedModelData ModelLoader::LoadSkinnedModel(const std::string& filename, Anim
 
 	modelData.rootNode = ReadNode(scene->mRootNode);
 
-	// --- マテリアルの読み込み ---
+	// マテリアルの読み込み
 	// 使用されているmaterialIndexの最大値を探す
 	uint32_t maxMaterialIndex = 0;
 	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
@@ -298,7 +290,7 @@ SkinnedModelData ModelLoader::LoadSkinnedModel(const std::string& filename, Anim
 			material->GetTexture(aiTextureType_DIFFUSE, 0, &textureFilePath);
 			texPath = textureFilePath.C_Str();
 
-			// 壊れたマテリアル対策: 空・"." や Resource/Images に実在しないテクスチャは白にフォールバックする
+			// 壊れたマテリアル対策
 			if (texPath.empty() || !std::filesystem::is_regular_file("Resource/Images/" + texPath)) {
 				Logger::Log("[ModelLoader] 無効なテクスチャパスのため白テクスチャを使用します: \"" + texPath + "\" (" + filename + ")\n");
 				texPath.clear();
@@ -322,12 +314,12 @@ SkinnedModelData ModelLoader::LoadSkinnedModel(const std::string& filename, Anim
 		modelData.materials[i] = matData;
 	}
 
-	// --- メッシュの読み込み ---
+	// メッシュの読み込み
 	modelData.meshes.resize(scene->mNumMeshes);
 	for (uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
 		aiMesh* mesh = scene->mMeshes[meshIndex];
 		ASSERT_MSG(mesh->HasNormals(), ("[ModelLoader] スキンメッシュに法線がありません: " + std::string(mesh->mName.C_Str())).c_str());
-		bool hasUV = mesh->HasTextureCoords(0);  // UVの有無を確認
+		bool hasUV = mesh->HasTextureCoords(0); // UVの有無を確認
 
 		SkinnedMeshData SkinnedMeshData;
 		SkinnedMeshData.skinClusterName = mesh->mName.C_Str();
@@ -363,7 +355,7 @@ SkinnedModelData ModelLoader::LoadSkinnedModel(const std::string& filename, Anim
 			}
 		}
 
-		// --- ボーン情報の抽出 ---
+		// ボーン情報の抽出
 		for (uint32_t boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex) {
 			aiBone* bone = mesh->mBones[boneIndex];
 			std::string jointName = bone->mName.C_Str();
@@ -374,11 +366,7 @@ SkinnedModelData ModelLoader::LoadSkinnedModel(const std::string& filename, Anim
 			aiQuaternion rotate;
 			bindPoseMatrixAssimp.Decompose(scale, rotate, translate);
 
-			Matrix4x4 bindPoseMatrix = MakeAffineMatrix(
-				GltfAxis::Scale(scale),
-				GltfAxis::Rotation(rotate),
-				GltfAxis::Position(translate)
-			);
+			Matrix4x4 bindPoseMatrix = MakeAffineMatrix(GltfAxis::Scale(scale), GltfAxis::Rotation(rotate), GltfAxis::Position(translate));
 			jointWeightData.inverseBindPoseMatrix = Inverse(bindPoseMatrix);
 
 			for (uint32_t weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex) {
@@ -389,7 +377,7 @@ SkinnedModelData ModelLoader::LoadSkinnedModel(const std::string& filename, Anim
 			}
 		}
 
-		// --- マテリアルとの紐付け ---
+		// マテリアルとの紐付け
 		SkinnedMeshData.materialIndex = mesh->mMaterialIndex;
 
 		modelData.meshes[meshIndex] = SkinnedMeshData;

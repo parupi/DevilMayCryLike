@@ -34,8 +34,8 @@ namespace {
 		"ANTI-ALIASING",
 	};
 
-	/// ACTION GUIDE の値の表示。GameSettings::GetActionGuideMode の並び（0=OFF / 1=戦闘中 / 2=常に）
-	const char* kActionGuideTexts[] = { "OFF", "BATTLE ONLY", "ALWAYS" };
+	/// ACTION GUIDE の値の表示
+	const char* kActionGuideTexts[] = {"OFF", "BATTLE ONLY", "ALWAYS"};
 
 	/// 0.0～1.0 の値を 0～100 の表示用の数へ直す
 	int32_t ToPercent(float value) {
@@ -43,24 +43,23 @@ namespace {
 	}
 }
 
-void OptionPanel::Initialize()
-{
+void OptionPanel::Initialize() {
 	SpriteManager& sprites = SpriteManager::GetInstance();
 
 	backdrop_ = sprites.CreateSprite(SpriteLayer::UI, "optBackdrop", "white.png");
-	backdrop_->SetAnchorPoint({ 0.5f, 0.5f });
-	backdrop_->SetPosition({ kCenterX, kScreenHeight * 0.5f });
-	backdrop_->SetSize({ kScreenWidth, kScreenHeight });
+	backdrop_->SetAnchorPoint({0.5f, 0.5f});
+	backdrop_->SetPosition({kCenterX, kScreenHeight * 0.5f});
+	backdrop_->SetSize({kScreenWidth, kScreenHeight});
 
 	// 選択行の後ろに敷く加算グロー。タイトルの操作案内と同じ見せ方に揃えている
 	highlight_ = sprites.CreateSprite(SpriteLayer::UI, "optHighlight", "circle.png");
-	highlight_->SetAnchorPoint({ 0.5f, 0.5f });
-	highlight_->SetSize({ 760.0f, 50.0f });
+	highlight_->SetAnchorPoint({0.5f, 0.5f});
+	highlight_->SetSize({760.0f, 50.0f});
 	highlight_->GetRenderState().blendMode = BlendMode::kAdd;
 
 	cursor_ = sprites.CreateSprite(SpriteLayer::UI, "optCursor", "SelectArrow.png");
-	cursor_->SetAnchorPoint({ 0.5f, 0.5f });
-	cursor_->SetSize({ 26.0f, 26.0f });
+	cursor_->SetAnchorPoint({0.5f, 0.5f});
+	cursor_->SetSize({26.0f, 26.0f});
 
 	for (int32_t i = 0; i < kRowCount; ++i) {
 		const Row row = static_cast<Row>(i);
@@ -73,7 +72,7 @@ void OptionPanel::Initialize()
 		sprite.label->SetText(kRowTexts[i]);
 		sprite.label->SetFontSize(kFontSize);
 		sprite.label->SetAlign(TextAlignX::Left, TextAlignY::Middle);
-		sprite.label->SetPosition({ kLabelX, y });
+		sprite.label->SetPosition({kLabelX, y});
 		sprite.label->SetShadow(true);
 
 		sprite.value = sprites.CreateTextLabel(SpriteLayer::UI, "optValue" + index);
@@ -83,50 +82,48 @@ void OptionPanel::Initialize()
 		if (IsToggleRow(row)) {
 			// ON/OFF はバーの左端に揃えて置く
 			sprite.value->SetAlign(TextAlignX::Left, TextAlignY::Middle);
-			sprite.value->SetPosition({ kValueX, y });
+			sprite.value->SetPosition({kValueX, y});
 			continue;
 		}
 
 		sprite.value->SetAlign(TextAlignX::Right, TextAlignY::Middle);
-		sprite.value->SetPosition({ kValueRightX, y });
+		sprite.value->SetPosition({kValueRightX, y});
 
 		sprite.barBack = sprites.CreateSprite(SpriteLayer::UI, "optBarBack" + index, "white.png");
-		sprite.barBack->SetAnchorPoint({ 0.0f, 0.5f });
-		sprite.barBack->SetPosition({ kValueX, y });
-		sprite.barBack->SetSize({ kBarWidth, kBarHeight });
+		sprite.barBack->SetAnchorPoint({0.0f, 0.5f});
+		sprite.barBack->SetPosition({kValueX, y});
+		sprite.barBack->SetSize({kBarWidth, kBarHeight});
 
 		sprite.barFill = sprites.CreateSprite(SpriteLayer::UI, "optBarFill" + index, "white.png");
-		sprite.barFill->SetAnchorPoint({ 0.0f, 0.5f });
-		sprite.barFill->SetPosition({ kValueX, y });
-		sprite.barFill->SetSize({ kBarWidth, kBarHeight });
+		sprite.barFill->SetAnchorPoint({0.0f, 0.5f});
+		sprite.barFill->SetPosition({kValueX, y});
+		sprite.barFill->SetSize({kBarWidth, kBarHeight});
 	}
 
 	title_ = sprites.CreateTextLabel(SpriteLayer::UI, "optTitle");
 	title_->SetText("OPTION");
 	title_->SetFontSize(48.0f);
 	title_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	title_->SetPosition({ kCenterX, 128.0f });
+	title_->SetPosition({kCenterX, 128.0f});
 	title_->SetShadow(true);
 
 	hint_ = sprites.CreateTextLabel(SpriteLayer::UI, "optHint");
 	hint_->SetFontSize(22.0f);
 	hint_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	hint_->SetPosition({ kCenterX, 654.0f });
+	hint_->SetPosition({kCenterX, 654.0f});
 	hint_->SetShadow(true);
 
 	// 開くまでは何も出さない
 	Refresh();
 }
 
-void OptionPanel::Open()
-{
+void OptionPanel::Open() {
 	state_ = State::Appearing;
 	selectedIndex_ = 0;
 	pulseTimer_ = 0.0f;
 }
 
-void OptionPanel::Close()
-{
+void OptionPanel::Close() {
 	if (state_ == State::Hidden) return;
 
 	// 触った値はここでファイルへ落とす。どちらも GlobalVariables 上の別グループなので個別に保存する
@@ -136,8 +133,7 @@ void OptionPanel::Close()
 	state_ = State::Closing;
 }
 
-void OptionPanel::Update(const MenuNavigator& navigator)
-{
+void OptionPanel::Update(const MenuNavigator& navigator) {
 	const float deltaTime = DeltaTime::GetUnscaledDeltaTime();
 	const float step = (kFadeTime > 0.0f) ? (deltaTime / kFadeTime) : 1.0f;
 
@@ -173,8 +169,7 @@ void OptionPanel::Update(const MenuNavigator& navigator)
 	Refresh();
 }
 
-void OptionPanel::ChangeValue(int32_t direction)
-{
+void OptionPanel::ChangeValue(int32_t direction) {
 	SoundManager& sound = SoundManager::GetInstance();
 	GameSettings& settings = GameSettings::GetInstance();
 
@@ -203,8 +198,7 @@ void OptionPanel::ChangeValue(int32_t direction)
 		GamepadRumble::GetInstance().Play(test);
 		break;
 	}
-	// ON/OFF は左で OFF・右で ON にする。
-	// 押すたびに反転させると、押しっぱなしのリピートで往復してしまう
+	// ON/OFF は左で OFF・右で ON にする(押すたびに反転させるとリピートで往復する)
 	case Row::InvertY:
 		settings.SetInvertCameraY(direction > 0);
 		break;
@@ -228,18 +222,17 @@ void OptionPanel::ChangeValue(int32_t direction)
 	}
 }
 
-void OptionPanel::Refresh()
-{
+void OptionPanel::Refresh() {
 	const bool visible = (state_ != State::Hidden);
 	const bool usePad = Input::GetInstance().IsConnected();
 	const SoundManager& sound = SoundManager::GetInstance();
 	const GameSettings& settings = GameSettings::GetInstance();
 
-	backdrop_->SetColor({ 0.0f, 0.0f, 0.0f, kBackdropAlpha * alpha_ });
+	backdrop_->SetColor({0.0f, 0.0f, 0.0f, kBackdropAlpha * alpha_});
 	backdrop_->GetRenderState().isVisible = visible;
 	backdrop_->Update();
 
-	title_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ });
+	title_->SetColor({1.0f, 1.0f, 1.0f, alpha_});
 	title_->GetRenderState().isVisible = visible;
 	title_->Update();
 
@@ -247,13 +240,13 @@ void OptionPanel::Refresh()
 	const float pulse = 0.5f + 0.5f * std::cos(pulseTimer_ * 3.0f);
 	const float selectedY = kRowStartY + kRowSpacing * selectedIndex_;
 
-	highlight_->SetPosition({ 665.0f, selectedY });
-	highlight_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ * (0.05f + 0.09f * pulse) });
+	highlight_->SetPosition({665.0f, selectedY});
+	highlight_->SetColor({1.0f, 1.0f, 1.0f, alpha_ * (0.05f + 0.09f * pulse)});
 	highlight_->GetRenderState().isVisible = visible;
 	highlight_->Update();
 
-	cursor_->SetPosition({ kCursorX - 4.0f * pulse, selectedY });
-	cursor_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ });
+	cursor_->SetPosition({kCursorX - 4.0f * pulse, selectedY});
+	cursor_->SetColor({1.0f, 1.0f, 1.0f, alpha_});
 	cursor_->GetRenderState().isVisible = visible;
 	cursor_->Update();
 
@@ -262,7 +255,7 @@ void OptionPanel::Refresh()
 		const bool isSelected = (i == selectedIndex_);
 		const float brightness = isSelected ? 1.0f : kDimBrightness;
 
-		row.label->SetColor({ brightness, brightness, brightness, alpha_ });
+		row.label->SetColor({brightness, brightness, brightness, alpha_});
 		row.label->GetRenderState().isVisible = visible;
 		row.label->Update();
 
@@ -279,8 +272,7 @@ void OptionPanel::Refresh()
 		case Row::Sensitivity: {
 			// 感度は 0.2～2.0 なので、バーの伸びは範囲内での位置で出す
 			const float sensitivity = settings.GetCameraSensitivity();
-			const float ratio = (sensitivity - GameSettings::kMinSensitivity)
-				/ (GameSettings::kMaxSensitivity - GameSettings::kMinSensitivity);
+			const float ratio = (sensitivity - GameSettings::kMinSensitivity) / (GameSettings::kMaxSensitivity - GameSettings::kMinSensitivity);
 			RefreshNumberRow(row, ratio, ToPercent(sensitivity), brightness);
 			break;
 		}
@@ -305,46 +297,41 @@ void OptionPanel::Refresh()
 	}
 
 	// 矢印は記号のまま出す（フォントが Noto Sans JP なので↑↓←→も持っている）
-	hint_->SetText(usePad
-		? "↑↓ : SELECT     ←→ : CHANGE     B : BACK"
-		: "W S : SELECT     A D : CHANGE     ESC : BACK");
-	hint_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ * 0.8f });
+	hint_->SetText(usePad ? "↑↓ : SELECT     ←→ : CHANGE     B : BACK" : "W S : SELECT     A D : CHANGE     ESC : BACK");
+	hint_->SetColor({1.0f, 1.0f, 1.0f, alpha_ * 0.8f});
 	hint_->GetRenderState().isVisible = visible;
 	hint_->Update();
 }
 
-void OptionPanel::RefreshNumberRow(RowSprites& row, float ratio, int32_t number, float brightness)
-{
+void OptionPanel::RefreshNumberRow(RowSprites& row, float ratio, int32_t number, float brightness) {
 	const bool visible = (state_ != State::Hidden);
 	const float clampedRatio = std::clamp(ratio, 0.0f, 1.0f);
 
-	row.barBack->SetColor({ brightness, brightness, brightness, alpha_ * 0.25f });
+	row.barBack->SetColor({brightness, brightness, brightness, alpha_ * 0.25f});
 	row.barBack->GetRenderState().isVisible = visible;
 	row.barBack->Update();
 
 	// 伸びるのは幅だけ。左端で固定したいのでアンカーは生成時に左へ寄せてある
-	row.barFill->SetSize({ kBarWidth * clampedRatio, kBarHeight });
-	row.barFill->SetColor({ 0.55f * brightness, 0.78f * brightness, 1.0f * brightness, alpha_ });
+	row.barFill->SetSize({kBarWidth * clampedRatio, kBarHeight});
+	row.barFill->SetColor({0.55f * brightness, 0.78f * brightness, 1.0f * brightness, alpha_});
 	row.barFill->GetRenderState().isVisible = visible && clampedRatio > 0.0f;
 	row.barFill->Update();
 
 	row.value->SetText(std::to_string(number));
-	row.value->SetColor({ brightness, brightness, brightness, alpha_ });
+	row.value->SetColor({brightness, brightness, brightness, alpha_});
 	row.value->GetRenderState().isVisible = visible;
 	row.value->Update();
 }
 
-void OptionPanel::RefreshToggleRow(RowSprites& row, bool value, float brightness)
-{
+void OptionPanel::RefreshToggleRow(RowSprites& row, bool value, float brightness) {
 	RefreshChoiceRow(row, value ? "ON" : "OFF", brightness);
 }
 
-void OptionPanel::RefreshChoiceRow(RowSprites& row, const char* text, float brightness)
-{
+void OptionPanel::RefreshChoiceRow(RowSprites& row, const char* text, float brightness) {
 	const bool visible = (state_ != State::Hidden);
 
 	row.value->SetText(text);
-	row.value->SetColor({ brightness, brightness, brightness, alpha_ });
+	row.value->SetColor({brightness, brightness, brightness, alpha_});
 	row.value->GetRenderState().isVisible = visible;
 	row.value->Update();
 }

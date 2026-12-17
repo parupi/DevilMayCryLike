@@ -10,26 +10,18 @@ class Player;
 
 /// <summary>敵にどこまで行動を許すか</summary>
 enum class TrainingBehavior {
-	Hold,     ///< 棒立ち。追いかけも攻撃もしない（被弾リアクションだけ見たいとき）
+	Hold, ///< 棒立ち
 	MoveOnly, ///< 移動はするが攻撃しない
-	Full,     ///< 通常どおり
+	Full, ///< 通常どおり
 
 	Count,
 };
 
 /// <summary>
-/// トレーニングルームの操作をまとめたクラス。
-///
-/// 敵の生成・出し直し・種類の切り替えと、無敵／行動制限のスイッチを持つ。
-/// GameScene がトレーニングのときだけ生成し、毎フレーム Update() を呼ぶ。
-///
-/// **敵はポインタではなく名前で持つ。** 死亡後は RemoveDeadObject でオブジェクトごと
-/// 消えるのでポインタはダングリングする（ForceBattleEvent が同じ理由で名前保持になっている）。
-/// さらに出し直しのたびに一意な名前を振る。名前はレンダラー・コライダー・パーティクルの
-/// キーにもなっているので、前の相手が消えきる前に同じ名前で作ると衝突する
+/// トレーニングルームの操作をまとめたクラス
+/// 敵は削除されるとポインタがダングリングするので名前で持つ
 /// </summary>
-class TrainingController
-{
+class TrainingController {
 public:
 	/// <summary>操作キーの一覧（HUD の案内と実装で同じものを使う）</summary>
 	struct KeyHint {
@@ -42,12 +34,7 @@ public:
 	~TrainingController();
 
 	/// <summary>
-	/// いま動いているトレーニング。本編では nullptr。
-	///
-	/// エディタのウィンドウ（App/Editor/Windows/TrainingWindow.cpp）が引くための入口。
-	/// エディタは GameScene を知らない作りなので、Player や GameCamera を
-	/// マネージャから引き直しているのと同じ理屈でここから取れるようにしている。
-	/// 実体の所有は GameScene のままで、シーンを抜ければ自動で nullptr に戻る
+	/// いま動いているトレーニングを取得(本編では nullptr)
 	/// </summary>
 	static TrainingController* GetCurrent() { return current_; }
 
@@ -55,41 +42,31 @@ public:
 	void Initialize(Player* player, LockOnSystem* lockOn);
 
 	/// <summary>
-	/// 毎フレーム呼ぶ。
+	/// 更新処理
 	/// </summary>
-	/// <param name="acceptInput">
-	/// キー操作を受け付けるか。ポーズ中・ゲームオーバー中は false にする
-	/// （メニュー操作中にトレーニングのキーが同時に効いてしまうのを防ぐ）
-	/// </param>
+	/// <param name="acceptInput">キー操作を受け付けるか</param>
 	void Update(bool acceptInput);
 
 	/// <summary>
-	/// 設定メニューを開く要求が出ていたら true を返し、要求を下ろす。
-	///
-	/// ここで状態を切り替えないのは、シーンのステートを持っているのが GameScene だから。
-	/// GameSceneStatePlay が毎フレーム拾って "TrainingMenu" へ遷移する
+	/// 設定メニューを開く要求が出ていたら true を返し、要求を下ろす
 	/// </summary>
 	bool ConsumeMenuRequest();
 
-	/// <summary>設定メニューを開かせる。キーのほか、エディタのボタンからも呼ぶ</summary>
+	/// <summary>設定メニューを開かせる</summary>
 	void RequestMenu() { menuRequested_ = true; }
 
-	// ======================
 	// 操作
-	// ======================
 
 	/// <summary>今の相手を消して、同じ種類を出し直す</summary>
 	void RequestRespawn();
 	/// <summary>戦う敵を切り替える（EnemyCatalog の並び順のインデックス）</summary>
 	void SelectEnemy(int32_t index);
-	/// <summary>次の敵へ。一番後ろまで行ったら先頭へ戻る</summary>
+	/// <summary>次の敵へ</summary>
 	void SelectNextEnemy();
 	/// <summary>プレイヤーを初期位置・全快に戻し、敵も出し直す</summary>
 	void ResetAll();
 
-	// ======================
 	// 設定
-	// ======================
 
 	void SetPlayerInvincible(bool invincible);
 	bool IsPlayerInvincible() const { return playerInvincible_; }
@@ -109,9 +86,7 @@ public:
 	void SetHudVisible(bool visible) { hudVisible_ = visible; }
 	bool IsHudVisible() const { return hudVisible_; }
 
-	// ======================
 	// 参照
-	// ======================
 
 	/// <summary>今の相手。出し直しの合間や撃破直後は nullptr になる</summary>
 	Enemy* GetEnemy() const;
@@ -139,13 +114,11 @@ private:
 	Quaternion playerStartRot_{};
 
 	int32_t enemyIndex_ = 0;
-	std::string enemyName_;     ///< 生成した相手の名前（空なら未生成）
-	int32_t spawnSerial_ = 0;   ///< 名前を一意にするための連番
+	std::string enemyName_; ///< 生成した相手の名前（空なら未生成）
+	int32_t spawnSerial_ = 0; ///< 名前を一意にするための連番
 
 	/// <summary>
-	/// 最初の生成を遅らせるフレーム数。
-	/// Enemy::Spawn() の接地処理は Ground のコライダーが更新済みである前提だが、
-	/// シーンの初期化時点ではまだ一度も CollisionManager::Update() が走っていない
+	/// 最初の生成を遅らせるフレーム数(コライダーが更新される前に接地処理をしないように)
 	/// </summary>
 	int32_t spawnDelayFrames_ = 0;
 	float autoRespawnTimer_ = 0.0f;
@@ -163,6 +136,6 @@ private:
 
 	/// <summary>倒れてから次の相手が出るまでの間（秒）</summary>
 	static constexpr float kAutoRespawnDelay = 0.8f;
-	/// <summary>相手の名前の接頭辞。連番を付けて一意にする</summary>
+	/// <summary>相手の名前の接頭辞</summary>
 	static constexpr const char* kEnemyNamePrefix = "TrainingEnemy";
 };

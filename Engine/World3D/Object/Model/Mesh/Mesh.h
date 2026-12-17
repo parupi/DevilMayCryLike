@@ -17,8 +17,7 @@ public:
 	void Initialize(DirectXManager* directXManager, SrvManager* srvManager, const SkinnedMeshData& meshData);
 
 	/// <summary>
-	/// 頂点/インデックスバッファをバインドする。
-	/// スキンモデルは変形後の頂点がインスタンス側にあるので、そのVBVを vbvOverride で渡す
+	/// 頂点/インデックスバッファをバインドする
 	/// </summary>
 	void Bind(const D3D12_VERTEX_BUFFER_VIEW* vbvOverride = nullptr);
 

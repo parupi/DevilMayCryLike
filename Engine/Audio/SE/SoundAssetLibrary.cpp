@@ -15,22 +15,19 @@ namespace {
 
 	std::unordered_map<std::string, RegisteredSound> g_registered;
 
-} // namespace
+}
 
 namespace SoundAssets {
 
-	std::vector<std::string> ListNames()
-	{
+	std::vector<std::string> ListNames() {
 		return SoundFile::ListNames();
 	}
 
-	bool Exists(const std::string& name)
-	{
+	bool Exists(const std::string& name) {
 		return SoundFile::Exists(name);
 	}
 
-	bool Preload(const std::string& name)
-	{
+	bool Preload(const std::string& name) {
 		if (name.empty()) { return false; }
 
 		// 既に焼いてある。Audio 側にも残っていればそのまま使える
@@ -50,15 +47,13 @@ namespace SoundAssets {
 			return false;
 		}
 
-		Audio::GetInstance().RegisterGeneratedSound(
-			name, buffer.ToPCM16(), buffer.channels, buffer.sampleRate);
+		Audio::GetInstance().RegisterGeneratedSound(name, buffer.ToPCM16(), buffer.channels, buffer.sampleRate);
 
-		g_registered[name] = RegisteredSound{ definition.priority };
+		g_registered[name] = RegisteredSound{definition.priority};
 		return true;
 	}
 
-	int GetPriority(const std::string& name)
-	{
+	int GetPriority(const std::string& name) {
 		const auto it = g_registered.find(name);
 		if (it != g_registered.end()) { return it->second.priority; }
 
@@ -68,30 +63,25 @@ namespace SoundAssets {
 		return SoundDefinition{}.priority;
 	}
 
-	AudioBuffer RenderAndRegister(const SoundDefinition& definition, const std::string& registerName)
-	{
+	AudioBuffer RenderAndRegister(const SoundDefinition& definition, const std::string& registerName) {
 		const std::string& name = registerName.empty() ? definition.name : registerName;
 
 		AudioBuffer buffer = SoundSynth::Render(definition);
 		if (name.empty() || buffer.IsEmpty()) { return buffer; }
 
-		Audio::GetInstance().RegisterGeneratedSound(
-			name, buffer.ToPCM16(), buffer.channels, buffer.sampleRate);
+		Audio::GetInstance().RegisterGeneratedSound(name, buffer.ToPCM16(), buffer.channels, buffer.sampleRate);
 
-		g_registered[name] = RegisteredSound{ definition.priority };
+		g_registered[name] = RegisteredSound{definition.priority};
 		return buffer;
 	}
 
-	void Invalidate(const std::string& name)
-	{
+	void Invalidate(const std::string& name) {
 		g_registered.erase(name);
-		// Audio 側の波形は残したままにする。鳴っている最中に消すと解放済みを読むため。
-		// 次の Preload が RegisterGeneratedSound で作り直す（そのとき中で止まる）
+		// 鳴っている最中に消すと解放済みを読むので、Audio 側の波形は残す
 	}
 
-	void InvalidateAll()
-	{
+	void InvalidateAll() {
 		g_registered.clear();
 	}
 
-} // namespace SoundAssets
+}

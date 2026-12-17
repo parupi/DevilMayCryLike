@@ -5,17 +5,7 @@
 #include <vector>
 
 /// <summary>
-/// 強制戦闘エリアの範囲を、格子状の光の壁で可視化する演出。
-///
-/// エリアの側面4枚に縦線・横線からなる格子を敷き、その線上に等間隔で並べた
-/// 「格子点」からパーティクルを発生させることで、光の格子が浮かんで見える。
-/// エリアは床の向きに合わせて回転しているので、壁も MovementBounds の水平2軸に沿って張る。
-/// 高さはエリアの箱そのまま（床に埋まる部分があってもよい）。
-///
-/// 壁全体を常時出すと画面がちらついてしまうため、発生させるのはプレイヤーの近く
-/// （kVisibleRadius 以内）の格子点だけに絞ってある。境界がくっきり切れないよう、
-/// kFadeStartRadius から外側は発生する確率を落として自然に散らしている。
-/// 距離は高さ込みの3次元で見るので、見えるのはプレイヤーを中心とした丸い範囲になる。
+/// 強制戦闘エリアの範囲を格子状の光の壁で見せる演出
 /// </summary>
 class BattleAreaWallEffect {
 public:
@@ -28,21 +18,20 @@ public:
 	/// <summary>壁の表示を終了する（発生済みの粒子は寿命で自然に消える）</summary>
 	void Stop();
 
-	/// <param name="viewerPos">この位置の近くの壁だけを光らせる。通常はプレイヤーの位置</param>
+	/// <param name="viewerPos">この位置の近くの壁だけを光らせる</param>
 	void Update(float deltaTime, const Vector3& viewerPos);
 
 	bool IsActive() const { return isActive_; }
 
 private:
-	/// <summary>エリア側面4枚の格子点を作る。点が多すぎる場合は格子を粗くして作り直す</summary>
+	/// <summary>エリア側面4枚の格子点を作る</summary>
 	void BuildGridPoints(const MovementBounds& bounds);
 
 	/// <summary>格子点を一巡ぶんずつ順に、viewerPos の近くのものだけ発生させる</summary>
 	void EmitNextPoints(const Vector3& viewerPos);
 
 	/// <summary>
-	/// 同時に見える格子点数の最悪値を見積もる。
-	/// プレイヤーが壁際・角に張り付いたときが最悪なので、その代表位置で数えて最大を返す。
+	/// 同時に見える格子点数の最悪値を見積もる
 	/// </summary>
 	size_t EstimateMaxVisiblePoints(const MovementBounds& bounds) const;
 
@@ -57,11 +46,9 @@ private:
 	static constexpr float kEmitInterval = 0.05f;
 	// 全ての格子点を一巡する時間(秒)。短いほど壁が濃くなる
 	static constexpr float kCycleDuration = 1.5f;
-	// エリア全体の格子点数の上限。背の高いエリアだと点数が伸びるので余裕をもたせてある
-	// （見える量は kVisibleRadius で決まるので、ここは主にメモリと巡回コストの歯止め）
+	// エリア全体の格子点数の上限
 	static constexpr size_t kMaxPoints = 30000;
-	// 同時に見える格子点数の上限。実際に発生するパーティクル数はこれで決まるので、
-	// これを超える場合は格子を粗くする（＝広さではなく「見える量」で密度を決める）
+	// 同時に見える格子点数の上限
 	static constexpr size_t kMaxVisiblePoints = 1400;
 
 	// この距離(m)より遠い壁は出さない

@@ -19,19 +19,19 @@
 #include "Utility/Logger.h"
 
 namespace {
-	// ── 口の位置（スケール1基準。配置スケールを掛ける）──
-	constexpr float kMouthForwardOffset = 0.12f;  // Nose ジョイントから少し前へ（鼻先の奥から吐かないように）
+	// 口の位置（スケール1基準。配置スケールを掛ける）
+	constexpr float kMouthForwardOffset = 0.12f; // Nose ジョイントから少し前へ
 	constexpr float kFallbackMouthHeight = 0.75f; // ジョイントが無いとき: 体の原点からの高さ
 	constexpr float kFallbackMouthForward = 0.6f; // ジョイントが無いとき: 体の原点から前へ
 
-	// ── 溜め ──
+	// 溜め
 	constexpr float kChargeIntervalStart = 0.12f; // 溜め始めの発生間隔[s]
-	constexpr float kChargeIntervalEnd = 0.035f;  // 吐く直前の発生間隔[s]（詰めて切迫感を出す）
-	constexpr float kChargeCountScaleEnd = 2.5f;  // 吐く直前の発生数の倍率
-	constexpr float kChargeRumbleStart = 0.6f;    // 溜めのこの割合から低く揺らし始める
-	constexpr float kChargeRumble = 0.35f;        // 1秒あたりに足す揺れ（最大）
+	constexpr float kChargeIntervalEnd = 0.035f; // 吐く直前の発生間隔[s]（詰めて切迫感を出す）
+	constexpr float kChargeCountScaleEnd = 2.5f; // 吐く直前の発生数の倍率
+	constexpr float kChargeRumbleStart = 0.6f; // 溜めのこの割合から低く揺らし始める
+	constexpr float kChargeRumble = 0.35f; // 1秒あたりに足す揺れ（最大）
 
-	// ── 発射 ──
+	// 発射
 	constexpr float kIgniteFlashIntensity = 0.45f;
 	constexpr float kIgniteFlashDuration = 0.14f;
 	constexpr float kIgniteShake = 0.45f;
@@ -39,61 +39,61 @@ namespace {
 	constexpr float kIgniteLightBoost = 8.0f;
 	constexpr float kIgniteLightBoostDuration = 0.3f;
 
-	// ── 維持 ──
-	constexpr float kCoreInterval = 0.03f;    // 中心炎
-	constexpr float kOuterInterval = 0.05f;   // 外炎＋煙
-	constexpr float kGroundInterval = 0.07f;  // 地面を舐める炎
-	constexpr float kScorchInterval = 0.22f;  // 焦げ跡
-	constexpr float kGroundDelay = 0.18f;     // 吐き始めてから炎が地面に届くまで[s]
-	constexpr float kAimRatio = 0.8f;         // 帯の長さのどこで地面に当てるか（口から少し下向きに吐く）
-	constexpr float kFireRumble = 0.55f;      // 1秒あたりに足す揺れ（減衰1.5/sと釣り合って小さく揺れ続ける）
-	constexpr float kThinStart = 0.72f;       // 吐く時間のこの割合から炎が細くなり始める
-	constexpr float kOuterStop = 0.92f;       // 外炎が止まりきる割合（残るのは中心炎だけ）
-	constexpr float kCoreThinRate = 0.55f;    // 終わり際に中心炎を減らす割合
+	// 維持
+	constexpr float kCoreInterval = 0.03f; // 中心炎
+	constexpr float kOuterInterval = 0.05f; // 外炎＋煙
+	constexpr float kGroundInterval = 0.07f; // 地面を舐める炎
+	constexpr float kScorchInterval = 0.22f; // 焦げ跡
+	constexpr float kGroundDelay = 0.18f; // 吐き始めてから炎が地面に届くまで[s]
+	constexpr float kAimRatio = 0.8f; // 帯の長さのどこで地面に当てるか
+	constexpr float kFireRumble = 0.55f; // 1秒あたりに足す揺れ
+	constexpr float kThinStart = 0.72f; // 吐く時間のこの割合から炎が細くなり始める
+	constexpr float kOuterStop = 0.92f; // 外炎が止まりきる割合（残るのは中心炎だけ）
+	constexpr float kCoreThinRate = 0.55f; // 終わり際に中心炎を減らす割合
 
-	// ── 余韻 ──
-	constexpr float kTailDuration = 0.9f;        // 吐いた後に火の粉と煙が残る時間
+	// 余韻
+	constexpr float kTailDuration = 0.9f; // 吐いた後に火の粉と煙が残る時間
 	constexpr float kTailInterval = 0.07f;
 	constexpr float kCancelFadeDuration = 0.25f; // 溜めの途中で中断されたときに光が消えるまで
 
-	// ── ライト ──
+	// ライト
 	constexpr float kChargeLightIntensity = 5.0f;
 	constexpr float kFireLightIntensity = 7.0f;
-	constexpr float kLightRadiusCharge = 5.0f;   // スケール1基準
-	constexpr float kLightRadiusFire = 9.0f;     // スケール1基準
+	constexpr float kLightRadiusCharge = 5.0f; // スケール1基準
+	constexpr float kLightRadiusFire = 9.0f; // スケール1基準
 	constexpr float kLightDecay = 0.5f;
-	constexpr float kFireLightForward = 0.5f;    // 吐いている間は口より少し前に置き、地面まで照らす（スケール1基準）
-	const Vector4 kChargeColorLow{ 1.0f, 0.12f, 0.04f, 1.0f };   // 溜め始め: 赤
-	const Vector4 kChargeColorMid{ 1.0f, 0.45f, 0.1f, 1.0f };    // 半ば: 橙
-	const Vector4 kChargeColorHigh{ 1.0f, 0.9f, 0.75f, 1.0f };   // 吐く直前: 白
-	const Vector4 kFireColor{ 1.0f, 0.55f, 0.18f, 1.0f };
+	constexpr float kFireLightForward = 0.5f; // 吐いている間のライトの前へのずれ
+	const Vector4 kChargeColorLow{1.0f, 0.12f, 0.04f, 1.0f}; // 溜め始め: 赤
+	const Vector4 kChargeColorMid{1.0f, 0.45f, 0.1f, 1.0f}; // 半ば: 橙
+	const Vector4 kChargeColorHigh{1.0f, 0.9f, 0.75f, 1.0f}; // 吐く直前: 白
+	const Vector4 kFireColor{1.0f, 0.55f, 0.18f, 1.0f};
 
-	// ── スポットライト（炎の進行方向）──
-	constexpr float kSpotIntensityRate = 0.9f;  // 口元のライトに対する明るさの割合
-	constexpr float kSpotCosAngle = 0.883f;     // 半角約28°。炎の帯の幅を照らす
-	constexpr float kSpotDecay = 0.02f;         // 遠くまで届くよう減衰を弱くする
-	constexpr float kSpotDistanceRate = 1.2f;   // 帯の長さに対する届く距離
+	// スポットライト（炎の進行方向）
+	constexpr float kSpotIntensityRate = 0.9f; // 口元のライトに対する明るさの割合
+	constexpr float kSpotCosAngle = 0.883f; // 半角約28°。炎の帯の幅を照らす
+	constexpr float kSpotDecay = 0.02f; // 遠くまで届くよう減衰を弱くする
+	constexpr float kSpotDistanceRate = 1.2f; // 帯の長さに対する届く距離
 
-	// ── 熱の歪み ──
+	// 熱の歪み
 	constexpr float kHeatChargeStrength = 0.004f; // 溜めの間の口元（吐く直前でこの値）
-	constexpr float kHeatChargeRadius = 0.8f;     // 溜めの間の口元の歪みの半径（スケール1基準）
-	constexpr float kHeatFireStrength = 0.008f;   // 吐いている間の帯
-	constexpr float kHeatMouthRadius = 0.6f;      // 帯の口元側の半径（スケール1基準）
-	constexpr float kHeatEndWidthRate = 1.4f;     // 帯の先の半径（炎の帯の半幅に対する割合）
-	constexpr float kHeatEndRatio = 0.9f;         // 帯の先を帯の長さのどこに置くか
-	constexpr float kHeatEndHeight = 0.5f;        // 帯の先の地面からの高さ（スケール1基準）
+	constexpr float kHeatChargeRadius = 0.8f; // 溜めの間の口元の歪みの半径（スケール1基準）
+	constexpr float kHeatFireStrength = 0.008f; // 吐いている間の帯
+	constexpr float kHeatMouthRadius = 0.6f; // 帯の口元側の半径（スケール1基準）
+	constexpr float kHeatEndWidthRate = 1.4f; // 帯の先の半径（炎の帯の半幅に対する割合）
+	constexpr float kHeatEndRatio = 0.9f; // 帯の先を帯の長さのどこに置くか
+	constexpr float kHeatEndHeight = 0.5f; // 帯の先の地面からの高さ（スケール1基準）
 
-	// ── カラーグレーディング（暖色寄り）──
+	// カラーグレーディング（暖色寄り）
 	constexpr float kGradingStrength = 0.8f;
-	const Vector3 kGradingGain{ 1.08f, 0.97f, 0.85f };
-	const Vector3 kGradingLift{ 0.03f, 0.01f, 0.0f };
+	const Vector3 kGradingGain{1.08f, 0.97f, 0.85f};
+	const Vector3 kGradingLift{0.03f, 0.01f, 0.0f};
 	constexpr float kGradingSaturation = 1.1f;
 	constexpr float kGradingContrast = 1.05f;
 
-	// ── ポストエフェクト ──
-	constexpr float kBloomBoost = 0.6f;        // ブルームの強さに足す量（最大）
+	// ポストエフェクト
+	constexpr float kBloomBoost = 0.6f; // ブルームの強さに足す量（最大）
 	constexpr float kChromaStrength = 0.0025f; // 色収差（少量）
-	constexpr float kChargePostWeight = 0.3f;  // 溜めの間の効き（吐く直前でこの値）
+	constexpr float kChargePostWeight = 0.3f; // 溜めの間の効き（吐く直前でこの値）
 	constexpr float kPostFollowRate = 6.0f;
 
 	// 要求がこの時間途絶えたら、ステートが止まったとみなして余韻へ移る
@@ -110,12 +110,11 @@ namespace {
 		return a + (b - a) * t;
 	}
 
-	const Vector3 kUp{ 0.0f, 1.0f, 0.0f };
+	const Vector3 kUp{0.0f, 1.0f, 0.0f};
 }
 
 void BossBreathEffect::LoadVfx() {
-	// パーティクルグループはシーンをまたいで残るので、未登録のときだけ読む。
-	// 毎回読むとパーティクルエディタでの調整がボスを1体置くたびに巻き戻る
+	// パーティクルグループは未登録のときだけ読む
 	static constexpr const char* kNames[] = {
 		kChargeVfx, kIgniteVfx, kCoreVfx, kOuterVfx, kGroundVfx, kScorchVfx, kTailVfx,
 	};
@@ -173,8 +172,7 @@ void BossBreathEffect::Initialize(const std::string& ownerName) {
 	spotLight->SetCosAngle(kSpotCosAngle);
 	spotLight_ = static_cast<DynamicSpotLight*>(LightManager::GetInstance().AddLight(std::move(spotLight)));
 
-	// 同名のパスが既にあれば AddEffect 側で弾かれる（シーンをまたいで生き続けるため）。
-	// 登録した順にかかるので、絵を揺らす → 色を変える → 閃光 → 色収差 の順にする
+	// 画面効果(登録した順にかかる)
 	auto& offScreen = OffScreenManager::GetInstance();
 	{
 		auto heat = std::make_unique<HeatDistortionEffect>("BossBreathHeatDistortion");
@@ -242,7 +240,7 @@ void BossBreathEffect::Update(Enemy& enemy, float deltaTime) {
 
 	UpdateMouth(enemy);
 
-	// ── 要求を段階へ反映 ──
+	// 要求を段階へ反映
 	switch (request_) {
 	case Request::Charge:
 		requestLostTimer_ = 0.0f;
@@ -268,9 +266,9 @@ void BossBreathEffect::Update(Enemy& enemy, float deltaTime) {
 	phaseTimer_ += dt;
 	switch (phase_) {
 	case Phase::Charge: UpdateCharge(dt); break;
-	case Phase::Fire:   UpdateFire(dt);   break;
-	case Phase::Tail:   UpdateTail(dt);   break;
-	case Phase::None:   break;
+	case Phase::Fire: UpdateFire(dt); break;
+	case Phase::Tail: UpdateTail(dt); break;
+	case Phase::None: break;
 	}
 
 	UpdateLight(dt);
@@ -291,8 +289,7 @@ void BossBreathEffect::UpdateMouth(Enemy& enemy) {
 	}
 
 	// ジョイントが無いモデル: 体の正面の口元あたり（以前の BossStateBreath の位置）
-	mouth_ = enemy.GetWorldTransform()->GetWorldPos()
-		+ Vector3{ 0.0f, kFallbackMouthHeight * scale.y, 0.0f }
+	mouth_ = enemy.GetWorldTransform()->GetWorldPos() + Vector3{0.0f, kFallbackMouthHeight * scale.y, 0.0f}
 		+ forward_ * (kFallbackMouthForward * scale.z);
 }
 
@@ -301,16 +298,13 @@ void BossBreathEffect::UpdateAim() {
 		aimDirection_ = forward_;
 		return;
 	}
-	// 帯の奥（kAimRatio）の地面を狙う。口の高さから少し下向きに吐くことになり、
-	// 炎が地面を舐めて、その辺りに地面の炎と焦げ跡が出る
+	// 帯の奥の地面を狙う
 	const Vector3 target = foot_ + forward_ * (reach_ * kAimRatio);
 	const Vector3 toTarget = target - mouth_;
 	aimDirection_ = (Length(toTarget) > 0.001f) ? Normalize(toTarget) : forward_;
 }
 
-// ─────────────────────────────────────────────────────────────
 // 段階の切り替え
-// ─────────────────────────────────────────────────────────────
 
 void BossBreathEffect::EnterCharge() {
 	phase_ = Phase::Charge;
@@ -330,12 +324,12 @@ void BossBreathEffect::EnterFire(Enemy& enemy) {
 
 	UpdateAim();
 
-	// ── 発射の瞬間: 閃光・炎の塊・衝撃波・火花・押し出される煙 ──
+	// 発射の瞬間: 閃光・炎の塊・衝撃波・火花・押し出される煙
 	ParticleManager::GetInstance().PlayVFX(kIgniteVfx, mouth_, aimDirection_);
 
 	if (flash_) {
 		flashTimer_ = kIgniteFlashDuration;
-		flash_->GetEffectData().flashColor = { 1.0f, 0.85f, 0.6f, kIgniteFlashIntensity };
+		flash_->GetEffectData().flashColor = {1.0f, 0.85f, 0.6f, kIgniteFlashIntensity};
 		flash_->SetActive(true);
 	}
 	BossVfxUtil::AddCameraShake(kIgniteShake);
@@ -356,9 +350,7 @@ void BossBreathEffect::EnterTail() {
 	tailStartIntensity_ = lightIntensity_;
 }
 
-// ─────────────────────────────────────────────────────────────
 // 段階ごとの更新
-// ─────────────────────────────────────────────────────────────
 
 void BossBreathEffect::UpdateCharge(float deltaTime) {
 	const float t = chargeProgress_;
@@ -369,8 +361,7 @@ void BossBreathEffect::UpdateCharge(float deltaTime) {
 	if (chargeEmitTimer_ >= interval) {
 		chargeEmitTimer_ = 0.0f;
 		const Vector3 leakDirection = Normalize(forward_ + kUp * 0.3f);
-		ParticleManager::GetInstance().PlayVFX(kChargeVfx, mouth_, leakDirection,
-			1.0f + (kChargeCountScaleEnd - 1.0f) * t);
+		ParticleManager::GetInstance().PlayVFX(kChargeVfx, mouth_, leakDirection, 1.0f + (kChargeCountScaleEnd - 1.0f) * t);
 	}
 
 	// 終盤は低く唸るように揺らす
@@ -430,8 +421,7 @@ void BossBreathEffect::UpdateTail(float deltaTime) {
 		tailEmitTimer_ += deltaTime;
 		if (tailEmitTimer_ >= kTailInterval) {
 			tailEmitTimer_ = 0.0f;
-			ParticleManager::GetInstance().PlayVFX(kTailVfx, mouth_, Normalize(forward_ + kUp * 0.4f),
-				1.0f - 0.7f * t);
+			ParticleManager::GetInstance().PlayVFX(kTailVfx, mouth_, Normalize(forward_ + kUp * 0.4f), 1.0f - 0.7f * t);
 		}
 	}
 
@@ -453,9 +443,7 @@ void BossBreathEffect::UpdateLight(float deltaTime) {
 	case Phase::Charge: {
 		// 赤 → 橙 → 白 と色が変わりながら、終盤で一気に明るくなる
 		const float t = chargeProgress_;
-		color = (t < 0.5f)
-			? LerpColor(kChargeColorLow, kChargeColorMid, t / 0.5f)
-			: LerpColor(kChargeColorMid, kChargeColorHigh, (t - 0.5f) / 0.5f);
+		color = (t < 0.5f) ? LerpColor(kChargeColorLow, kChargeColorMid, t / 0.5f) : LerpColor(kChargeColorMid, kChargeColorHigh, (t - 0.5f) / 0.5f);
 		intensity = kChargeLightIntensity * t * t;
 		radius = kLightRadiusCharge * (0.5f + 0.5f * t);
 		break;
@@ -463,9 +451,7 @@ void BossBreathEffect::UpdateLight(float deltaTime) {
 	case Phase::Fire: {
 		// 炎の揺らぎに合わせてちらつかせる。発射の瞬間はひときわ明るい
 		flickerPhase_ += deltaTime;
-		const float flicker = 1.0f
-			+ 0.12f * std::sin(flickerPhase_ * 23.0f)
-			+ 0.08f * std::sin(flickerPhase_ * 37.0f + 1.3f);
+		const float flicker = 1.0f + 0.12f * std::sin(flickerPhase_ * 23.0f) + 0.08f * std::sin(flickerPhase_ * 37.0f + 1.3f);
 		const float thin = Smoothstep(kThinStart, 1.0f, fireProgress_);
 
 		igniteBoostTimer_ = (std::max)(igniteBoostTimer_ - deltaTime, 0.0f);
@@ -494,8 +480,7 @@ void BossBreathEffect::UpdateLight(float deltaTime) {
 	light_->SetRadius(radius * ownerScale_);
 	light_->SetPosition(position);
 
-	// ── 炎の進行方向を照らすスポットライト ──
-	// 吐いている間と、その余韻だけ点ける（溜めの間は口元の光だけにして、吐いた瞬間の変化を大きくする）
+	// 炎の進行方向を照らすスポットライト
 	if (spotLight_) {
 		const bool lit = (phase_ == Phase::Fire || (phase_ == Phase::Tail && tailFromFire_)) && reach_ > 0.0f;
 		const float spotIntensity = lit ? intensity * kSpotIntensityRate : 0.0f;
@@ -508,11 +493,11 @@ void BossBreathEffect::UpdateLight(float deltaTime) {
 }
 
 void BossBreathEffect::UpdatePostEffects(float deltaTime) {
-	// ── 白い閃光（発射の瞬間だけ）──
+	// 白い閃光（発射の瞬間だけ）
 	if (flash_ && flashTimer_ > 0.0f) {
 		flashTimer_ -= deltaTime;
 		const float k = std::clamp(flashTimer_ / kIgniteFlashDuration, 0.0f, 1.0f);
-		flash_->GetEffectData().flashColor = { 1.0f, 0.85f, 0.6f, kIgniteFlashIntensity * k * k };
+		flash_->GetEffectData().flashColor = {1.0f, 0.85f, 0.6f, kIgniteFlashIntensity * k * k};
 		if (flashTimer_ <= 0.0f) {
 			flashTimer_ = 0.0f;
 			flash_->GetEffectData().flashColor.w = 0.0f;
@@ -520,15 +505,15 @@ void BossBreathEffect::UpdatePostEffects(float deltaTime) {
 		}
 	}
 
-	// ── ブレス中だけ効かせるもの（ブルーム増し・色収差）──
+	// ブレス中だけ効かせるもの（ブルーム増し・色収差）
 	float target = 0.0f;
 	switch (phase_) {
 	case Phase::Charge: target = kChargePostWeight * chargeProgress_; break;
-	case Phase::Fire:   target = 1.0f; break;
+	case Phase::Fire: target = 1.0f; break;
 	case Phase::Tail:
 		target = tailFromFire_ ? 1.0f - std::clamp(phaseTimer_ / kTailDuration, 0.0f, 1.0f) : 0.0f;
 		break;
-	case Phase::None:   break;
+	case Phase::None: break;
 	}
 	postWeight_ += (target - postWeight_) * (std::min)(kPostFollowRate * deltaTime, 1.0f);
 	if (target <= 0.0f && postWeight_ < 0.002f) {
@@ -554,7 +539,7 @@ void BossBreathEffect::UpdatePostEffects(float deltaTime) {
 		const float fireWeight = (phase_ == Phase::Fire || (phase_ == Phase::Tail && tailFromFire_)) ? postWeight_ : 0.0f;
 		const float strength = kChromaStrength * fireWeight;
 		if (strength > 1e-5f) {
-			Vector2 center{ 0.5f, 0.5f };
+			Vector2 center{0.5f, 0.5f};
 			BossVfxUtil::ToScreenUV(mouth_, center);
 			chroma_->GetEffectData().center = center;
 			chroma_->GetEffectData().strength = strength;
@@ -565,7 +550,7 @@ void BossBreathEffect::UpdatePostEffects(float deltaTime) {
 		}
 	}
 
-	// ── カラーグレーディング（ブレス中だけ暖色に寄せる）──
+	// カラーグレーディング（ブレス中だけ暖色に寄せる）
 	if (colorGrading_) {
 		const float strength = kGradingStrength * postWeight_;
 		if (strength > 0.001f) {
@@ -582,7 +567,7 @@ void BossBreathEffect::UpdatePostEffects(float deltaTime) {
 		}
 	}
 
-	// ── 熱の歪み ──
+	// 熱の歪み
 	// 溜めの間は口元だけ、吐いている間は口から炎の先までの帯を揺らす
 	if (heatDistortion_) {
 		float strength = 0.0f;
@@ -598,10 +583,8 @@ void BossBreathEffect::UpdatePostEffects(float deltaTime) {
 				strength = kHeatChargeStrength * chargeProgress_;
 			}
 		} else if ((phase_ == Phase::Fire || (phase_ == Phase::Tail && tailFromFire_)) && reach_ > 0.0f) {
-			const Vector3 bandEnd = foot_ + forward_ * (reach_ * kHeatEndRatio)
-				+ kUp * (kHeatEndHeight * ownerScale_);
-			if (BossVfxUtil::ProjectToScreen(mouth_, kHeatMouthRadius * ownerScale_, startUV, startRadius)
-				&& BossVfxUtil::ProjectToScreen(bandEnd, halfWidth_ * kHeatEndWidthRate, endUV, endRadius)) {
+			const Vector3 bandEnd = foot_ + forward_ * (reach_ * kHeatEndRatio) + kUp * (kHeatEndHeight * ownerScale_);
+			if (BossVfxUtil::ProjectToScreen(mouth_, kHeatMouthRadius * ownerScale_, startUV, startRadius) && BossVfxUtil::ProjectToScreen(bandEnd, halfWidth_ * kHeatEndWidthRate, endUV, endRadius)) {
 				strength = kHeatFireStrength * postWeight_;
 			}
 		}
@@ -621,15 +604,13 @@ void BossBreathEffect::UpdatePostEffects(float deltaTime) {
 	}
 }
 
-// ─────────────────────────────────────────────────────────────
 // 補助
-// ─────────────────────────────────────────────────────────────
 
 Vector3 BossBreathEffect::RandomBandPoint(float nearRatio, float farRatio, float lateral, float height) {
 	std::uniform_real_distribution<float> along(nearRatio, farRatio);
 	std::uniform_real_distribution<float> side(-lateral, lateral);
 
-	const Vector3 right{ forward_.z, 0.0f, -forward_.x };
+	const Vector3 right{forward_.z, 0.0f, -forward_.x};
 	Vector3 point = foot_ + forward_ * (reach_ * along(rng_)) + right * (halfWidth_ * side(rng_));
 	point.y = foot_.y + height;
 	return point;

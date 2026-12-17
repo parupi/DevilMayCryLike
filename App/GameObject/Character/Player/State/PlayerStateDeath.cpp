@@ -12,8 +12,7 @@
 
 #include "GameObject/Character/Player/Player.h"
 
-PlayerStateDeath::PlayerStateDeath()
-{
+PlayerStateDeath::PlayerStateDeath() {
 	// ステート生成時に一度トランジションを生成しておく（リトライのシーン切り替えで使う）
 	if (TransitionManager::GetInstance().AddTransition(std::make_unique<VignetteExpandTransition>("Death"))) {
 		// 追加に成功したら初期化
@@ -23,29 +22,26 @@ PlayerStateDeath::PlayerStateDeath()
 	}
 }
 
-void PlayerStateDeath::Enter(Player& player)
-{
+void PlayerStateDeath::Enter(Player& player) {
 	BeginPhase(Phase::Fall);
 	totalTimer_ = 0.0f;
 	motionDuration_ = 0.0f;
 
 	// 死亡演出の間にBGMを引かせる（この後 GAMEPLAY を読み直して鳴り始める）
 	SoundManager::GetInstance().StopBGM(kBgmFadeTime);
-	// 死亡SE。resource/sound に PlayerDeath.wav を置けば鳴る（無い場合は黙って何も起きない）
+	// 死亡SE
 	SoundManager::GetInstance().PlaySE("PlayerDeath", 1.0f);
 
-	// ── カメラを寄せる ──
+	// カメラを寄せる
 	CameraManager& cameraManager = CameraManager::GetInstance();
 	if (BaseCamera* current = cameraManager.GetActiveCamera()) {
 		cameraManager.AddCamera(std::make_unique<DeathCamera>("DeathCamera", current, &player));
 		cameraManager.SetActiveCamera("DeathCamera");
 	}
 
-	// ── とどめの吹き飛び ──
-	// KnockBack ステートを経由しないので、とどめの一撃の情報から初速をここで直接与える。
-	// 空中コンボのように吹き飛ばしが 0 の攻撃で終わることもあるので下限を設けている
+	// とどめの吹き飛び
 	const DamageInfo& info = player.GetPendingDamageInfo();
-	Vector3 horizontal{ info.direction.x, 0.0f, info.direction.z };
+	Vector3 horizontal{info.direction.x, 0.0f, info.direction.z};
 	if (Length(horizontal) > 0.001f) {
 		horizontal = Normalize(horizontal);
 	} else {
@@ -60,17 +56,15 @@ void PlayerStateDeath::Enter(Player& player)
 	// 重力はこのステートが自分で足すので、加速度は切っておく（二重に落ちるのを防ぐ）
 	player.GetAcceleration() = {};
 
-	// HUDはここでは消さない。UIレイヤーごと隠すとゲームオーバーの選択肢まで消えるので、
-	// 演出に合わせて Update でフェードアウトさせる
+	// HUDはここでは消さない(ゲームオーバーの選択肢まで消えるため)
 	player.SetHudAlpha(1.0f);
 }
 
-void PlayerStateDeath::Update(Player& player, float deltaTime)
-{
+void PlayerStateDeath::Update(Player& player, float deltaTime) {
 	totalTimer_ += deltaTime;
 	phaseTimer_ += deltaTime;
 
-	// ── 吹き飛び → 着地 ──
+	// 吹き飛び → 着地
 	// 位置への足し込みは Player::Update がやるので、ここでは重力と減衰だけ見る
 	Vector3& velocity = player.GetVelocity();
 	if (player.GetOnGround()) {
@@ -85,18 +79,17 @@ void PlayerStateDeath::Update(Player& player, float deltaTime)
 	velocity.x *= damp;
 	velocity.z *= damp;
 
-	// ── HUDをフェードアウト ──
+	// HUDをフェードアウト
 	player.SetHudAlpha(1.0f - std::clamp(totalTimer_ / kHudFadeDuration, 0.0f, 1.0f));
 
-	// 死亡クリップの長さは Player::UpdateAnimation が流し始めてからでないと取れないので、
-	// 取れるまで毎フレーム試す
+	// 死亡クリップの長さが取れるまで毎フレーム試す
 	if (motionDuration_ <= 0.0f) {
 		motionDuration_ = ResolveMotionDuration(player);
 	}
 	const float fallDuration = (motionDuration_ > 0.0f) ? motionDuration_ : kFallbackMotionDuration;
 	const float totalDuration = fallDuration + kLingerDuration + kDissolveDuration;
 
-	// ── 画面から色を抜いて視界を閉じる ──
+	// 画面から色を抜いて視界を閉じる
 	// 倒れるところは見せたいので、効きは後半へ寄せる
 	if (DeathScreenEffect* screen = player.GetDeathScreen()) {
 		const float t = std::clamp(totalTimer_ / totalDuration, 0.0f, 1.0f);
@@ -130,24 +123,20 @@ void PlayerStateDeath::Update(Player& player, float deltaTime)
 		// 溶けきったら終了。エフェクトが無い構成でも止まらないよう時間でも抜ける
 		if (!dissolve || dissolve->IsFinished() || phaseTimer_ >= kDissolveDuration) {
 			BeginPhase(Phase::Finished);
-			// ここでシーンを切り替えてしまうと、やり直すかタイトルへ戻るかを選ぶ余地が無くなる。
-			// 印だけ付けて、あとは GameScene（GameOver ステート）に任せる
+			// シーンは切り替えず印だけ付ける
 			player.NotifyDeathFinished();
 		}
 		break;
 	}
 
 	case Phase::Finished:
-		// 消えきった状態を保つ。ステートは Death のままにしておくことで、
-		// ゲームオーバーの選択中も入力を受けず、世界も止まったままになる
+		// 消えきった状態を保つ
 		break;
 	}
 }
 
-void PlayerStateDeath::Exit(Player& player)
-{
-	// 通常は死んだらこのステートから抜けないが、外から戻された場合に
-	// 画面が灰色のまま・体が溶けたまま残らないように片付ける
+void PlayerStateDeath::Exit(Player& player) {
+	// 外から戻された場合の片付け
 	player.SetHudAlpha(1.0f);
 	if (DeathScreenEffect* screen = player.GetDeathScreen()) {
 		screen->Reset();
@@ -157,18 +146,15 @@ void PlayerStateDeath::Exit(Player& player)
 	}
 }
 
-void PlayerStateDeath::ExecuteCommand(Player&, const PlayerCommand&)
-{
+void PlayerStateDeath::ExecuteCommand(Player&, const PlayerCommand&) {
 }
 
-void PlayerStateDeath::BeginPhase(Phase phase)
-{
+void PlayerStateDeath::BeginPhase(Phase phase) {
 	phase_ = phase;
 	phaseTimer_ = 0.0f;
 }
 
-float PlayerStateDeath::ResolveMotionDuration(Player& player) const
-{
+float PlayerStateDeath::ResolveMotionDuration(Player& player) const {
 	AnimationPlayer* anim = player.GetAnimationPlayer();
 	if (!anim) return 0.0f;
 	// 死亡クリップに切り替わるまでは、直前のクリップの長さが返ってくるので弾く

@@ -7,8 +7,7 @@
 #include "Utility/Logger.h"
 #include "Utility/ScopeProfiler.h"
 
-void StaticInstanceBatcher::Initialize(DirectXManager* dxManager, PSOManager* psoManager)
-{
+void StaticInstanceBatcher::Initialize(DirectXManager* dxManager, PSOManager* psoManager) {
 	dxManager_ = dxManager;
 	psoManager_ = psoManager;
 
@@ -17,8 +16,7 @@ void StaticInstanceBatcher::Initialize(DirectXManager* dxManager, PSOManager* ps
 	mapped_ = reinterpret_cast<InstanceTransform*>(resourceManager->Map(instanceBuffer_));
 }
 
-void StaticInstanceBatcher::BeginFrame()
-{
+void StaticInstanceBatcher::BeginFrame() {
 	cursor_ = 0;
 
 	lastGBufferInstances_ = gbufferInstances_;
@@ -31,8 +29,7 @@ void StaticInstanceBatcher::BeginFrame()
 	shadowDraws_ = 0;
 }
 
-StaticInstanceBatcher::Group& StaticInstanceBatcher::FindGroup(std::vector<Group>& groups, Model* model, bool environmentSurface)
-{
+StaticInstanceBatcher::Group& StaticInstanceBatcher::FindGroup(std::vector<Group>& groups, Model* model, bool environmentSurface) {
 	// グループはモデルの種類ぶん（いまは数個）しか無いので線形で探す
 	for (Group& group : groups) {
 		if (group.model == model && group.environmentSurface == environmentSurface) {
@@ -45,19 +42,16 @@ StaticInstanceBatcher::Group& StaticInstanceBatcher::FindGroup(std::vector<Group
 	return group;
 }
 
-void StaticInstanceBatcher::SubmitGBuffer(ModelRenderer* renderer, Model* model, bool environmentSurface)
-{
+void StaticInstanceBatcher::SubmitGBuffer(ModelRenderer* renderer, Model* model, bool environmentSurface) {
 	FindGroup(gbufferGroups_, model, environmentSurface).items.push_back(renderer);
 }
 
-void StaticInstanceBatcher::SubmitShadow(ModelRenderer* renderer, Model* model)
-{
+void StaticInstanceBatcher::SubmitShadow(ModelRenderer* renderer, Model* model) {
 	// 影は深度だけなので、環境オブジェクトかどうかで分ける必要がない
 	FindGroup(shadowGroups_, model, false).items.push_back(renderer);
 }
 
-D3D12_GPU_VIRTUAL_ADDRESS StaticInstanceBatcher::WriteInstances(const Group& group)
-{
+D3D12_GPU_VIRTUAL_ADDRESS StaticInstanceBatcher::WriteInstances(const Group& group) {
 	const uint32_t count = static_cast<uint32_t>(group.items.size());
 	if (cursor_ + count > kCapacity) {
 		if (!overflowLogged_) {
@@ -77,14 +71,12 @@ D3D12_GPU_VIRTUAL_ADDRESS StaticInstanceBatcher::WriteInstances(const Group& gro
 	auto* resourceManager = dxManager_->GetResourceManager();
 	// 書いた範囲だけ、提出の直前に GPU へ写してもらう
 	resourceManager->MarkDirty(instanceBuffer_, sizeof(InstanceTransform) * cursor_, sizeof(InstanceTransform) * count);
-	const D3D12_GPU_VIRTUAL_ADDRESS address =
-		resourceManager->GetGPUVirtualAddress(instanceBuffer_) + sizeof(InstanceTransform) * cursor_;
+	const D3D12_GPU_VIRTUAL_ADDRESS address = resourceManager->GetGPUVirtualAddress(instanceBuffer_) + sizeof(InstanceTransform) * cursor_;
 	cursor_ += count;
 	return address;
 }
 
-void StaticInstanceBatcher::FlushGBuffer(const Matrix4x4& viewProj)
-{
+void StaticInstanceBatcher::FlushGBuffer(const Matrix4x4& viewProj) {
 	bool any = false;
 	for (const Group& group : gbufferGroups_) {
 		any |= !group.items.empty();
@@ -101,8 +93,7 @@ void StaticInstanceBatcher::FlushGBuffer(const Matrix4x4& viewProj)
 		if (group.items.empty()) continue;
 		const D3D12_GPU_VIRTUAL_ADDRESS address = WriteInstances(group);
 		if (address != 0) {
-			// b2: ディゾルブ無効・発光なし（まとめるのはそういうものだけ）。z は環境オブジェクトの印。
-			// 値は GBufferPath::Begin の既定値と同じ
+			// b2: ディゾルブ無効・発光なし
 			const float constants[12] = {
 				-1.0f, 0.05f, group.environmentSurface ? 1.0f : 0.0f, 0.0f,
 				1.0f, 0.3f, 0.0f, 8.0f,
@@ -121,12 +112,11 @@ void StaticInstanceBatcher::FlushGBuffer(const Matrix4x4& viewProj)
 	// このあと通常の描画が続いても困らないよう、GBufferPath::Begin と同じ状態へ戻す
 	cmd->SetPipelineState(psoManager_->GetDeferredPSO());
 	cmd->SetGraphicsRootSignature(psoManager_->GetDeferredSignature());
-	const float dissolveDefaults[12] = { -1.0f, 0.05f, 0.0f, 0.0f, 1.0f, 0.3f, 0.0f, 8.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+	const float dissolveDefaults[12] = {-1.0f, 0.05f, 0.0f, 0.0f, 1.0f, 0.3f, 0.0f, 8.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 	cmd->SetGraphicsRoot32BitConstants(4, 12, dissolveDefaults, 0);
 }
 
-void StaticInstanceBatcher::FlushShadow(const Matrix4x4& lightViewProj)
-{
+void StaticInstanceBatcher::FlushShadow(const Matrix4x4& lightViewProj) {
 	bool any = false;
 	for (const Group& group : shadowGroups_) {
 		any |= !group.items.empty();

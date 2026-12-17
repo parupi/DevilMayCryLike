@@ -10,9 +10,7 @@
 class SpriteManager;
 
 /// <summary>
-/// 2Dスプライトを描画するためのクラス  
-/// テクスチャを矩形ポリゴンに貼り付けて描画を行う。  
-/// Transform・UV・カラー・フリップ・アンカーなどの設定が可能。
+/// 2Dスプライト
 /// </summary>
 class Sprite {
 public:
@@ -22,14 +20,12 @@ public:
 	friend class SpriteManager;
 
 	/// <summary>
-	/// スプライトの更新処理  
-	/// TransformやUVの更新など、描画に必要な行列をセットアップする。
+	/// 更新処理
 	/// </summary>
 	void Update();
 
 	/// <summary>
-	/// スプライトの描画処理  
-	/// バッファビューやテクスチャSRVを設定して描画を実行する。
+	/// 描画処理
 	/// </summary>
 	void Draw();
 
@@ -69,16 +65,16 @@ private:
 	/// 頂点データ構造体
 	/// </summary>
 	struct VertexData {
-		Vector4 position;  ///< 頂点座標
-		Vector2 texcoord;  ///< テクスチャ座標
+		Vector4 position; ///< 頂点座標
+		Vector2 texcoord; ///< テクスチャ座標
 	};
 
 	/// <summary>
 	/// 変換行列構造体
 	/// </summary>
 	struct TransformationMatrix {
-		Matrix4x4 WVP;    ///< ワールド・ビュー・プロジェクション行列
-		Matrix4x4 World;  ///< ワールド行列
+		Matrix4x4 WVP; ///< ワールド・ビュー・プロジェクション行列
+		Matrix4x4 World; ///< ワールド行列
 	};
 
 private:
@@ -90,21 +86,21 @@ private:
 	uint32_t transformHandle_ = 0;
 
 	// GPUリソース内データへのポインタ
-	VertexData* vertexData_ = nullptr;               ///< 頂点データ
-	uint32_t* indexData_ = nullptr;                  ///< インデックスデータ
-	SpriteMaterial* materialData_ = nullptr;          ///< マテリアルデータ
+	VertexData* vertexData_ = nullptr; ///< 頂点データ
+	uint32_t* indexData_ = nullptr; ///< インデックスデータ
+	SpriteMaterial* materialData_ = nullptr; ///< マテリアルデータ
 	TransformationMatrix* transformationMatrixData_ = nullptr; ///< 行列データ
 
 	// バッファビュー
 	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{}; ///< 頂点バッファビュー
-	D3D12_INDEX_BUFFER_VIEW indexBufferView_{};   ///< インデックスバッファビュー
+	D3D12_INDEX_BUFFER_VIEW indexBufferView_{}; ///< インデックスバッファビュー
 
 	// テクスチャSRVハンドル
 	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU_; ///< テクスチャSRV(CPU側)
 	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_; ///< テクスチャSRV(GPU側)
 
-	uint32_t textureIndex = 0;            ///< テクスチャ番号
-	std::string textureFilePath_;         ///< テクスチャファイルパス
+	uint32_t textureIndex = 0; ///< テクスチャ番号
+	std::string textureFilePath_; ///< テクスチャファイルパス
 
 	// フリップ設定
 	bool isFlipX_ = false; ///< 左右反転
@@ -113,24 +109,24 @@ private:
 private:
 	// スプライトの基本情報
 	EulerTransform transform_{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} };
-	Vector2 position_ = { 0.0f, 0.0f }; ///< スプライトの表示位置
-	float rotation_ = 0.0f;             ///< スプライトの回転角（ラジアン）
-	Vector2 size_ = { 80.0f, 80.0f };   ///< スプライトサイズ
+	Vector2 position_ = {0.0f, 0.0f}; ///< スプライトの表示位置
+	float rotation_ = 0.0f; ///< スプライトの回転角（ラジアン）
+	Vector2 size_ = {80.0f, 80.0f}; ///< スプライトサイズ
 
 	// UV変換情報
 	EulerTransform uvTransform_{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} };
-	Vector2 uvPosition_ = { 0.0f, 0.0f }; ///< UVオフセット
-	float uvRotation_ = 0.0f;             ///< UV回転角
-	Vector2 uvSize_ = { 1.0f, 1.0f };     ///< UVスケール
+	Vector2 uvPosition_ = {0.0f, 0.0f}; ///< UVオフセット
+	float uvRotation_ = 0.0f; ///< UV回転角
+	Vector2 uvSize_ = {1.0f, 1.0f}; ///< UVスケール
 
-	Vector2 anchorPoint_ = { 0.0f, 0.0f };   ///< アンカーポイント（左上0.0～右下1.0）
-	Vector2 textureLeftTop_ = { 0.0f, 0.0f }; ///< テクスチャ切り出し左上座標
-	Vector2 textureSize_ = { 100.0f, 100.0f }; ///< テクスチャ切り出しサイズ
+	Vector2 anchorPoint_ = {0.0f, 0.0f}; ///< アンカーポイント（左上0.0～右下1.0）
+	Vector2 textureLeftTop_ = {0.0f, 0.0f}; ///< テクスチャ切り出し左上座標
+	Vector2 textureSize_ = {100.0f, 100.0f}; ///< テクスチャ切り出しサイズ
 
 	std::string name_;
 
 	SpriteRenderState renderState_;
-	//SpriteLayer
+	// SpriteLayer
 	SpriteLayer layer_;
 public:
 	// 名前を取得

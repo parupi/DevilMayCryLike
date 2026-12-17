@@ -12,21 +12,15 @@
 class GameScene;
 
 /// <summary>
-/// ゲーム中のポーズメニュー。
-///
-/// CONTINUE / RETRY / CONTROLS / OPTION / TO TITLE の5項目。
-/// RETRY と TO TITLE は進行が消えるので確認を挟む。
-///
-/// シーンの切り替えはここでは行わず、GetResult() を GameSceneStateMenu が拾って動かす
+/// ゲーム中のポーズメニュー
 /// </summary>
-class MenuUI
-{
+class MenuUI {
 public:
 	/// <summary>選ばれた結果。GameSceneStateMenu が毎フレーム見る</summary>
 	enum class Result {
 		None,
-		Resume,  ///< ゲームへ戻る
-		Retry,   ///< ステージを最初からやり直す
+		Resume, ///< ゲームへ戻る
+		Retry, ///< ステージを最初からやり直す
 		ToTitle, ///< タイトルへ戻る
 	};
 
@@ -34,7 +28,7 @@ public:
 
 	/// <summary>メニューを開く</summary>
 	void Enter();
-	/// <summary>メニューを閉じる（ゲームへ戻るときに GameSceneStateMenu が呼ぶ）</summary>
+	/// <summary>メニューを閉じる</summary>
 	void Exit();
 
 	void Update();
@@ -42,7 +36,7 @@ public:
 	Result GetResult() const { return result_; }
 
 private:
-	/// <summary>項目。並び順がそのまま画面の上からの順番になる</summary>
+	/// <summary>項目</summary>
 	enum class Item {
 		Continue,
 		Retry,
@@ -53,11 +47,11 @@ private:
 
 	enum class Phase {
 		Hidden,
-		Root,     // 一覧を操作している
+		Root, // 一覧を操作している
 		Controls, // 操作説明を開いている
-		Option,   // 設定を開いている
-		Confirm,  // やり直し／タイトルへ戻るの確認中
-		Closing,  // 閉じきるのを待っている
+		Option, // 設定を開いている
+		Confirm, // やり直し／タイトルへ戻るの確認中
+		Closing, // 閉じきるのを待っている
 	} phase_ = Phase::Hidden;
 
 	// 一覧の操作
@@ -84,13 +78,10 @@ private:
 	/// <summary>確認ダイアログで「はい」が出たときに確定する結果</summary>
 	Result pendingResult_ = Result::None;
 
-	/// <summary>一覧の表示量。子パネルを開いている間は 0 まで引く</summary>
+	/// <summary>一覧の表示量</summary>
 	float rootAlpha_ = 0.0f;
 
-	// ==========================
 	// レイアウト
-	// ==========================
-	/// <summary>MenuDivider の飾り罫の間に収まるように置いている</summary>
 	static constexpr float kTitleY = 268.0f;
 	static constexpr float kItemStartY = 348.0f;
 	static constexpr float kItemSpacing = 58.0f;

@@ -11,18 +11,15 @@ namespace {
 	constexpr float kPi = 3.14159265358979323846f;
 	constexpr float kTwoPi = kPi * 2.0f;
 
-	// xorshift32。std::mt19937 を毎ボイス持つほどの品質は要らないうえ、
-	// 同じシードなら必ず同じ音になってほしいので自前で持つ
-	inline uint32_t NextRandom(uint32_t& state)
-	{
+	// xorshift32
+	inline uint32_t NextRandom(uint32_t& state) {
 		state ^= state << 13;
 		state ^= state >> 17;
 		state ^= state << 5;
 		return state;
 	}
 
-	inline float RandomBipolar(uint32_t& state)
-	{
+	inline float RandomBipolar(uint32_t& state) {
 		return static_cast<float>(NextRandom(state)) / 2147483648.0f - 1.0f;
 	}
 
@@ -36,21 +33,19 @@ namespace {
 		"None", "LowPass", "HighPass", "BandPass",
 	};
 
-} // namespace
+}
 
 namespace SoundDSP {
 
-	// ───────────────────────────── 名前 ─────────────────────────────
+	// 名前
 
-	const char* ToString(WaveType type)
-	{
+	const char* ToString(WaveType type) {
 		const int index = static_cast<int>(type);
 		if (index < 0 || index >= WaveTypeCount()) { return kWaveNames[0]; }
 		return kWaveNames[index];
 	}
 
-	WaveType WaveFromString(const char* name)
-	{
+	WaveType WaveFromString(const char* name) {
 		if (!name) { return WaveType::Sine; }
 		for (int i = 0; i < WaveTypeCount(); ++i) {
 			if (std::strcmp(kWaveNames[i], name) == 0) { return static_cast<WaveType>(i); }
@@ -61,15 +56,13 @@ namespace SoundDSP {
 	const char* const* WaveTypeNames() { return kWaveNames; }
 	int WaveTypeCount() { return static_cast<int>(std::size(kWaveNames)); }
 
-	const char* ToString(SweepCurve curve)
-	{
+	const char* ToString(SweepCurve curve) {
 		const int index = static_cast<int>(curve);
 		if (index < 0 || index >= SweepCurveCount()) { return kSweepNames[0]; }
 		return kSweepNames[index];
 	}
 
-	SweepCurve SweepFromString(const char* name)
-	{
+	SweepCurve SweepFromString(const char* name) {
 		if (!name) { return SweepCurve::Exponential; }
 		for (int i = 0; i < SweepCurveCount(); ++i) {
 			if (std::strcmp(kSweepNames[i], name) == 0) { return static_cast<SweepCurve>(i); }
@@ -80,15 +73,13 @@ namespace SoundDSP {
 	const char* const* SweepCurveNames() { return kSweepNames; }
 	int SweepCurveCount() { return static_cast<int>(std::size(kSweepNames)); }
 
-	const char* ToString(FilterType type)
-	{
+	const char* ToString(FilterType type) {
 		const int index = static_cast<int>(type);
 		if (index < 0 || index >= FilterTypeCount()) { return kFilterNames[0]; }
 		return kFilterNames[index];
 	}
 
-	FilterType FilterFromString(const char* name)
-	{
+	FilterType FilterFromString(const char* name) {
 		if (!name) { return FilterType::None; }
 		for (int i = 0; i < FilterTypeCount(); ++i) {
 			if (std::strcmp(kFilterNames[i], name) == 0) { return static_cast<FilterType>(i); }
@@ -99,10 +90,9 @@ namespace SoundDSP {
 	const char* const* FilterTypeNames() { return kFilterNames; }
 	int FilterTypeCount() { return static_cast<int>(std::size(kFilterNames)); }
 
-	// ───────────────────────────── Oscillator ─────────────────────────────
+	// Oscillator
 
-	void Oscillator::Reset(uint32_t seed)
-	{
+	void Oscillator::Reset(uint32_t seed) {
 		phase_ = 0.0f;
 		fmPhase_ = 0.0f;
 		previousNoise_ = 0.0f;
@@ -113,13 +103,11 @@ namespace SoundDSP {
 		noiseStarted_ = false;
 	}
 
-	float Oscillator::NextNoiseSample()
-	{
+	float Oscillator::NextNoiseSample() {
 		const float white = RandomBipolar(rngState_);
 		if (waveType_ == WaveType::WhiteNoise) { return white; }
 
-		// ピンクノイズ（Paul Kellet の近似）。白より低域が持ち上がるので
-		// 爆発・地響きのような重いノイズに向く
+		// ピンクノイズ
 		pink_[0] = 0.99886f * pink_[0] + white * 0.0555179f;
 		pink_[1] = 0.99332f * pink_[1] + white * 0.0750759f;
 		pink_[2] = 0.96900f * pink_[2] + white * 0.1538520f;
@@ -131,8 +119,7 @@ namespace SoundDSP {
 		return std::clamp(pink * 0.5f, -1.0f, 1.0f);
 	}
 
-	float Oscillator::Next()
-	{
+	float Oscillator::Next() {
 		if (sampleRate_ <= 0.0f) { return 0.0f; }
 
 		// ナイキスト以上は折り返して汚くなるだけなので頭打ちにする
@@ -140,13 +127,7 @@ namespace SoundDSP {
 
 		const bool isNoise = (waveType_ == WaveType::WhiteNoise || waveType_ == WaveType::PinkNoise);
 		if (isNoise) {
-			// 指定の周波数で乱数を引き直し、その間を線形で補間する（バリューノイズ）。
-			//
-			// 毎サンプル乱数にするとピッチスイープが一切効かず、設計書の Dodge
-			// （Noise → Pitch Down）が作れない。かといって値を保持するだけ（サンプル&ホールド）だと
-			// 値が飛ぶ瞬間の段差が広帯域のパチッという音になり、周波数を下げても高域が残る。
-			// 実測でも S&H は 8000Hz→250Hz と 32 倍動かして重心が 6480→3366Hz しか下がらなかった。
-			// 補間して段差を無くすと、周波数がそのまま音の明るさになる
+			// 指定の周波数で乱数を引き直し、その間を線形で補間する(S&H だとピッチが効かない)
 			if (!noiseStarted_) {
 				previousNoise_ = NextNoiseSample();
 				heldNoise_ = NextNoiseSample();
@@ -197,18 +178,16 @@ namespace SoundDSP {
 		return value;
 	}
 
-	void Oscillator::Process(float* output, int sampleCount)
-	{
+	void Oscillator::Process(float* output, int sampleCount) {
 		if (!output) { return; }
 		for (int i = 0; i < sampleCount; ++i) {
 			output[i] = Next();
 		}
 	}
 
-	// ───────────────────────────── Envelope ─────────────────────────────
+	// Envelope
 
-	float Envelope::Evaluate(float t, float duration) const
-	{
+	float Envelope::Evaluate(float t, float duration) const {
 		if (duration <= 0.0f || t < 0.0f || t > duration) { return 0.0f; }
 
 		float a = (std::max)(attack, 0.0f);
@@ -218,8 +197,7 @@ namespace SoundDSP {
 		const float level = std::clamp(sustain, 0.0f, 1.0f);
 		const float shape = (std::max)(curve, 0.05f);
 
-		// A+H+D+R が音の長さを超えたら、比率を保ったまま全体を縮める。
-		// こうしておくと Duration スライダーひとつで長さを詰められる
+		// A+H+D+R が音の長さを超えたら全体を縮める
 		const float fixedTotal = a + h + d + r;
 		if (fixedTotal > duration && fixedTotal > 0.0f) {
 			const float scale = duration / fixedTotal;
@@ -260,22 +238,20 @@ namespace SoundDSP {
 		return level;
 	}
 
-	// ───────────────────────────── Sweep ─────────────────────────────
+	// Sweep
 
-	float ApplySweepCurve(SweepCurve curve, float t01)
-	{
+	float ApplySweepCurve(SweepCurve curve, float t01) {
 		const float t = std::clamp(t01, 0.0f, 1.0f);
 		switch (curve) {
 		case SweepCurve::EaseOut: return 1.0f - (1.0f - t) * (1.0f - t);
-		case SweepCurve::EaseIn:  return t * t;
+		case SweepCurve::EaseIn: return t * t;
 		case SweepCurve::Linear:
 		case SweepCurve::Exponential:
-		default:                  return t;
+		default: return t;
 		}
 	}
 
-	float SweepValue(float from, float to, float t01, SweepCurve curve)
-	{
+	float SweepValue(float from, float to, float t01, SweepCurve curve) {
 		const float t = std::clamp(t01, 0.0f, 1.0f);
 
 		if (curve == SweepCurve::Exponential && from > 1.0e-4f && to > 1.0e-4f) {
@@ -285,10 +261,9 @@ namespace SoundDSP {
 		return from + (to - from) * ApplySweepCurve(curve, t);
 	}
 
-	// ───────────────────────────── Biquad ─────────────────────────────
+	// Biquad
 
-	void Biquad::Configure(FilterType type, float sampleRate, float cutoff, float q)
-	{
+	void Biquad::Configure(FilterType type, float sampleRate, float cutoff, float q) {
 		passthrough_ = (type == FilterType::None);
 		if (passthrough_ || sampleRate <= 0.0f) { return; }
 
@@ -335,13 +310,11 @@ namespace SoundDSP {
 		a2_ = a2 / a0;
 	}
 
-	void Biquad::Reset()
-	{
+	void Biquad::Reset() {
 		x1_ = x2_ = y1_ = y2_ = 0.0f;
 	}
 
-	float Biquad::Process(float input)
-	{
+	float Biquad::Process(float input) {
 		if (passthrough_) { return input; }
 
 		const float output = b0_ * input + b1_ * x1_ + b2_ * x2_ - a1_ * y1_ - a2_ * y2_;
@@ -358,17 +331,15 @@ namespace SoundDSP {
 		return output;
 	}
 
-	// ───────────────────────────── Effects ─────────────────────────────
+	// Effects
 
-	float Distort(float input, float drive, float mix)
-	{
+	float Distort(float input, float drive, float mix) {
 		const float amount = (std::max)(drive, 0.01f);
 		const float wet = std::tanh(input * amount) / std::tanh(amount);
 		return input + (wet - input) * std::clamp(mix, 0.0f, 1.0f);
 	}
 
-	void RemoveDCOffset(std::vector<float>& samples, int channels, int sampleRate)
-	{
+	void RemoveDCOffset(std::vector<float>& samples, int channels, int sampleRate) {
 		if (samples.empty() || channels <= 0 || sampleRate <= 0) { return; }
 
 		// y[n] = x[n] - x[n-1] + R * y[n-1]。R が 1 に近いほど遮断周波数が下がる
@@ -390,9 +361,7 @@ namespace SoundDSP {
 		}
 	}
 
-	void ApplyDelay(std::vector<float>& samples, int channels, int sampleRate,
-		float delaySeconds, float feedback, float mix)
-	{
+	void ApplyDelay(std::vector<float>& samples, int channels, int sampleRate, float delaySeconds, float feedback, float mix) {
 		if (samples.empty() || channels <= 0 || sampleRate <= 0) { return; }
 		if (delaySeconds <= 0.0f || mix <= 0.0f) { return; }
 
@@ -421,16 +390,14 @@ namespace SoundDSP {
 		}
 	}
 
-	void ApplyReverb(std::vector<float>& samples, int channels, int sampleRate,
-		float roomSize, float damping, float width, float mix)
-	{
+	void ApplyReverb(std::vector<float>& samples, int channels, int sampleRate, float roomSize, float damping, float width, float mix) {
 		if (samples.empty() || channels <= 0 || sampleRate <= 0) { return; }
 		if (mix <= 0.0f) { return; }
 
-		// Freeverb の標準チューニング（44100Hz 前提の遅延長）。
+		// Freeverb の標準チューニング（44100Hz 前提の遅延長）
 		// サンプルレートが違う場合は比で伸縮する
-		static constexpr int kCombTuning[8] = { 1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617 };
-		static constexpr int kAllpassTuning[4] = { 556, 441, 341, 225 };
+		static constexpr int kCombTuning[8] = {1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617};
+		static constexpr int kAllpassTuning[4] = {556, 441, 341, 225};
 		static constexpr int kStereoSpread = 23;
 
 		const float rateScale = static_cast<float>(sampleRate) / 44100.0f;
@@ -506,21 +473,20 @@ namespace SoundDSP {
 		}
 	}
 
-	// ───────────────────────────── FFT ─────────────────────────────
+	// FFT
 
-	std::vector<float> ComputeSpectrum(const float* input, size_t count, size_t fftSize)
-	{
+	std::vector<float> ComputeSpectrum(const float* input, size_t count, size_t fftSize) {
 		// 2のべき乗へ切り下げる
 		size_t size = 1;
 		while (size * 2 <= fftSize) { size *= 2; }
 		if (size < 4 || !input || count == 0) { return {}; }
 
-		std::vector<std::complex<float>> data(size, { 0.0f, 0.0f });
+		std::vector<std::complex<float>> data(size, {0.0f, 0.0f});
 		const size_t copyCount = (count < size) ? count : size;
 		for (size_t i = 0; i < copyCount; ++i) {
 			// ハン窓。窓を掛けないと両端の段差が全帯域へ漏れる
 			const float window = 0.5f - 0.5f * std::cos(kTwoPi * static_cast<float>(i) / static_cast<float>(size - 1));
-			data[i] = { input[i] * window, 0.0f };
+			data[i] = {input[i] * window, 0.0f};
 		}
 
 		// ビット反転による並べ替え
@@ -555,4 +521,4 @@ namespace SoundDSP {
 		return magnitudes;
 	}
 
-} // namespace SoundDSP
+}

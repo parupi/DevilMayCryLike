@@ -2,7 +2,7 @@
 #include "BaseOffScreen.h"
 
 /// <summary>
-/// 露出とトーンマップ（HDR → 0〜1）。ブルームの直後に置く常設のパス（MyGameTitle が登録）。
+/// 露出とトーンマップ(ブルームの直後に置く)
 /// </summary>
 class ToneMapEffect : public BaseOffScreen {
 public:
@@ -10,7 +10,7 @@ public:
 	~ToneMapEffect();
 
 	void Update() override;
-	void Draw()   override;
+	void Draw() override;
 
 private:
 	// HLSL の ToneMapParam と並びを合わせること（ToneMap.PS.hlsl）

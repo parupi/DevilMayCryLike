@@ -87,8 +87,7 @@ void TitleUI::Initialize() {
 	playerObject->AddRenderer(RendererManager::GetInstance().FindRender("Player"));
 	// ゲーム中と同じ縮尺にする。剣の位置はこの見た目に合わせて調整済み
 	BaseRenderer* playerRenderer = RendererManager::GetInstance().FindRender("Player");
-	playerRenderer->GetWorldTransform()->GetScale() =
-		{Player::kModelScale, Player::kModelScale, Player::kModelScale};
+	playerRenderer->GetWorldTransform()->GetScale() = {Player::kModelScale, Player::kModelScale, Player::kModelScale};
 	// タイトルでも待機モーションを流しておく（棒立ちのバインドポーズだと固まって見える）
 	if (SkinnedInstance* instance = playerRenderer->GetSkinnedInstance()) {
 		instance->GetPlayer()->Play(Player::kClipIdle, true, 0.0f);
@@ -116,7 +115,7 @@ void TitleUI::Initialize() {
 void TitleUI::Update() {
 	const float deltaTime = DeltaTime::GetDeltaTime();
 
-	//UpdateSceneMotion(deltaTime);
+	// UpdateSceneMotion(deltaTime);
 	RefreshPromptText();
 	UpdatePrompt(deltaTime);
 	ExitUpdate();
@@ -156,8 +155,7 @@ void TitleUI::ShowPrompt() {
 }
 
 void TitleUI::RefreshPromptText() {
-	// 決定はパッドなら A、キーボードなら SPACE（TitleScene::ChangePhase と同じ）。
-	// パッドを挿し直されてもすぐ追従できるよう毎フレーム見る
+	// 決定のボタンの表記
 	const bool usePad = Input::GetInstance().IsConnected();
 	gameStart_->SetText(usePad ? "PRESS A BUTTON" : "PRESS SPACE KEY");
 
@@ -185,9 +183,7 @@ void TitleUI::UpdatePrompt(float deltaTime) {
 	}
 
 	// 0.0～1.0 を往復する明滅の係数。cos なので出た瞬間がいちばん明るい
-	const float pulse = (promptState_ == PromptState::Idle)
-		? 0.5f + 0.5f * std::cos(promptTimer_ * kPulseSpeed)
-		: 1.0f;
+	const float pulse = (promptState_ == PromptState::Idle) ? 0.5f + 0.5f * std::cos(promptTimer_ * kPulseSpeed) : 1.0f;
 
 	const float textAlpha = alpha * (kPulseMinAlpha + (1.0f - kPulseMinAlpha) * pulse);
 	gameStart_->SetColor({1.0f, 1.0f, 1.0f, textAlpha});
@@ -236,11 +232,11 @@ void TitleUI::ExitUpdate() {
 	// 0.0f ～ 1.0f にクランプ
 	float t = std::clamp(exitTimer_ / exitTime_, 0.0f, 1.0f);
 
-	// --- GameStart の文字のアルファ補間 ---
+	// GameStart の文字のアルファ補間
 	float spriteAlpha = Lerp(startSpriteAlpha_, targetSpriteAlpha_, t);
 	gameStart_->SetColor({1.0f, 1.0f, 1.0f, spriteAlpha});
 
-	// --- マスク透明度（前半フェードイン、後半フェードアウト） ---
+	// マスク透明度（前半フェードイン、後半フェードアウト）
 	float maskAlpha = 0.0f;
 	if (t < 0.5f) {
 		float subT = t / 0.5f; // 0.0～1.0
@@ -251,7 +247,7 @@ void TitleUI::ExitUpdate() {
 	}
 	selectMask_->SetColor({1.0f, 1.0f, 1.0f, maskAlpha});
 
-	// --- 矢印のサイズ補間 ---
+	// 矢印のサイズ補間
 	for (size_t i = 0; i < selectArrows_.size(); i++) {
 		Vector2 size;
 		size.x = Lerp(startArrowSizes_[i].x, targetArrowSizes_[i].x, t);

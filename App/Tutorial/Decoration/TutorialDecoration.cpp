@@ -8,8 +8,7 @@
 #include "Graphics/Resource/TextureManager.h"
 
 namespace {
-	// ── パネルの寸法（UI座標 1280x720）──
-	// 文字は Tutorial.cpp が kTextCenterX / kCommandY / kTitleY に置くので、動かすときは一緒に見ること
+	// パネルの寸法(文字の位置と一緒に見ること)
 	constexpr float kPanelCenterX = 210.0f;
 	constexpr float kPanelCenterY = 360.0f;
 	constexpr uint32_t kPanelWidth = 340;
@@ -20,9 +19,7 @@ namespace {
 	constexpr float kPanelFadeX = 48.0f;
 	constexpr float kPanelFadeY = 26.0f;
 
-	// ── 飾りを置く内側の枠 ──
-	// 上下の仕切り線はこの枠の辺に、四隅の飾りはこの枠の角に合わせる。
-	// パネルが透け始める手前に収めること（外へ出すと飾りだけ宙に浮く）
+	// 飾りを置く内側の枠(パネルが透け始める手前に収めること)
 	constexpr float kFrameLeft = 90.0f;
 	constexpr float kFrameRight = 330.0f;
 	constexpr float kFrameTop = 262.0f;
@@ -48,10 +45,7 @@ namespace {
 	const char* kPanelTextureName = "UI/Tutorial/Panel";
 	const char* kCornerTextureName = "UI/Tutorial/Corner";
 
-	// ---------------------------------------------------------------
-	// ここから下は「絵のファイルを持たずに装飾を作る」ためのピクセル生成。
-	// 白で作っておき、色と濃さは Sprite の SetColor で付ける（フェードがそのまま効く）
-	// ---------------------------------------------------------------
+	// ここから下は装飾のピクセル生成
 
 	// 0→1 のなめらかな立ち上がり
 	float SmoothStep01(float edge0, float edge1, float x) {
@@ -92,8 +86,7 @@ namespace {
 		return 1.0f - SmoothStep01(halfWidth - 0.6f, halfWidth + 0.6f, distance);
 	}
 
-	// パネル：中心が一番濃く、端へ向かって透ける。
-	// 角は左右と上下のフェードの積で自然に丸くなるので、角丸の処理は要らない
+	// パネル
 	void EnsurePanelTexture() {
 		// 既に登録済みなら作り直さない（シーンを出入りしても1回で済む）
 		if (TextureManager::GetInstance().TryGetMetaData(kPanelTextureName) != nullptr) { return; }
@@ -133,15 +126,14 @@ namespace {
 		TextureManager::GetInstance().LoadTextureFromMemory(kPanelTextureName, pixels.data(), kPanelWidth, kPanelHeight);
 	}
 
-	// 四隅の飾り：角を丸く回り込む線と、その円弧に重なる小さなひし形。
-	// 絵は左上の角ぶんだけ作り、残りの3隅は Sprite の反転で使い回す
+	// 四隅の飾り(左上ぶんだけ作り、残りは反転で使い回す)
 	void EnsureCornerTexture() {
 		if (TextureManager::GetInstance().TryGetMetaData(kCornerTextureName) != nullptr) { return; }
 
 		constexpr uint32_t kSize = static_cast<uint32_t>(kCornerSize);
-		constexpr float kElbowRadius = 12.0f;   // 曲がり角の丸み
-		constexpr float kLineHalfWidth = 1.2f;  // 線の太さの半分
-		constexpr float kDiamondRadius = 4.2f;  // 角のひし形の大きさ
+		constexpr float kElbowRadius = 12.0f; // 曲がり角の丸み
+		constexpr float kLineHalfWidth = 1.2f; // 線の太さの半分
+		constexpr float kDiamondRadius = 4.2f; // 角のひし形の大きさ
 		const float cx = kCornerInset + kElbowRadius;
 		const float cy = kCornerInset + kElbowRadius;
 		// 円弧の真ん中（ひし形を置く位置）
@@ -215,8 +207,7 @@ void TutorialDecoration::Initialize() {
 	upDivider_->SetAnchorPoint({0.5f, 0.5f});
 	upDivider_->SetDissolveThreshold(1.0f);
 
-	// 四隅の飾り。絵は左上ぶんしか無いので、右と下は反転で作る。
-	// 反転するとアンカーの位置を基準に反対側へ伸びるので、置く座標は枠の角そのもの
+	// 四隅の飾り
 	struct CornerPlacement {
 		const char* name;
 		float x;
@@ -225,10 +216,10 @@ void TutorialDecoration::Initialize() {
 		bool flipY;
 	};
 	const CornerPlacement placements[kCornerCount] = {
-		{ "TutorialCornerLT", kFrameLeft - kCornerInset,  kFrameTop - kCornerInset,    false, false },
-		{ "TutorialCornerRT", kFrameRight + kCornerInset, kFrameTop - kCornerInset,    true,  false },
-		{ "TutorialCornerLB", kFrameLeft - kCornerInset,  kFrameBottom + kCornerInset, false, true  },
-		{ "TutorialCornerRB", kFrameRight + kCornerInset, kFrameBottom + kCornerInset, true,  true  },
+		{"TutorialCornerLT", kFrameLeft - kCornerInset, kFrameTop - kCornerInset, false, false},
+		{"TutorialCornerRT", kFrameRight + kCornerInset, kFrameTop - kCornerInset, true, false},
+		{"TutorialCornerLB", kFrameLeft - kCornerInset, kFrameBottom + kCornerInset, false, true},
+		{"TutorialCornerRB", kFrameRight + kCornerInset, kFrameBottom + kCornerInset, true, true},
 	};
 	for (int32_t i = 0; i < kCornerCount; ++i) {
 		const CornerPlacement& placement = placements[i];
@@ -279,8 +270,7 @@ void TutorialDecoration::Update() {
 }
 
 void TutorialDecoration::Apply() {
-	// 消えている間は描画自体を止める。
-	// 仕切り線のディゾルブは 1.0 でも「ノイズ値が最大の画素だけ」残るので、これが無いと薄く残りうる
+	// 消えている間は描画自体を止める
 	const bool visible = progress_ > 0.0f;
 
 	panel_->SetColor({0.0f, 0.0f, 0.0f, progress_ * kPanelAlpha});

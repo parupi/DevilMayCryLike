@@ -3,11 +3,10 @@
 #include <GameObject/Character/Enemy/Enemy.h>
 
 /// <summary>
-/// 敵を出現させるイベントクラス  
+/// 敵を出現させるイベントクラス
 /// 特定条件下で敵の生成を行う
 /// </summary>
-class EnemySpawnEvent : public BaseEvent
-{
+class EnemySpawnEvent : public BaseEvent {
 public:
 	/// <summary>
 	/// コンストラクタ

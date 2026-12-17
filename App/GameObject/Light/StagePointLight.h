@@ -4,12 +4,9 @@
 class DynamicPointLight;
 
 /// <summary>
-/// レベルエディタで配置するポイントライト。
-/// 描画物は持たず、自分のトランスフォーム位置にポイントライトを生成する。
-/// パラメータ（色・強さ・半径・減衰）は SceneBuilder が Initialize() より前に設定する。
+/// レベルエディタで配置するポイントライト
 /// </summary>
-class StagePointLight : public Object3d
-{
+class StagePointLight : public Object3d {
 public:
 	StagePointLight(std::string objectName);
 	~StagePointLight() override;
@@ -17,8 +14,8 @@ public:
 	void Initialize() override;
 	void Update(float deltaTime) override;
 
-	/// <summary>ライトのパラメータを設定する（実行中に呼んでも反映される）</summary>
-	/// <param name="offset">オブジェクト原点からのオフセット（エンジン座標系）</param>
+	/// <summary>ライトのパラメータを設定する</summary>
+	/// <param name="offset">オブジェクト原点からのオフセット</param>
 	void SetLight(const Vector3& color, const Vector3& offset, float intensity, float radius, float decay) {
 		color_ = color;
 		offset_ = offset;
@@ -28,7 +25,7 @@ public:
 		ApplyLightParams();
 	}
 
-	// --- 編集・保存用のアクセッサ ---
+	// 編集・保存用のアクセッサ
 	const Vector3& GetLightColor() const { return color_; }
 	const Vector3& GetLightOffset() const { return offset_; }
 	float GetLightIntensity() const { return intensity_; }
@@ -48,8 +45,8 @@ public:
 private:
 	DynamicPointLight* light_ = nullptr; // 所有権は LightManager
 
-	Vector3 color_ = { 1.0f, 1.0f, 1.0f };
-	Vector3 offset_ = { 0.0f, 0.0f, 0.0f };
+	Vector3 color_ = {1.0f, 1.0f, 1.0f};
+	Vector3 offset_ = {0.0f, 0.0f, 0.0f};
 	float intensity_ = 1.5f;
 	float radius_ = 10.0f;
 	float decay_ = 1.0f;

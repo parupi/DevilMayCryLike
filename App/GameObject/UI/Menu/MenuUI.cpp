@@ -12,8 +12,7 @@
 namespace {
 	constexpr float kCenterX = 640.0f;
 
-	// 目標値へ一定の速さで寄せる（0～1のアルファ用）。
-	// Windows.h の min / max マクロと衝突するので、括弧で囲って呼ぶ
+	// 目標値へ一定の速さで寄せる(min / max マクロと衝突するので括弧で囲って呼ぶ)
 	float MoveToward(float current, float target, float step) {
 		if (current < target) return (std::min)(current + step, target);
 		return (std::max)(current - step, target);
@@ -30,17 +29,15 @@ void MenuUI::Initialize(GameScene* scene) {
 	title_->SetText("PAUSE");
 	title_->SetFontSize(46.0f);
 	title_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	title_->SetPosition({ kCenterX, kTitleY });
+	title_->SetPosition({kCenterX, kTitleY});
 	title_->SetShadow(true);
 
-	itemList_.Initialize("pauseMenu", SpriteLayer::UI,
-		{ "CONTINUE", "RETRY", "CONTROLS", "OPTION", "TO TITLE" },
-		{ kCenterX, kItemStartY }, kItemSpacing, kItemFontSize);
+	itemList_.Initialize("pauseMenu", SpriteLayer::UI, {"CONTINUE", "RETRY", "CONTROLS", "OPTION", "TO TITLE"}, {kCenterX, kItemStartY}, kItemSpacing, kItemFontSize);
 
 	hint_ = SpriteManager::GetInstance().CreateTextLabel(SpriteLayer::UI, "pauseHint");
 	hint_->SetFontSize(22.0f);
 	hint_->SetAlign(TextAlignX::Center, TextAlignY::Middle);
-	hint_->SetPosition({ kCenterX, kHintY });
+	hint_->SetPosition({kCenterX, kHintY});
 	hint_->SetShadow(true);
 
 	controlsPanel_ = std::make_unique<ControlsPanel>();
@@ -127,7 +124,7 @@ void MenuUI::Update() {
 }
 
 void MenuUI::UpdateRoot() {
-	// 出きるまでは操作を受けない。
+	// 出きるまでは操作を受けない
 	// 子パネルから戻った直後の入力を拾ってしまわないための間でもある
 	if (rootAlpha_ < 1.0f) return;
 
@@ -182,8 +179,7 @@ void MenuUI::RefreshRoot() {
 	const float deltaTime = DeltaTime::GetUnscaledDeltaTime();
 	const float step = (kFadeTime > 0.0f) ? (deltaTime / kFadeTime) : 1.0f;
 
-	// 子パネルや確認ダイアログを開いている間は一覧を引っ込める。
-	// 残したままだと、確認の文言と項目が重なって読みにくい
+	// 子パネルや確認ダイアログを開いている間は一覧を引っ込める
 	const bool showRoot = (phase_ == Phase::Root);
 	rootAlpha_ = MoveToward(rootAlpha_, showRoot ? 1.0f : 0.0f, step);
 
@@ -191,13 +187,13 @@ void MenuUI::RefreshRoot() {
 
 	const bool visible = rootAlpha_ > 0.0f;
 
-	title_->SetColor({ 1.0f, 1.0f, 1.0f, rootAlpha_ });
+	title_->SetColor({1.0f, 1.0f, 1.0f, rootAlpha_});
 	title_->GetRenderState().isVisible = visible;
 	title_->Update();
 
 	const bool usePad = Input::GetInstance().IsConnected();
 	hint_->SetText(usePad ? "A : DECIDE     B : RESUME" : "SPACE : DECIDE     ESC : RESUME");
-	hint_->SetColor({ 1.0f, 1.0f, 1.0f, rootAlpha_ * 0.8f });
+	hint_->SetColor({1.0f, 1.0f, 1.0f, rootAlpha_ * 0.8f});
 	hint_->GetRenderState().isVisible = visible;
 	hint_->Update();
 }

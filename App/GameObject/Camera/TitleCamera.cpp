@@ -4,18 +4,15 @@
 #include <cmath>
 #include <Scene/Transition/SceneTransitionController.h>
 
-TitleCamera::TitleCamera(std::string objectName) : BaseCamera(objectName)
-{
+TitleCamera::TitleCamera(std::string objectName) : BaseCamera(objectName) {
 }
 
-void TitleCamera::Initialize()
-{
-	transform_.translate = { 0.0f, 5.2f, -30.0f };
-	transform_.rotate = { 0.15f, 0.0f, 0.0f };
+void TitleCamera::Initialize() {
+	transform_.translate = {0.0f, 5.2f, -30.0f};
+	transform_.rotate = {0.15f, 0.0f, 0.0f};
 }
 
-void TitleCamera::Update()
-{
+void TitleCamera::Update() {
 	switch (titleState_) {
 	case TitleState::Enter: {
 		stateTimer_ += DeltaTime::GetDeltaTime();
@@ -33,8 +30,7 @@ void TitleCamera::Update()
 		break;
 	}
 	case TitleState::Idle: {
-		// 待機中は完全に静止させず、ごくわずかに漂わせる。
-		// 軸ごとに周期をずらした sin を足しているので、繰り返しの継ぎ目が目に付きにくい
+		// 待機中はわずかに漂わせる
 		idleTimer_ += DeltaTime::GetDeltaTime();
 
 		transform_.translate.x = idleBaseTranslate_.x + std::sin(idleTimer_ * 0.23f) * 0.55f;
@@ -56,8 +52,7 @@ void TitleCamera::Update()
 		easeT = t * (2 - t);
 		transform_.rotate = Lerp(startRotate_, targetRotate_, easeT);
 
-		// 飛び込み切る前に暗転を始めたいので、途中でシーン切り替えを要求する。
-		// この条件は以降ずっと成立し続けるため、1回だけ通す
+		// 途中でシーン切り替えを要求する(1回だけ)
 		if (!sceneChangeRequested_ && t >= kExitSceneChangeRate) {
 			sceneChangeRequested_ = true;
 			SceneTransitionController::GetInstance().RequestSceneChange("GAMEPLAY", true);
@@ -72,10 +67,9 @@ void TitleCamera::Update()
 	BaseCamera::Update();
 }
 
-void TitleCamera::Enter()
-{
-	targetTranslate_ = { 0.0f, 5.2f, -25.0f };
-	targetRotate_ = { 0.18f, 0.0f, 0.0f };
+void TitleCamera::Enter() {
+	targetTranslate_ = {0.0f, 5.2f, -25.0f};
+	targetRotate_ = {0.18f, 0.0f, 0.0f};
 	startTranslate_ = transform_.translate;
 	startRotate_ = transform_.rotate;
 	stateTimer_ = 0.0f;
@@ -83,8 +77,7 @@ void TitleCamera::Enter()
 	titleState_ = TitleState::Enter;
 }
 
-void TitleCamera::SkipEnter()
-{
+void TitleCamera::SkipEnter() {
 	if (titleState_ != TitleState::Enter) return;
 
 	// 到達点まで飛ばしてから待機に入る
@@ -93,9 +86,8 @@ void TitleCamera::SkipEnter()
 	BeginIdle();
 }
 
-void TitleCamera::BeginIdle()
-{
-	// 今いる場所を漂いの中心にする。
+void TitleCamera::BeginIdle() {
+	// 今いる場所を漂いの中心にする
 	// Enterを最後まで見た場合もスキップした場合も同じ位置に収まる
 	idleBaseTranslate_ = transform_.translate;
 	idleBaseRotate_ = transform_.rotate;
@@ -103,10 +95,9 @@ void TitleCamera::BeginIdle()
 	titleState_ = TitleState::Idle;
 }
 
-void TitleCamera::Exit()
-{
-	targetTranslate_ = { 0.0f, 5.2f, -5.5f };
-	targetRotate_ = { 0.05f, 0.0f, 0.0f };
+void TitleCamera::Exit() {
+	targetTranslate_ = {0.0f, 5.2f, -5.5f};
+	targetRotate_ = {0.05f, 0.0f, 0.0f};
 	startTranslate_ = transform_.translate;
 	startRotate_ = transform_.rotate;
 	stateTimer_ = 0.0f;

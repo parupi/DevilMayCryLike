@@ -4,8 +4,7 @@
 class LockOnSystem;
 class Object3d;
 
-class LockOnTarget
-{
+class LockOnTarget {
 public:
 	// 初期化
 	void Initialize(LockOnSystem* system, Object3d* owner);
@@ -13,21 +12,17 @@ public:
 	void Finalize();
 
 	/// <summary>
-	/// システム側から「自分が破棄される」と伝えられたときに呼ばれる。
-	/// LockOnSystem のデストラクタ専用。以降 Finalize() は何もしない
-	/// （＝解放済みの LockOnSystem を触りに行かない）
+	/// システム側が破棄されるときに呼ばれる(LockOnSystem のデストラクタ専用)
 	/// </summary>
 	void DetachSystem() { system_ = nullptr; }
 
 	/// <summary>
-	/// 狙う位置（レティクル・視野判定・ターゲット選び）。敵なら体の中心（コライダーの中心）。
-	/// オブジェクト原点はモデルごとに高さがまちまちで、ボス(Dragon)は足元より下にあるため使わない
+	/// 狙う位置
 	/// </summary>
 	Vector3 GetWorldPosition() const;
 
 	/// <summary>
-	/// 足元の位置（カメラの構図用）。敵ならコライダーの底。
-	/// カメラはここへ自分の lookHeight を足して使うので、体の中心を渡すと大きい敵ほど注視点が上がりすぎる
+	/// 足元の位置
 	/// </summary>
 	Vector3 GetFootPosition() const;
 

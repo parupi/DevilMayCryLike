@@ -8,14 +8,7 @@
 class Player;
 
 /// <summary>
-/// 強制戦闘イベント。
-/// プレイヤーがエリア（コライダー）に進入すると発動し、
-///  ・関連付けられた敵を出現させる
-///  ・全滅するまでプレイヤーをエリア範囲内(XZ)に閉じ込める（範囲外へ出られない）
-/// 全ての対象敵を撃破するとロックが解除される。
-///
-/// レベルエディタからは "Event_ForceBattle" として配置する。
-/// エリア兼トリガーとして BOX コライダーが必須。
+/// 強制戦闘イベント(エリア兼トリガーとして BOX コライダーが必須)
 /// </summary>
 class ForceBattleEvent : public BaseEvent {
 public:
@@ -42,20 +35,17 @@ private:
 	bool AreAllEnemiesDefeated() const;
 
 	/// <summary>
-	/// コライダーからエリア範囲を取得する。BOXコライダーが無ければ false。
-	/// エリアは床に合わせて回転しているため、軸平行のAABBではなく回転した箱として返す。
+	/// コライダーからエリア範囲を取得する
 	/// </summary>
 	bool TryGetAreaBounds(MovementBounds& outBounds);
 
-	// 敵の移動範囲をエリア境界からどれだけ内側に寄せるか(m)。
-	// 敵には体積があるので、境界ぴったりまで許すと壁から半身がはみ出して見える
+	// 敵の移動範囲をエリア境界からどれだけ内側に寄せるか(m)
 	static constexpr float kEnemyBoundsMargin = 1.0f;
 
 	// 戦闘中にエリアの範囲を格子状の光の壁で見せる演出
 	BattleAreaWallEffect areaWall_;
 
-	// 敵は死亡後 Object3dManager から削除されるため、ポインタではなく名前で保持し
-	// 毎回 FindObject で解決する（削除済み＝撃破済みとみなす）
+	// 敵は死亡後に削除されるので、名前で持って毎回引く
 	std::vector<std::string> enemyNames_;
 	Player* player_ = nullptr;
 
